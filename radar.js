@@ -65,7 +65,10 @@
   const VMIN = 11.5, VMAX = 14.8, SWEEP = 240;       // voltmeter scale
   const vAngle = (v) => -SWEEP / 2 + (Math.max(VMIN, Math.min(VMAX, v)) - VMIN) / (VMAX - VMIN) * SWEEP;
   function build() {
-    const host = $('rbanks'); host.innerHTML = '';
+    const host = $('rbanks');
+    // Bank 1 on the left, Bank 5 on the right, Banks 2-4 on the wheel in the middle (wheel.js).
+    host.innerHTML = '<div class="rside" data-side="1"></div><div class="rwheel"><div class="rdrum"></div></div><div class="rside" data-side="5"></div><div class="rdots"></div>';
+    const drum = host.querySelector('.rdrum'), faces = [];
     [1, 2, 3, 4, 5].forEach((bank) => {
       const battery = bank === 1 || bank === 5;
       const card = document.createElement('div'); card.className = 'rg'; card.tabIndex = 0; card.dataset.bank = bank;
@@ -95,9 +98,11 @@
       const t = document.createElement('div'); t.className = 'rg-text';
       t.innerHTML = '<div class="rg-name"></div><div class="rg-l1"></div><div class="rg-l2"></div><div class="rg-l3"></div><div class="rg-w"></div>';
       card.appendChild(t);
-      host.appendChild(card);
+      if (battery) host.querySelector(`[data-side="${bank}"]`).appendChild(card);
+      else { card.classList.add('rface'); drum.appendChild(card); faces.push(card); }
       els[bank] = { card, g, name: t.children[0], l1: t.children[1], l2: t.children[2], l3: t.children[3], w: t.children[4], flowKey: '' };
     });
+    if (window.Wheel) window.Wheel.mount(host.querySelector('.rwheel'), drum, host.querySelector('.rdots'), faces, [2, 3, 4]);
     host.addEventListener('click', (e) => { const c = e.target.closest('[data-bank]'); if (c && api) api.detail(+c.dataset.bank, 'battery'); });
     host.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const c = e.target.closest('[data-bank]'); if (c && api) api.detail(+c.dataset.bank, 'battery'); } });
     built = true;
