@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solar Panel · Explorer</title>
+<style>
+  :root { --bg: #05080c; --panel: #0d141c; --line: #1c2833; --text: #e8eef4; --dim: #93a4b4; --amber: #ffb84a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 500 16px/1.5 ui-monospace, Menlo, monospace; }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { color: var(--amber); font-size: 22px; letter-spacing: 0.08em; margin: 0 0 4px; }
+  p { margin: 6px 0; }
+  .dim { color: var(--dim); }
+  .safe { border: 2px solid var(--text); border-radius: 10px; padding: 10px 14px; margin: 14px 0; }
+  ol { margin: 6px 0 6px 1.3em; padding: 0; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; }
+  button { padding: 12px 18px; border-radius: 10px; border: 2px solid var(--amber); background: #1e2a37; color: var(--amber); font: 700 16px ui-monospace, monospace; cursor: pointer; }
+  button:disabled { opacity: 0.4; cursor: default; }
+  button.quiet { border-color: var(--dim); color: var(--dim); }
+  #log { background: var(--panel); border: 2px solid var(--line); border-radius: 10px; padding: 12px; min-height: 240px; max-height: 60vh; overflow: auto; font-size: 13px; white-space: pre-wrap; word-break: break-all; }
+  #log .head { color: var(--amber); font-weight: 800; }
+  #log .bad { font-weight: 800; text-decoration: underline; }
+  #log .dim { color: var(--dim); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>SOLAR PANEL · EXPLORER</h1>
+  <p class="dim">Step 1: find out what language each Bluetooth device speaks, so the real dashboard can read it.</p>
+  <div class="safe"><b>Read only.</b> This page never sends a command to a device and can't change any setting. It lists what a device offers, reads what it lets anyone read, and listens to what it sends on its own. Bluetooth only reaches devices within a few dozen feet, and Chrome makes you pick each one by hand.</div>
+  <p><b>How to use it</b> (Chrome on the Chromebook, near the gear):</p>
+  <ol>
+    <li>For Victron: once, open <span class="dim">chrome://flags</span>, turn on <b>Experimental Web Platform features</b>, and restart Chrome. (The batteries and Redodo don't need it.)</li>
+    <li>Close VictronConnect and the battery/controller apps on your phone. Most of these devices take only one connection at a time.</li>
+    <li>Tap <b>Pick a device</b>, choose one, and wait about half a minute while it reads and listens.</li>
+    <li>Do the next device. When you've done them all, tap <b>Copy the report</b> and paste it to Claude.</li>
+  </ol>
+  <div class="row">
+    <button id="pick" type="button">Pick a device</button>
+    <button id="copy" type="button">Copy the report</button>
+    <button id="clear" type="button" class="quiet">Clear</button>
+  </div>
+  <div id="log" aria-live="polite"></div>
+</div>
+<script src="explorer.js"></script>
+</body>
+</html>
