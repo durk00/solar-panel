@@ -104,7 +104,11 @@
       els[bank] = { card, g, name: t.children[0], l1: t.children[1], l2: t.children[2], l3: t.children[3], w: t.children[4], flowKey: '' };
     });
     // The dial at the top of the wheel is the one connected (Link.focus); B6 is the Victron charge controller.
-    if (window.Wheel) wheel = window.Wheel.mount(drum, faces, [2, 3, 4, 6], host.querySelector('.rdots'), (label) => { if (on() && window.Link) window.Link.focus(slotFor(label)); });
+    if (window.Wheel) wheel = window.Wheel.mount(drum, faces, [2, 3, 4, 6], host.querySelector('.rdots'), {
+      onApproach: (label) => { if (on() && window.Link) window.Link.focus(slotFor(label)); },
+      onLeave: (label) => { if (window.Link) window.Link.release(slotFor(label)); },
+      onHidden: () => { if (window.Link) window.Link.unfocus(); },
+    });
     host.addEventListener('click', (e) => { const c = e.target.closest('[data-bank]'); if (c && api) api.detail(c.dataset.bank === '6' ? 'V' : +c.dataset.bank, 'battery'); });
     host.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const c = e.target.closest('[data-bank]'); if (c && api) api.detail(c.dataset.bank === '6' ? 'V' : +c.dataset.bank, 'battery'); } });
     built = true;
@@ -215,7 +219,7 @@
     document.body.classList.toggle('radar', radar);
     try { localStorage.setItem(KEY, radar ? 'radar' : 'plain'); } catch (e) {}
     const b = $('look'); if (b) b.textContent = radar ? 'PLAIN LOOK' : 'RADAR LOOK';
-    if (radar && api) { draw(api); if (wheel) { wheel.refresh(); window.Link && window.Link.focus(slotFor(wheel.front())); } }
+    if (radar && api) { draw(api); if (wheel) wheel.refresh(); }   // the dial in the connect window gets the Bluetooth again
     else if (!radar && window.Link && window.Link.unfocus) window.Link.unfocus();
   }
   document.addEventListener('DOMContentLoaded', () => {

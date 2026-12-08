@@ -1,72 +1,79 @@
-// SOLAR HUB · THE FERRIS WHEEL (Dec 8, 2026).
+// SOLAR HUB · THE WHEEL (Dec 8, 2026).
 //
-// William: "think of a Ferris wheel ... it starts out with an open space, and then as the gauge comes
-// up, it lights up. It connects. And it takes its time to go around. And then you start seeing the tip
-// of another one start to come around. As that one's disappearing, the one on top ... disconnects ...
-// The Victron is just going to be B6."
+// William, 9:08-9:16: the wheel turns toward you, bottom to top, "it doesn't stop for anything, it just
+// keeps moving slowly" ... it starts connecting as it rolls up, before it's in view (a connect takes
+// about 3 s) ... a few seconds on top is plenty to read it ... then as it rolls over it slowly goes dim
+// and disconnects, and only then does the next one coming up start to connect.
 //
-// William, 9:08: "think of it coming from bottom to top and around ... the controller dial can even, like,
-// warp as it ... almost like Salvador Dali. Not that intense." Every DWELL the wheel turns a quarter toward
-// you: the next dial rises from the bottom and the one on top rolls up and over. The dial at the top is
-// the one connected (link.js follows Wheel's onFront); the others are dark. Hover holds it. Only the dials'
-// transforms change, for ~2.6 s per turn, so it's light on a 4 GB Chromebook.
+// So the wheel rolls without stopping, a quarter turn every TURN ms. Each dial's position decides its
+// Bluetooth: crossing CONNECT_AT on the way up it is handed to link.js (onApproach), crossing LEAVE_AT
+// past the top it is let go (onLeave) and fades. The two windows never overlap. While moving, each dial
+// is foreshortened around the wheel with a slight lean (a mild Dali melt); on top it reads flat.
+// Light on a 4 GB Chromebook: about 30 frames a second, four transforms a frame. Hover holds the wheel.
 (() => {
-  const DWELL = 30000, TURN = 2600;
-  const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-  function mount(wheel, faces, labels, dots, onFront) {
-    const n = faces.length, step = 360 / n;
-    let k = 0, phi = 0, held = false, timer = null, anim = null;
-    // The wheel turns toward you: a dial rises from the bottom, rolls over the front into full view, then
-    // tips up and back over the top. Each dial is bent by the turn (foreshortened around the wheel) with a
-    // slight Dali-style lean that is only there while it moves; on top it sits flat and readable.
-    let W = 0, H = 0, R = 0;
+  const TURN = 10000;          // ms per quarter turn
+  const CONNECT_AT = 50;       // degrees below the top: start connecting (~5.5 s before the top)
+  const LEAVE_AT = -28;        // degrees past the top: let go and fade (~3 s after the top)
+  function mount(wheel, faces, labels, dots, hooks) {
+    const n = faces.length, step = 360 / n, speed = step / TURN;   // degrees per ms
+    let phi = 0, held = false, last = 0, raf = 0, W = 0, H = 0, R = 0, owner = null, jumpTo = null;
+    const angleOf = (i) => (((i * step - phi) % 360) + 540) % 360 - 180;   // 0 = top, + = still coming up
     function geometry() { W = wheel.clientWidth; H = wheel.clientHeight; R = Math.round(H * 0.72); draw(); }
     function draw() {
+      let top = 0, best = 999;
       faces.forEach((f, i) => {
-        let a = (((i * step - phi) % 360) + 540) % 360 - 180;   // 0 = on top/front, + = still below, - = gone over the top
-        const r = (a * Math.PI) / 180, c = Math.cos(r), sn = Math.sin(r);
+        const a = angleOf(i), r = (a * Math.PI) / 180, c = Math.cos(r), sn = Math.sin(r);
+        if (Math.abs(a) < best) { best = Math.abs(a); top = i; }
         const hide = c <= 0.05;
         f.style.visibility = hide ? 'hidden' : 'visible';
         if (hide) return;
         const y = (H - f.offsetHeight) / 2 + R * sn, z = R * (c - 1);
-        const lean = sn * 9, melt = 1 + Math.abs(sn) * 0.12;   // the gentle melt: lean and stretch while turning
-        f.style.transform = `translate3d(${Math.round((W - f.offsetWidth) / 2)}px, ${y.toFixed(1)}px, ${z.toFixed(1)}px) rotateX(${(-a).toFixed(2)}deg) skewX(${lean.toFixed(2)}deg) scaleX(${melt.toFixed(3)})`;
+        f.style.transform = `translate3d(${Math.round((W - f.offsetWidth) / 2)}px, ${y.toFixed(1)}px, ${z.toFixed(1)}px) rotateX(${(-a).toFixed(2)}deg) skewX(${(sn * 9).toFixed(2)}deg) scaleX(${(1 + Math.abs(sn) * 0.12).toFixed(3)})`;
         f.style.zIndex = String(Math.round(c * 100));
+        f.classList.toggle('front', a <= CONNECT_AT && a > LEAVE_AT);
       });
+      dots.querySelectorAll('span').forEach((d, i) => d.classList.toggle('on', i === top));
+      wheel.dataset.front = labels[top];
+      // Who has the Bluetooth: the dial inside the connect window, if any.
+      const inWin = faces.findIndex((_, i) => { const a = angleOf(i); return a <= CONNECT_AT && a > LEAVE_AT; });
+      const want = inWin < 0 ? null : labels[inWin];
+      if (want !== owner) {
+        if (owner != null) hooks.onLeave && hooks.onLeave(owner);
+        owner = want;
+        if (owner != null) hooks.onApproach && hooks.onApproach(owner);
+      }
     }
-    const frontIdx = () => ((k % n) + n) % n;
-    function settle() {
-      const f = frontIdx();
-      faces.forEach((x, i) => { x.classList.toggle('front', i === f); x.tabIndex = i === f ? 0 : -1; });
-      dots.querySelectorAll('span').forEach((d, i) => d.classList.toggle('on', i === f));
-      wheel.dataset.front = labels[f];
-      onFront && onFront(labels[f]);
+    function frame(now) {
+      raf = requestAnimationFrame(frame);
+      const dt = last ? Math.min(now - last, 100) : 0;
+      if (dt && dt < 30) return;            // ~30 frames a second is plenty
+      last = now;
+      if (jumpTo != null) {                 // a tapped mark: hurry there, then carry on rolling
+        const d = jumpTo - phi;
+        if (d <= 0.5) { phi = jumpTo; jumpTo = null; } else phi += Math.min(d, Math.max(1.5, d * 0.12));
+      } else if (!held) phi += speed * dt;
+      draw();
     }
-    function turnTo(kNew) {
-      const from = phi, to = kNew * step, t0 = performance.now();
-      k = kNew;
-      faces.forEach((x) => x.classList.remove('front'));   // the one leaving goes dark as the wheel starts to turn
-      cancelAnimationFrame(anim);
-      const frame = (now) => {
-        const t = Math.min(1, (now - t0) / TURN);
-        phi = from + (to - from) * ease(t); draw();
-        if (t < 1) anim = requestAnimationFrame(frame); else settle();
-      };
-      anim = requestAnimationFrame(frame);
-    }
-    const next = () => { if (!held && !document.hidden) turnTo(k + 1); };
     dots.innerHTML = labels.map((l) => `<span role="button" data-go="${l}">${l === 6 ? 'B6 VICTRON' : 'BANK ' + l}</span>`).join('');
     dots.addEventListener('click', (e) => {
       const d = e.target.closest('[data-go]'); if (!d) return;
-      const i = labels.indexOf(+d.dataset.go); turnTo(k + ((i - frontIdx() + n) % n || 0));
-      clearInterval(timer); timer = setInterval(next, DWELL);
+      const i = labels.indexOf(+d.dataset.go);
+      let target = i * step;                                  // phi at which face i is on top
+      while (target < phi) target += 360;
+      jumpTo = target;
     });
     wheel.addEventListener('mouseenter', () => { held = true; wheel.classList.add('held'); });
     wheel.addEventListener('mouseleave', () => { held = false; wheel.classList.remove('held'); });
     window.addEventListener('resize', geometry);
-    geometry(); settle();
-    timer = setInterval(next, DWELL);
-    return { front: () => labels[frontIdx()], refresh: geometry };
+    // In the background nobody sees the wheel and Chrome pauses its frames: hand the Bluetooth back to the
+    // steady rotation until the window is looked at again.
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { owner = null; hooks.onHidden && hooks.onHidden(); }
+      else { last = 0; draw(); }
+    });
+    geometry();
+    raf = requestAnimationFrame(frame);
+    return { front: () => wheel.dataset.front, owner: () => owner, refresh: () => { owner = null; geometry(); } };
   }
   window.Wheel = { mount };
 })();
