@@ -7,8 +7,8 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#04070a">
 <link rel="icon" href="icon-192.png">
-<link rel="stylesheet" href="console.css?v=9">
-<link rel="stylesheet" href="radar.css?v=20">
+<link rel="stylesheet" href="console.css?v=10">
+<link rel="stylesheet" href="radar.css?v=21">
 </head>
 <body>
 <div class="rail" id="rail" aria-label="Status lamps"></div>
@@ -26,6 +26,7 @@
       <button type="button" id="setup">SET UP DEVICES</button>
       <button type="button" id="sound">SOUND OFF</button>
     </div>
+    <div id="odo" aria-label="Energy taken in: month, year, trip"></div>
   </header>
   <section class="grid" id="grid"></section>
   <section id="radar"><div id="rsun"></div><div id="rbanks"></div></section>
@@ -38,7 +39,8 @@
 <script src="link.js?v=19"></script>
 <script src="wheel.js?v=11"></script>
 <script src="radar.js?v=14"></script>
-<script src="ticker.js?v=3"></script>
+<script src="odometer.js?v=1"></script>
+<script src="ticker.js?v=4"></script>
 <script src="console.js?v=28"></script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>

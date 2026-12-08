@@ -138,3 +138,6 @@ body.radar .railinfo a { color: var(--amber); }
 .r-flow.r-solid { stroke-dasharray: none; animation: none !important; stroke-width: 5; }
 body.radar #ticker { border-color: var(--line); }
 body.radar .tk-item { color: var(--amber); }
+body.radar .odo-col b { color: var(--amber); }
+body.radar .odo-fill, body.radar .odo-notch { stroke: var(--amber); }
+body.radar .odo-cap { fill: #18202a; stroke: var(--amber-dim); }
