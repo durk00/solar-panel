@@ -228,7 +228,7 @@
         const r = recs.find((q) => q.slot === x.slot);
         return `<div class="slot"><div><b>${esc(x.label)}</b><div class="who">${r ? `${esc(r.name || 'unnamed device')} · ${r.family}` : 'not set up'}</div></div>
           <div class="btns"><button type="button" data-pick="${x.slot}">${r ? 'CHANGE' : 'PICK'}</button>${r ? `<button type="button" data-forget="${x.slot}">FORGET</button>` : ''}</div>
-          ${x.family === 'victron' ? `<div class="keyrow"><input type="password" autocomplete="off" spellcheck="false" placeholder="Instant Readout key (32 characters)" data-key="${x.slot}" aria-label="Victron key"></div>` : ''}</div>`;
+          ${x.family === 'victron' ? `<div class="keyrow"><input type="text" autocomplete="off" autocapitalize="off" maxlength="40" spellcheck="false" placeholder="Instant Readout key (32 characters)" data-key="${x.slot}" aria-label="Victron key"></div>` : ''}</div>`;
       }).join('')}</div><p class="help" id="setupMsg"></p><p><button type="button" data-close>DONE</button></p>`;
     box.showModal();
   }
