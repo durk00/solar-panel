@@ -12,7 +12,10 @@
 // is foreshortened around the wheel with a slight lean (a mild Dali melt); on top it reads flat.
 // Light on a 4 GB Chromebook: about 20 frames a second, four transforms a frame. Hover holds the wheel.
 (() => {
-  const TURN = 16000;          // ms per quarter turn (about a minute all the way around)
+  const TURN = 16000;          // ms per dial (about a minute and a half all the way around)
+  // 14:57, William: roll and rest. A dial rests on top, lit, for REST ms with nothing moving (so the
+  // Chromebook draws nothing); meanwhile the next one, waiting just below, connects. Then a ROLL ms turn.
+  const ROLL = 4000, REST = TURN - ROLL;
   // 9:27: "that last 2 seconds can be fake, just like eye candy. So the other one gets 2 more seconds to connect."
   // The connect window scales with how many dials share the wheel (10:34: six now, 60 degrees apart):
   // start connecting 87% of a step below the top, let go ~1 s past it, keep glowing ~3 s past it (eye
@@ -48,11 +51,7 @@
         const shown = a <= CONNECT_AT && a > FADE_AT;
         if (L.front !== shown) { if (shown) f.dataset.since = String(Date.now()); f.classList.toggle('front', shown); L.front = shown; }   // readings from this pass light it
         if (vis === 'hidden') return;
-        // 14:49: flat 2D instead of real 3D perspective (12-29% CPU on the Chromebook): the dial slides along the
-        // wheel and squashes by cos(angle) as it comes up and goes over, with the same gentle lean; to the eye it
-        // reads as the same roll, and a 2D move is far cheaper without a strong graphics chip.
-        const sq = Math.max(0.05, c), shrink = 0.86 + 0.14 * c;
-        const tf = `translate(${Math.round((W - FW) / 2)}px, ${((H - FH) / 2 + R * 0.92 * sn).toFixed(1)}px) scale(${(shrink * (1 + Math.abs(sn) * 0.12)).toFixed(3)}, ${(shrink * sq).toFixed(3)}) skewX(${(sn * 9).toFixed(2)}deg)`;
+        const tf = `translate3d(${Math.round((W - FW) / 2)}px, ${((H - FH) / 2 + R * sn).toFixed(1)}px, ${(R * (c - 1)).toFixed(1)}px) rotateX(${(-a).toFixed(2)}deg) skewX(${(sn * 9).toFixed(2)}deg) scaleX(${(1 + Math.abs(sn) * 0.12).toFixed(3)})`;
         if (L.tf !== tf) { f.style.transform = tf; L.tf = tf; }
         const z = String(Math.round(c * 100));
         if (L.z !== z) { f.style.zIndex = z; L.z = z; }
@@ -67,24 +66,36 @@
         if (owner != null) hooks.onApproach && hooks.onApproach(owner);
       }
     }
-    function frame(now) {
+    // One roll: from where it is to target, eased, then rest. Frames only while rolling.
+    let rollFrom = 0, rollTo = 0, rollT0 = 0, rollMs = ROLL, restT = 0;
+    const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    function rollTo_(target, ms) {
+      cancelAnimationFrame(raf); clearTimeout(restT);
+      rollFrom = phi; rollTo = target; rollMs = ms; rollT0 = 0; last = 0;
       raf = requestAnimationFrame(frame);
-      const dt = last ? Math.min(now - last, 100) : 0;
-      if (dt && dt < 80) return;            // ~12 frames a second (14:40): about a pixel and a half per frame at this speed
+    }
+    function frame(now) {
+      if (!rollT0) rollT0 = now;
+      const dt = last ? now - last : 999;
+      if (dt < 66) { raf = requestAnimationFrame(frame); return; }   // ~15 frames a second while rolling
       last = now;
-      if (jumpTo != null) {                 // a tapped mark: hurry there, then carry on rolling
-        const d = jumpTo - phi;
-        if (d <= 0.5) { phi = jumpTo; jumpTo = null; } else phi += Math.min(d, Math.max(1.5, d * 0.12));
-      } else if (!held) phi += speed * dt;
+      const t = Math.min(1, (now - rollT0) / rollMs);
+      phi = rollFrom + (rollTo - rollFrom) * ease(t);
       draw();
+      if (t < 1) raf = requestAnimationFrame(frame);
+      else { phi = rollTo; draw(); restT = setTimeout(nextRoll, REST); }   // rest: nothing drawn until the next roll
+    }
+    function nextRoll() {
+      if (held || document.hidden) { restT = setTimeout(nextRoll, 1000); return; }   // hovering holds it
+      rollTo_(Math.round(phi / step) * step + step, ROLL);
     }
     dots.innerHTML = labels.map((l) => `<span role="button" data-go="${l}">${l === 6 ? 'VICTRON' : 'BANK ' + l}</span>`).join('');
     dots.addEventListener('click', (e) => {
       const d = e.target.closest('[data-go]'); if (!d) return;
       const i = labels.indexOf(+d.dataset.go);
       let target = i * step;                                  // phi at which face i is on top
-      while (target < phi) target += 360;
-      jumpTo = target;
+      while (target <= phi) target += 360;
+      rollTo_(target, Math.min(ROLL * 1.5, ROLL * Math.max(1, (target - phi) / step) * 0.5));
     });
     // Holds only with the pointer on the dial itself, not anywhere over the wide middle column.
     const hold = (on) => { if (held !== on) { held = on; wheel.classList.toggle('held', on); } };
@@ -95,10 +106,10 @@
     // steady rotation until the window is looked at again.
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) { owner = null; hooks.onHidden && hooks.onHidden(); }
-      else { last = 0; draw(); }
+      else { draw(); }
     });
     geometry();
-    raf = requestAnimationFrame(frame);
+    restT = setTimeout(nextRoll, REST);
     return { front: () => wheel.dataset.front, owner: () => owner, refresh: () => { owner = null; geometry(); } };
   }
   window.Wheel = { mount };
