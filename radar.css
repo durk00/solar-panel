@@ -1,24 +1,24 @@
 /* SOLAR HUB · THE RADAR LOOK (Dec 8, 2026). Amber phosphor on a dark CRT; blue only for charging,
    and charging is also told by motion (clockwise flow), so color is never the only cue. */
 #radar { display: none; }
-body.radar { --rbg: #050706; --amber: #ffb347; --amber-dim: #7a5a2e; --amber-faint: #3a2c17; --blue: #5ab0ff; --text: #ffcf87; --dim: #a8875a; --line: #2a2214; --panel: #0b0a07; --panel2: #100e09; --teal: #ffb347; background: var(--rbg); }
+body.radar { --rbg: #0f151c; --amber: #ffb347; --amber-dim: #8a6a3c; --amber-faint: #3c3426; --blue: #5ab0ff; --text: #ffcf87; --dim: #b0926a; --line: #26303b; --panel: #151c25; --panel2: #19212b; --teal: #ffb347; background: var(--rbg); }
 body.radar::before { background: repeating-linear-gradient(0deg, rgba(255,179,71,0.035) 0 1px, transparent 1px 3px); }
 body.radar::after { background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.65) 100%); opacity: 1; inset: 0; }
 body.radar #grid { display: none; }
 body.radar #radar { display: block; }
 body.radar h1 { color: var(--amber); text-shadow: 0 0 10px rgba(255,179,71,0.45); }
 body.radar header { border-color: var(--line); }
-body.radar button { background: #120f09; border-color: #3d3020; color: var(--text); }
+body.radar button { background: #18202a; border-color: #34404d; color: var(--text); }
 body.radar button.amber { border-color: var(--amber); color: var(--amber); }
 body.radar .strip { background: var(--panel); border-color: var(--line); }
 body.radar .strip h2 { color: var(--amber); }
 body.radar .strip b { color: var(--amber); text-shadow: 0 0 6px rgba(255,179,71,0.35); }
 body.radar .strip span { color: var(--dim); }
-body.radar .lamp i { background: #1b150b; box-shadow: inset 0 0 0 1px #3a2c17; }
+body.radar .lamp i { background: #1a222c; box-shadow: inset 0 0 0 1px #34404d; }
 body.radar .lamp.on i { background: var(--amber); box-shadow: 0 0 6px var(--amber); }
 body.radar .lamp.warn i { background: #fff; box-shadow: 0 0 8px #fff; }
 body.radar .warnword, body.radar .warn { border-color: #fff !important; color: #fff; }
-body.radar dialog { background: #0a0906; border-color: #3d3020; }
+body.radar dialog { background: #121922; border-color: #34404d; }
 body.radar dialog h3 { color: var(--amber); }
 body.radar .cell { background: var(--panel2); border-color: var(--line); }
 body.radar .cell .bar i { background: linear-gradient(180deg, #ffcf87, #b9792a); }
@@ -42,7 +42,7 @@ body.radar .help a { color: var(--amber) !important; }
 .rg.rg-off .rg-svg { opacity: 0.55; }
 .r-tick { stroke: var(--amber-dim); stroke-width: 2; }
 .r-tick.r-faint { stroke: var(--amber-faint); stroke-width: 1.5; }
-.r-track { stroke: #1d1609; stroke-width: 12; }
+.r-track { stroke: #222b36; stroke-width: 12; }
 .r-arc { stroke: var(--amber); stroke-width: 12; stroke-linecap: round; filter: drop-shadow(0 0 4px rgba(255,179,71,0.5)); }
 .r-big { fill: var(--text); font: 800 34px ui-monospace, Menlo, Consolas, monospace; filter: drop-shadow(0 0 5px rgba(255,179,71,0.55)); }
 .r-big.r-mid { font-size: 22px; }
@@ -64,4 +64,6 @@ body.radar .help a { color: var(--amber) !important; }
 .rg-warning .rg-w { border: 2px solid #fff; border-radius: 6px; display: inline-block; padding: 0 6px; margin-top: 2px; }
 .rg-w:empty { display: none; }
 @media (prefers-reduced-motion: reduce) { .r-flow.r-charge, .r-flow.r-draw { animation: none; } .r-warn.r-on { animation: none; } }
-body.radar .cell .bar { background: #15110a; }
+body.radar .cell .bar { background: #0d1218; }
+html:has(> body.radar) { background: #0f151c; }
+body.radar { min-height: 100vh; }
