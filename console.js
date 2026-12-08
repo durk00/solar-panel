@@ -112,25 +112,45 @@
       ${notes.map((n) => `<div class="note">${esc(n)}</div>`).join('')}
       <div class="tag">${tag}</div></article>`;
   }
+  // The Victron strips are built once and then only their numbers change, each in a slot of fixed
+  // width with the digits right-aligned, so a number going from 9.8 to 10.2 can't push anything over.
+  // The tag just says LIVE while readings are fresh, instead of ticking every second.
+  function stripTag(s) {
+    if (!s || s.status !== 'live') return tagFor(s);
+    const age = Date.now() - s.at;
+    return age < 15000 ? 'LIVE' : age > 120000 ? `STALE · ${ago(s.at)}` : `LIVE · ${ago(s.at)}`;
+  }
+  function stripRender(id, title, s, cells, note) {
+    const host = $(id);
+    const key = cells ? cells.map((c) => c[0]).join('|') : 'note';
+    if (host.dataset.key !== key) {
+      host.dataset.key = key;
+      host.innerHTML = `<h2>${title}</h2><span class="help stag"></span>` + (cells
+        ? cells.map(([label, v, w]) => `<span class="sv"><i>${label}</i><b style="min-width:${w}ch;text-align:${/^[-\d]/.test(v) ? 'right' : 'left'}"></b></span>`).join('') + '<span class="warnword sw" hidden></span>'
+        : '<span class="help snote"></span>');
+    }
+    const put = (el, t) => { if (el && el.textContent !== t) el.textContent = t; };
+    put(host.querySelector('.stag'), stripTag(s) + (DEMO ? ' · DEMO' : ''));
+    if (cells) {
+      host.querySelectorAll('.sv b').forEach((b, n) => put(b, cells[n][1]));
+      const sw = host.querySelector('.sw'), err = s && s.data && s.data.error;
+      sw.hidden = !err; put(sw, err ? `ERROR ${err}` : '');
+    } else put(host.querySelector('.snote'), note);
+    host.classList.toggle('warn', !!(s && s.data && s.data.error));
+  }
   function victronCard() {
     const s = state['vic-solar'], set = L.records().some((r) => r.slot === 'vic-solar');
-    let inner;
     if (s && s.data && s.data.kind === 'solar') {
       const d = s.data;
-      inner = `<span>STAGE <b>${esc(d.state)}</b></span><span>PANEL <b>${d.pvW} W</b></span><span>CHARGE <b>${f1(d.amps)} A</b></span><span>BATT <b>${f2(d.volts)} V</b></span><span>TODAY <b>${f2(d.yieldKWh)} kWh</b></span>${d.error ? `<span class="warnword">ERROR ${d.error}</span>` : ''}`;
-    } else inner = `<span class="help">${esc(missing.includes('vic-solar') ? 'Not reconnected yet. Tap here, then RECONNECT.' : s?.note || (set ? 'Starting…' : 'Not set up yet (still on its way).'))}</span>`;
-    $('vsolar').className = 'strip' + (s?.data?.error ? ' warn' : '');
-    $('vsolar').innerHTML = `<h2>VICTRON SOLAR</h2>${inner}<span class="help stag">${tagFor(s)}${DEMO ? ' <span class="demo" style="position:static">DEMO</span>' : ''}</span>`;
+      stripRender('vsolar', 'VICTRON SOLAR', s, [['STAGE', d.state, 10], ['PANEL', `${d.pvW} W`, 6], ['CHARGE', `${f1(d.amps)} A`, 6], ['BATT', `${f2(d.volts)} V`, 7], ['TODAY', `${f2(d.yieldKWh)} kWh`, 9]]);
+    } else stripRender('vsolar', 'VICTRON SOLAR', s, null, missing.includes('vic-solar') ? 'Not reconnected yet. Tap here, then RECONNECT.' : s?.note || (set ? 'Starting…' : 'Not set up yet (still on its way).'));
   }
   function orionStrip() {
     const s = state['vic-dcdc'], set = L.records().some((r) => r.slot === 'vic-dcdc');
-    let inner;
     if (s && s.data && s.data.kind === 'dcdc') {
       const d = s.data;
-      inner = `<span>STATE <b>${esc(d.state)}</b></span><span>IN <b>${f2(d.inVolts)} V</b></span><span>OUT <b>${f2(d.outVolts)} V</b></span>${d.error ? `<span class="warnword">ERROR ${d.error}</span>` : ''}`;
-    } else inner = `<span class="help">${esc(missing.includes('vic-dcdc') ? 'Not reconnected yet. Tap here, then RECONNECT.' : s?.note || (set ? 'Starting…' : 'Not set up yet.'))}</span>`;
-    $('orion').className = 'strip' + (s?.data?.error ? ' warn' : '');
-    $('orion').innerHTML = `<h2>VICTRON DC-DC</h2>${inner}<span class="help stag">${tagFor(s)}${DEMO ? ' <span class="demo" style="position:static">DEMO</span>' : ''}</span>`;
+      stripRender('orion', 'VICTRON DC-DC', s, [['STATE', d.state, 10], ['IN', `${f2(d.inVolts)} V`, 7], ['OUT', `${f2(d.outVolts)} V`, 7]]);
+    } else stripRender('orion', 'VICTRON DC-DC', s, null, missing.includes('vic-dcdc') ? 'Not reconnected yet. Tap here, then RECONNECT.' : s?.note || (set ? 'Starting…' : 'Not set up yet.'));
   }
   function hero() {
     if (!$('hero')) return;   // the big top panel was dropped to fit the Chromebook screen
