@@ -102,7 +102,7 @@
       if (battery) {   // 15:31: a white dot rides the ring on Battery 1 / 5: forward charging, backward drawn down
         const dial = document.createElement('div'); dial.className = 'rg-dial';
         dial.appendChild(svg);
-        g.orbit = document.createElement('div'); g.orbit.className = 'bat-orbit'; g.orbit.innerHTML = '<i></i>';
+        g.orbit = document.createElement('div'); g.orbit.className = 'bat-orbit'; g.orbit.innerHTML = '<b class="trail"></b><i></i>';   // 15:59: an electron, a glowing core with a comet tail
         dial.appendChild(g.orbit);
         card.appendChild(dial);
       } else card.appendChild(svg);
