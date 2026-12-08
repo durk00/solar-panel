@@ -192,3 +192,5 @@ body.radar #ticker { margin-top: 6px; }
 @media (prefers-reduced-motion: reduce) { .bat-orbit { animation: none; } }
 /* 15:36: the dot is blue */
 .bat-orbit i { background: #6cc2ff; box-shadow: 0 0 6px 1px rgba(108,194,255,0.85); }
+/* 15:39: royal blue, no green in it (the lighter sky blue read as greenish against the light-green ring) */
+.bat-orbit i { width: 10px; height: 10px; margin: -5px 0 0 -5px; background: #4169e1; box-shadow: 0 0 0 1.5px rgba(200,212,255,0.9), 0 0 7px 2px rgba(65,105,225,0.9); }
