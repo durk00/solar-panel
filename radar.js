@@ -1,0 +1,188 @@
+// SOLAR HUB · THE RADAR LOOK (Dec 8, 2026).
+//
+// A second look for the same console, flipped with the LOOK button. William: "a solar terminal ...
+// doesn't have to be square, it could be round ... amber ... when they're charging, a blue outline."
+//
+//   Each bank is a round instrument. Battery banks: a charge ring with the % in the middle.
+//   Controller-only banks: a voltmeter needle (volts, not a guessed %).
+//   Charging: a blue ring that flows clockwise, faster the harder it charges. Being drawn down: a dim
+//   amber ring flowing the other way. Resting: no ring, no motion. Direction tells them apart even if
+//   blue and amber ever look alike to him.
+//   Warning: a bright white flashing outline and the word.
+//   Across the top: the sun's real arc over Centre Hall today, worked out on the Chromebook (works
+//   offline, no weather service).
+//
+// Light on a 4 GB Chromebook: each instrument is built once and only its numbers and angles change;
+// the only motion is one dashed ring per charging bank.
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const LAT = 40.85, LON = -77.69;   // Centre Hall, PA
+  const KEY = 'solarhub_look';
+  let api = null, built = false;
+  const els = {};                     // bank -> { svg parts, text parts }
+  const $ = (id) => document.getElementById(id);
+  const on = () => document.body.classList.contains('radar');
+
+  // ---- the sun over Centre Hall ----
+  const rad = Math.PI / 180;
+  function sun(now = new Date()) {
+    const start = Date.UTC(now.getUTCFullYear(), 0, 0), n = Math.floor((now - start) / 864e5);
+    const B = (360 / 365) * (n - 81) * rad;
+    const eot = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);       // minutes
+    const dec = 23.44 * Math.sin(B) * rad, lat = LAT * rad;
+    const noon = 720 - 4 * LON - eot;                                                     // UTC minutes
+    const cosH = (Math.sin(-0.833 * rad) - Math.sin(lat) * Math.sin(dec)) / (Math.cos(lat) * Math.cos(dec));
+    const H = Math.acos(Math.max(-1, Math.min(1, cosH))) / rad;
+    const mins = now.getUTCHours() * 60 + now.getUTCMinutes() + now.getUTCSeconds() / 60;
+    const elev = (m) => Math.asin(Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(((m - noon) / 4) * rad)) / rad;
+    const day = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+    const at = (m) => new Date(day.getTime() + m * 60000);
+    return { rise: at(noon - 4 * H), set: at(noon + 4 * H), noonEl: elev(noon), el: elev(mins), frac: (mins - (noon - 4 * H)) / (8 * H) };
+  }
+  const hm = (d) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  function drawSun() {
+    const s = sun(), W = 1000, x0 = 70, x1 = 930, base = 74, top = 14;
+    const peak = base - top;
+    const y = (el) => base - (Math.max(el, 0) / Math.max(s.noonEl, 1)) * peak;
+    let path = '';
+    for (let i = 0; i <= 40; i++) { const f = i / 40; path += `${i ? 'L' : 'M'}${x0 + f * (x1 - x0)},${base - Math.sin(f * Math.PI) * peak} `; }
+    const up = s.frac > 0 && s.frac < 1;
+    const f = Math.max(0, Math.min(1, s.frac)), mx = x0 + f * (x1 - x0), my = up ? base - Math.sin(f * Math.PI) * peak : base;
+    const word = up ? `SUN ${Math.round(s.el)}° UP · SETS ${hm(s.set)}` : s.frac <= 0 ? `SUN DOWN · RISES ${hm(s.rise)}` : `SUN DOWN · SET ${hm(s.set)}`;
+    $('rsun').innerHTML = `<svg viewBox="0 0 ${W} 92" preserveAspectRatio="xMidYMid meet" aria-label="${word}">
+      <line x1="30" y1="${base}" x2="970" y2="${base}" class="r-dim" stroke-width="1"/>
+      <path d="${path}" fill="none" class="r-dim" stroke-width="1.5" stroke-dasharray="3 6"/>
+      ${up ? `<path d="${path.split(' ').slice(0, Math.max(2, Math.round(f * 40) + 1)).join(' ')}" fill="none" class="r-amber" stroke-width="2"/>` : ''}
+      <circle cx="${mx}" cy="${my}" r="${up ? 9 : 6}" class="${up ? 'r-sun' : 'r-sundown'}"/>
+      <text x="${x0}" y="${base + 15}" class="r-lab" text-anchor="middle">RISE ${hm(s.rise)}</text>
+      <text x="${x1}" y="${base + 15}" class="r-lab" text-anchor="middle">SET ${hm(s.set)}</text>
+      <text x="500" y="${base + 15}" class="r-lab r-bright" text-anchor="middle">${word}</text></svg>`;
+  }
+
+  // ---- one round instrument per bank ----
+  const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+  const RING = 2 * Math.PI * 70;
+  const VMIN = 11.5, VMAX = 14.8, SWEEP = 240;       // voltmeter scale
+  const vAngle = (v) => -SWEEP / 2 + (Math.max(VMIN, Math.min(VMAX, v)) - VMIN) / (VMAX - VMIN) * SWEEP;
+  function build() {
+    const host = $('rbanks'); host.innerHTML = '';
+    [1, 2, 3, 4, 5].forEach((bank) => {
+      const battery = bank === 1 || bank === 5;
+      const card = document.createElement('div'); card.className = 'rg'; card.tabIndex = 0; card.dataset.bank = bank;
+      const svg = el('svg', { viewBox: '0 0 200 200', class: 'rg-svg', 'aria-hidden': 'true' });
+      const g = {};
+      for (let i = 0; i < 60; i++) {   // tick marks around the dial
+        const a = (i * 6) * rad, long = i % 5 === 0, r1 = long ? 86 : 89;
+        el('line', { x1: 100 + Math.sin(a) * r1, y1: 100 - Math.cos(a) * r1, x2: 100 + Math.sin(a) * 94, y2: 100 - Math.cos(a) * 94, class: long ? 'r-tick' : 'r-tick r-faint' }, svg);
+      }
+      g.flow = el('circle', { cx: 100, cy: 100, r: 80, class: 'r-flow', fill: 'none' }, svg);
+      g.warn = el('circle', { cx: 100, cy: 100, r: 97, class: 'r-warn', fill: 'none' }, svg);
+      if (battery) {
+        el('circle', { cx: 100, cy: 100, r: 70, class: 'r-track', fill: 'none' }, svg);
+        g.arc = el('circle', { cx: 100, cy: 100, r: 70, class: 'r-arc', fill: 'none', transform: 'rotate(-90 100 100)', 'stroke-dasharray': `0 ${RING}` }, svg);
+        g.big = el('text', { x: 100, y: 108, class: 'r-big', 'text-anchor': 'middle' }, svg);
+        g.small = el('text', { x: 100, y: 132, class: 'r-lab', 'text-anchor': 'middle' }, svg);
+      } else {
+        const arcPath = (r) => { const a0 = -SWEEP / 2 * rad, a1 = SWEEP / 2 * rad; return `M${100 + Math.sin(a0) * r},${100 - Math.cos(a0) * r} A${r},${r} 0 1 1 ${100 + Math.sin(a1) * r},${100 - Math.cos(a1) * r}`; };
+        el('path', { d: arcPath(70), class: 'r-track', fill: 'none' }, svg);
+        [12, 13, 14].forEach((v) => { const a = vAngle(v) * rad; el('text', { x: 100 + Math.sin(a) * 54, y: 104 - Math.cos(a) * 54, class: 'r-lab', 'text-anchor': 'middle' }, svg).textContent = v; });
+        g.needle = el('line', { x1: 100, y1: 100, x2: 100, y2: 36, class: 'r-needle' }, svg);
+        el('circle', { cx: 100, cy: 100, r: 5, class: 'r-hub' }, svg);
+        g.big = el('text', { x: 100, y: 150, class: 'r-big r-mid', 'text-anchor': 'middle' }, svg);
+        g.small = el('text', { x: 100, y: 170, class: 'r-lab', 'text-anchor': 'middle' }, svg);
+      }
+      card.appendChild(svg);
+      const t = document.createElement('div'); t.className = 'rg-text';
+      t.innerHTML = '<div class="rg-name"></div><div class="rg-l1"></div><div class="rg-l2"></div><div class="rg-l3"></div><div class="rg-w"></div>';
+      card.appendChild(t);
+      host.appendChild(card);
+      els[bank] = { card, g, name: t.children[0], l1: t.children[1], l2: t.children[2], l3: t.children[3], w: t.children[4], flowKey: '' };
+    });
+    host.addEventListener('click', (e) => { const c = e.target.closest('[data-bank]'); if (c && api) api.detail(+c.dataset.bank, 'battery'); });
+    host.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const c = e.target.closest('[data-bank]'); if (c && api) api.detail(+c.dataset.bank, 'battery'); } });
+    built = true;
+  }
+  const SHORT = { 0: 'OFF', 1: 'STARTING', 2: 'BULK', 3: 'EQUALIZE', 4: 'BOOST', 5: 'FLOAT', 6: 'LIMITING' };
+  const stageWord = (st) => (st ? SHORT[st.code] || st.name.toUpperCase() : '');
+  const set = (node, text) => { if (node.textContent !== text) node.textContent = text; };
+  function flow(e, mode, speed) {   // mode: 'charge' | 'draw' | ''
+    const key = mode + ':' + speed;
+    if (e.flowKey === key) return;  // don't restart the motion unless it changed
+    e.flowKey = key;
+    e.g.flow.setAttribute('class', 'r-flow' + (mode ? ' r-' + mode : ''));
+    e.g.flow.style.animationDuration = mode ? speed + 's' : '';
+  }
+  function update(bank) {
+    const e = els[bank], st = api.state, battery = bank === 1 || bank === 5;
+    const wc = battery ? st[`b${bank}-wc`] : null, rd = st[`b${bank}-rd`];
+    const miss = api.missing().filter((m) => m.startsWith(`b${bank}-`));
+    const recs = api.records();
+    set(e.name, `BANK ${bank}${bank === 3 || bank === 4 ? ' · SOLAR ROOM' : ''}`);
+    let warn = [], mode = '', speed = 6;
+    if (battery) {
+      const i = wc && wc.data && wc.data.info;
+      if (i) {
+        e.g.arc.setAttribute('stroke-dasharray', `${(RING * Math.max(0, Math.min(100, i.soc))) / 100} ${RING}`);
+        set(e.g.big, i.soc + '%');
+        set(e.g.small, `${api.f2(i.volts)} V`);
+        set(e.l1, `${i.amps > 0 ? '+' : ''}${api.f2(i.amps)} A · ${Math.round(i.volts * i.amps)} W · ${i.tempsC.length ? api.f1(Math.max(...i.tempsC)) + '°C' : ''}`);
+        set(e.l3, api.runway(i));
+        warn = api.batteryWarnings(wc.data);
+        if (i.amps >= 0.5) { mode = 'charge'; speed = Math.max(1.2, Math.min(8, 30 / i.amps)); }
+        else if (i.amps <= -0.5) { mode = 'draw'; speed = Math.max(2, Math.min(10, 40 / -i.amps)); }
+      } else {
+        e.g.arc.setAttribute('stroke-dasharray', `0 ${RING}`);
+        set(e.g.big, '—'); set(e.g.small, '');
+        set(e.l1, miss.includes(`b${bank}-wc`) ? 'Battery: tap to reconnect' : recs.some((r) => r.slot === `b${bank}-wc`) ? 'Waiting for the battery…' : 'Battery not set up');
+        set(e.l3, '');
+      }
+      const l = rd && rd.data && rd.data.live;
+      set(e.l2, l ? `CONTROLLER ${stageWord(rd.data.stage) || '—'} · ${l.controllerC == null ? '' : l.controllerC + '°C'}` : miss.includes(`b${bank}-rd`) ? 'Controller: tap to reconnect' : recs.some((r) => r.slot === `b${bank}-rd`) ? 'Waiting for the controller…' : 'Controller not set up');
+    } else {
+      const l = rd && rd.data && rd.data.live;
+      if (l) {
+        e.g.needle.setAttribute('transform', `rotate(${vAngle(l.volts)} 100 100)`);
+        set(e.g.big, api.f1(l.volts) + ' V');
+        set(e.g.small, stageWord(rd.data.stage));
+        set(e.l1, l.controllerC == null ? '' : `CONTROLLER ${l.controllerC}°C`);
+        const c = rd.data.stage && rd.data.stage.code;
+        if (c >= 2 && c <= 6) { mode = 'charge'; speed = c === 5 ? 7 : 3; }   // the Redodo says it's charging; no amps yet, so a steady pace
+      } else {
+        e.g.needle.setAttribute('transform', `rotate(${-SWEEP / 2} 100 100)`);
+        set(e.g.big, '—'); set(e.g.small, '');
+        set(e.l1, miss.length ? 'Tap to reconnect' : rd && rd.note ? rd.note : recs.some((r) => r.slot === `b${bank}-rd`) ? 'Waiting for the controller…' : 'Not set up');
+      }
+      set(e.l2, ''); set(e.l3, '');
+    }
+    flow(e, mode, Math.round(speed * 10) / 10);
+    const w = warn.join(' · ');
+    set(e.w, w);
+    e.card.classList.toggle('rg-warning', !!w);
+    e.g.warn.setAttribute('class', 'r-warn' + (w ? ' r-on' : ''));
+    const live = [wc, rd].some((s) => s && s.status === 'live');
+    e.card.classList.toggle('rg-off', !live);
+    e.card.setAttribute('aria-label', `Bank ${bank}. ${e.g.big.textContent}. ${e.l1.textContent}. ${e.l2.textContent} ${w}`);
+  }
+
+  function draw(a) {
+    api = a;
+    if (!on()) return;
+    if (!built) build();
+    [1, 2, 3, 4, 5].forEach(update);
+    drawSun();
+  }
+  function setLook(radar) {
+    document.body.classList.toggle('radar', radar);
+    try { localStorage.setItem(KEY, radar ? 'radar' : 'plain'); } catch (e) {}
+    const b = $('look'); if (b) b.textContent = radar ? 'PLAIN LOOK' : 'RADAR LOOK';
+    if (radar && api) draw(api);
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    let saved = 'plain'; try { saved = localStorage.getItem(KEY) || 'plain'; } catch (e) {}
+    if (/[?&]look=radar/.test(location.search)) saved = 'radar';
+    setLook(saved === 'radar');
+    $('look').addEventListener('click', () => setLook(!on()));
+    setInterval(() => { if (on()) drawSun(); }, 60000);
+  });
+  window.Radar = { draw };
+})();
