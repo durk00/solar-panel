@@ -80,6 +80,7 @@
         el('line', { x1: 100 + Math.sin(a) * r1, y1: 100 - Math.cos(a) * r1, x2: 100 + Math.sin(a) * 94, y2: 100 - Math.cos(a) * 94, class: long ? 'r-tick' : 'r-tick r-faint' }, svg);
       }
       g.flow = el('circle', { cx: 100, cy: 100, r: 80, class: 'r-flow', fill: 'none' }, svg);
+      g.dots = el('circle', { cx: 100, cy: 100, r: 80, class: 'r-dots', fill: 'none' }, svg);   // a dark dot in the middle of each blue piece
       g.warn = el('circle', { cx: 100, cy: 100, r: 97, class: 'r-warn', fill: 'none' }, svg);
       if (battery) {
         el('circle', { cx: 100, cy: 100, r: 70, class: 'r-track', fill: 'none' }, svg);
@@ -131,6 +132,8 @@
     e.flowKey = key;
     e.g.flow.setAttribute('class', 'r-flow' + (mode ? ' r-' + mode : ''));
     e.g.flow.style.animationDuration = mode ? speed + 's' : '';
+    e.g.dots.setAttribute('class', 'r-dots' + (mode ? ' r-' + mode : ''));
+    e.g.dots.style.animationDuration = mode ? speed + 's' : '';
   }
   function updateVictron(e) {
     const s = api.state['vic-solar'], d = s && s.data && s.data.kind === 'solar' ? s.data : null, set = api.records().some((r) => r.slot === 'vic-solar');
