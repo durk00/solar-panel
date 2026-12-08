@@ -160,3 +160,6 @@ body.radar .odo-cap { fill: #18202a; stroke: var(--amber-dim); }
 body.radar .strips.floor { background: var(--rbg); }
 body.radar .strips.floor .strip { background: var(--panel); border-top: 1px solid var(--line); }
 body.radar #ticker { margin-top: 6px; }
+/* 14:24: only the dial on top of the wheel spins its ring; the dimmed ones hold still until their turn
+   (each spinning ring repaints its dial, and on the wheel that dial is a 3D layer) */
+.rface:not(.front) .r-flow, .rface:not(.front) .r-dots { animation-play-state: paused; }

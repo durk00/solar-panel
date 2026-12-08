@@ -162,7 +162,7 @@
     e.g.flow.style.animationDuration = mode && !e.solid ? speed + 's' : '';
     // 14:11: the smooth spin repainted each dial up to 60 times a second (Task Manager: 35% CPU). In small
     // ticks, about 8 a second whatever the speed, it looks the same at this pace for a fraction of the work.
-    const ticks = mode && !e.solid ? `steps(${Math.max(6, Math.round(speed * 8))})` : '';
+    const ticks = mode && !e.solid ? `steps(${Math.max(5, Math.round(speed * 6))})` : '';   // ~6 ticks a second
     e.g.flow.style.animationTimingFunction = ticks; e.g.dots.style.animationTimingFunction = ticks;
     e.g.dots.setAttribute('class', 'r-dots' + (mode && !e.solid ? ' r-' + mode : ''));
     e.g.dots.style.animationDuration = mode ? speed + 's' : '';
