@@ -93,7 +93,7 @@
           if (info) { last.info = info; misses = 0; } else if (++misses >= 4) break;
           if (tick++ % 3 === 0) { const c = await ask(tx, rx, P.JBD_CELLS, P.jbdFrame); const cells = c && P.jbdCells(c); if (cells) last.cells = cells; }
           if (last.info) emit(rec.id, { status: 'live', staleAfter: 60000, data: { ...last }, at: Date.now() });
-          await wait(5000);
+          await wait(15000);   // 10:41: every 15 s (was 5): battery numbers don't move that fast
         }
       } catch (e) { /* dropped: loop and reconnect */ }
       try { dev.gatt.disconnect(); } catch (e) {}
@@ -137,9 +137,7 @@
     emit(rec.id, { status: 'connecting', staleAfter: WHEEL_STALE, note: 'Connecting…' });
     let server = null;
     while (here() && !server) {
-      await heardNearby(dev, 3000);
-      if (!here()) break;
-      server = await connect(dev, 1, 10000);
+      server = await connect(dev, 2, 10000, 3000);   // 10:41: straight to connect; listens only if the first try fails
       if (!server && here()) { emit(rec.id, { status: 'offline', staleAfter: WHEEL_STALE, note: 'Not answering yet; still trying.' }); await wait(3000); }
     }
     if (!server) return;
@@ -204,8 +202,7 @@
     const dev = handles.get(rec.id); if (!dev) return;
     const staleAfter = staleOf(rec), t0 = Date.now();
     // Listen for it first (Chrome often won't connect until it has just heard it), then up to two quick tries.
-    await heardNearby(dev, 6000);
-    const server = await connect(dev, 2, 10000, 6000);
+    const server = await connect(dev, 2, 10000, 3000);   // straight to connect; listens only if the first try fails
     if (!server) { emit(rec.id, { status: 'offline', staleAfter, note: 'Missed it this time (Bluetooth busy, or the Redodo app holding it). It gets another turn shortly.' }); due.set(rec.id, Date.now() + Math.min(everyOf(rec), 45000)); return; }
     try {
       const svc = await limit(server.getPrimaryService(P.SVC.redodo), 8000);
@@ -241,7 +238,7 @@
       try {
         const d = await P.victronDecode(new Uint8Array(md.buffer, md.byteOffset, md.byteLength), rec.key);
         if (d && d.error) emit(rec.id, { status: 'offline', note: `Key problem: ${d.error}.` });
-        else if (d && d.kind !== 'other') emit(rec.id, { status: 'live', data: d, at: Date.now(), connected: true, staleAfter: wheelMode && rec.slot === 'vic-solar' ? WHEEL_STALE : 120000 });
+        else if (d && d.kind !== 'other') emit(rec.id, { status: 'live', data: d, at: Date.now(), connected: true, staleAfter: wheelMode ? WHEEL_STALE : 120000 });
         else if (d && d.kind === 'other') emit(rec.id, { status: 'offline', note: `Hearing it (record type ${d.record}), but that kind isn’t decoded yet.` });
       } catch (e) {}
     });
@@ -253,11 +250,13 @@
   const vdev = new Map(), vwatch = new Map();
   async function applyVictronWatch(rec) {
     const dev = vdev.get(rec.id); if (!dev) return;
-    const want = !(wheelMode && rec.slot === 'vic-solar') || focused === 'vic-solar';
+    // 10:41: in the wheel look both Victrons (B6 and the DC-DC) are heard only while B6 is on top, so the
+    // Chromebook isn't scanning the rest of the time.
+    const want = !wheelMode || focused === 'vic-solar';
     const ac = vwatch.get(rec.id);
     if (want && !ac) {
       const c = new AbortController(); vwatch.set(rec.id, c);
-      try { await dev.watchAdvertisements({ signal: c.signal }); emit(rec.id, { status: 'connecting', note: 'Listening for its broadcast…', staleAfter: wheelMode && rec.slot === 'vic-solar' ? WHEEL_STALE : 120000 }); }
+      try { await dev.watchAdvertisements({ signal: c.signal }); emit(rec.id, { status: 'connecting', note: 'Listening for its broadcast…', staleAfter: wheelMode ? WHEEL_STALE : 120000 }); }
       catch (e) { vwatch.delete(rec.id); emit(rec.id, { status: 'offline', note: `Can’t listen: ${e.message}` }); }
     } else if (!want && ac) { try { ac.abort(); } catch (e) {} vwatch.delete(rec.id); emit(rec.id, { status: 'live', connected: false, staleAfter: WHEEL_STALE }); }
   }
