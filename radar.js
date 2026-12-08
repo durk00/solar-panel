@@ -102,7 +102,7 @@
     host.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const c = e.target.closest('[data-bank]'); if (c && api) api.detail(+c.dataset.bank, 'battery'); } });
     built = true;
   }
-  const SHORT = { 0: 'OFF', 1: 'STARTING', 2: 'BULK', 3: 'EQUALIZE', 4: 'BOOST', 5: 'FLOAT', 6: 'LIMITING' };
+  const SHORT = { 0: 'OFF', 1: 'STARTING', 2: 'MPPT', 3: 'EQUALIZE', 4: 'BOOST', 5: 'FLOAT', 6: 'LIMITING' };
   // The Redodo stage spot isn't confirmed yet (it said Off while charging), so amps decide: current flowing = CHARGING.
   const charging = (l) => l && l.chargeA >= 0.05;
   const stageWord = (st, l) => (charging(l) ? (st && !st.unconfirmed && st.code >= 2 ? SHORT[st.code] : 'CHARGING') : l ? 'NOT CHARGING' : '');
@@ -167,7 +167,7 @@
     set(e.w, w);
     e.card.classList.toggle('rg-warning', !!w);
     e.g.warn.setAttribute('class', 'r-warn' + (w ? ' r-on' : ''));
-    const live = [wc, rd].some((s) => s && s.status === 'live');
+    const live = [wc, rd].some((s) => s && s.at && Date.now() - s.at < 120000);   // a missed round doesn't dim a fresh reading
     e.card.classList.toggle('rg-off', !live);
     e.card.setAttribute('aria-label', `Bank ${bank}. ${e.g.big.textContent}. ${e.l1.textContent}. ${e.l2.textContent} ${w}`);
   }

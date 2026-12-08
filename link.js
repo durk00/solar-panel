@@ -113,7 +113,8 @@
           const data = {};
           if (lf) data.live = P.redodoLive(P.words(lf));
           if (mf) data.more = P.words(mf);
-          if (sf) data.stage = P.redodoStage(P.words(sf));
+          if (sf) data.stage0120 = P.words(sf);
+          if (mf) { const m = P.redodoMore(data.more); data.stage = m.stage; if (data.live) { data.live.pvW = m.pvW; data.live.pvA = m.pvA; } }
           if (data.live) emit(rec.id, { status: 'live', data, at: Date.now() });
           else emit(rec.id, { status: 'offline', note: 'It connected but didn’t answer this time.' });
         } catch (e) { emit(rec.id, { status: 'offline', note: 'Read failed; trying again next round.' }); }
