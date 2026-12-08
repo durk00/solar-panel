@@ -100,3 +100,6 @@ body.radar { min-height: 100vh; }
 .rface.front { transition: opacity 2.5s ease-in-out; }
 .rg-text > div { transition: opacity 1.5s; }
 @media (prefers-reduced-motion: reduce) { .r-needle, .r-arc, .r-flow, .rg-svg { transition: none; } }
+/* 9:41: the marks under the wheel stay dull (no highlight as it turns); they brighten only under the pointer */
+.rdots span, .rdots span.on { color: var(--amber-faint); border-color: transparent; }
+.rdots span:hover { color: var(--dim); border-color: var(--line); }

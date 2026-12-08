@@ -37,7 +37,6 @@
         if (shown && !f.classList.contains('front')) f.dataset.since = String(Date.now());   // readings from this pass light it
         f.classList.toggle('front', shown);
       });
-      dots.querySelectorAll('span').forEach((d, i) => d.classList.toggle('on', i === top));
       wheel.dataset.front = labels[top];
       // Who has the Bluetooth: the dial inside the connect window, if any.
       const inWin = faces.findIndex((_, i) => { const a = angleOf(i); return a <= CONNECT_AT && a > LEAVE_AT; });
@@ -67,8 +66,10 @@
       while (target < phi) target += 360;
       jumpTo = target;
     });
-    wheel.addEventListener('mouseenter', () => { held = true; wheel.classList.add('held'); });
-    wheel.addEventListener('mouseleave', () => { held = false; wheel.classList.remove('held'); });
+    // Holds only with the pointer on the dial itself, not anywhere over the wide middle column.
+    const hold = (on) => { if (held !== on) { held = on; wheel.classList.toggle('held', on); } };
+    wheel.addEventListener('mousemove', (e) => hold(!!e.target.closest('.rface.front .rg-svg')));
+    wheel.addEventListener('mouseleave', () => hold(false));
     window.addEventListener('resize', geometry);
     // In the background nobody sees the wheel and Chrome pauses its frames: hand the Bluetooth back to the
     // steady rotation until the window is looked at again.
