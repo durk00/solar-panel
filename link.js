@@ -76,6 +76,14 @@
     return null;
   }
 
+  // When the batteries last answered (id -> time). If every connected battery has gone quiet for 40 s,
+  // controllers are left alone until they're back.
+  const batOk = new Map();
+  function batteriesQuiet() {
+    const bats = records.filter((r) => r.family === 'wattcycle' && handles.get(r.id));
+    if (!bats.length) return false;
+    return bats.every((r) => Date.now() - (batOk.get(r.id) || 0) > 40000);
+  }
   // ---- WattCycle: live ----
   async function runWattCycle(rec, dev) {
     let tick = 0, last = {}, misses = 0;
@@ -90,7 +98,7 @@
         while (dev.gatt.connected && handles.get(rec.id) === dev) {
           const f = await ask(tx, rx, P.JBD_INFO, P.jbdFrame);
           const info = f && P.jbdInfo(f);
-          if (info) { last.info = info; misses = 0; } else if (++misses >= 4) break;
+          if (info) { last.info = info; misses = 0; batOk.set(rec.id, Date.now()); } else if (++misses >= 4) break;
           if (tick++ % 3 === 0) { const c = await ask(tx, rx, P.JBD_CELLS, P.jbdFrame); const cells = c && P.jbdCells(c); if (cells) last.cells = cells; }
           if (last.info) emit(rec.id, { status: 'live', staleAfter: 60000, data: { ...last }, at: Date.now() });
           await wait(15000);   // 10:41: every 15 s (was 5): battery numbers don't move that fast
@@ -136,11 +144,15 @@
     const slot = rec.slot, here = () => (stay ? stay() : focused === slot && !peeking) && handles.get(rec.id) === dev;
     emit(rec.id, { status: 'connecting', staleAfter: WHEEL_STALE, note: 'Connecting…' });
     let server = null;
-    while (here() && !server) {
-      server = await connect(dev, 2, 10000, 3000);   // 10:41: straight to connect; listens only if the first try fails
-      if (!server && here()) { emit(rec.id, { status: 'offline', staleAfter: WHEEL_STALE, note: 'Not answering yet; still trying.' }); await wait(3000); }
+    // 12:29: everything (batteries too) froze while Bank 1's controller sat on "Connecting…": retrying a
+    // controller that won't answer can lock up the Chromebook's Bluetooth. One try per turn; if it doesn't
+    // answer, it waits for its next trip around the wheel.
+    if (here()) server = await connect(dev, 1, 8000);
+    if (!server) {
+      if (here()) emit(rec.id, { status: 'offline', staleAfter: WHEEL_STALE, note: 'Didn’t answer this turn; next time around.' });
+      while (here()) await wait(500);
+      return;
     }
-    if (!server) return;
     try {
       const svc = await limit(server.getPrimaryService(P.SVC.redodo), 8000);
       const ch = await limit(svc.getCharacteristic(P.CH.rdTx), 8000);
@@ -189,6 +201,11 @@
       }
       if (wheelMode) {
         const rec = rds.find((r) => r.slot === focused);
+        if (rec && batteriesQuiet()) {   // the batteries come first: let the Bluetooth recover
+          emit(rec.id, { status: 'offline', staleAfter: WHEEL_STALE, note: 'Holding off: the batteries aren’t answering right now.' });
+          const slot = rec.slot; while (focused === slot) await wait(500);
+          continue;
+        }
         if (rec) { await dwell(rec); continue; }
         await wait(300);
         continue;
