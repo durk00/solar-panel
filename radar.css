@@ -111,3 +111,7 @@ body.radar { min-height: 100vh; }
 .r-flow.r-draw { animation-name: r-ccw2; }
 @keyframes r-cw2 { to { stroke-dashoffset: -96.67; } }
 @keyframes r-ccw2 { to { stroke-dashoffset: 96.67; } }
+/* 10:06, "more subtle": smaller dots (8.37 on, 1.3 off, still 52 around), thinner, softer glow */
+.r-flow { stroke-width: 4; stroke-dasharray: 8.367 1.3; }
+.r-flow.r-charge { filter: drop-shadow(0 0 2px rgba(90,176,255,0.45)); }
+.r-flow.r-charge, .r-flow.r-draw { opacity: 0.85; }
