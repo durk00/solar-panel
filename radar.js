@@ -104,6 +104,11 @@
   }
   const SHORT = { 0: 'OFF', 1: 'STARTING', 2: 'BULK', 3: 'EQUALIZE', 4: 'BOOST', 5: 'FLOAT', 6: 'LIMITING' };
   const stageWord = (st) => (st ? SHORT[st.code] || st.name.toUpperCase() : '');
+  /** The amps | watts row under a controller's voltmeter. */
+  function aw(e, amps, watts, blank) {
+    const html = blank ? '' : `<span><i>AMPS</i> ${amps == null ? '—' : api.f1(amps)}</span><span><i>WATTS</i> ${watts == null ? '—' : Math.round(watts)}</span>`;
+    if (e.l1.innerHTML !== html) { e.l1.innerHTML = html; e.l1.classList.toggle('rg-aw', !blank); }
+  }
   const set = (node, text) => { if (node.textContent !== text) node.textContent = text; };
   function flow(e, mode, speed) {   // mode: 'charge' | 'draw' | ''
     const key = mode + ':' + speed;
@@ -144,15 +149,17 @@
         e.g.needle.setAttribute('transform', `rotate(${vAngle(l.volts)} 100 100)`);
         set(e.g.big, api.f1(l.volts) + ' V');
         set(e.g.small, stageWord(rd.data.stage));
-        set(e.l1, l.controllerC == null ? '' : `CONTROLLER ${l.controllerC}°C`);
+        aw(e, l.chargeA, l.pvW);   // charge amps on the left, panel watts on the right: dashes until confirmed on a sunny run
+        set(e.l2, l.controllerC == null ? '' : `CONTROLLER ${l.controllerC}°C`);
         const c = rd.data.stage && rd.data.stage.code;
         if (c >= 2 && c <= 6) { mode = 'charge'; speed = c === 5 ? 7 : 3; }   // the Redodo says it's charging; no amps yet, so a steady pace
       } else {
         e.g.needle.setAttribute('transform', `rotate(${-SWEEP / 2} 100 100)`);
         set(e.g.big, '—'); set(e.g.small, '');
-        set(e.l1, miss.length ? 'Tap to reconnect' : rd && rd.note ? rd.note : recs.some((r) => r.slot === `b${bank}-rd`) ? 'Waiting for the controller…' : 'Not set up');
+        aw(e, null, null, true);
+        set(e.l2, miss.length ? 'Tap to reconnect' : rd && rd.note ? rd.note : recs.some((r) => r.slot === `b${bank}-rd`) ? 'Waiting for the controller…' : 'Not set up');
       }
-      set(e.l2, ''); set(e.l3, '');
+      set(e.l3, '');
     }
     flow(e, mode, Math.round(speed * 10) / 10);
     const w = warn.join(' · ');

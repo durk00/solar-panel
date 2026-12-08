@@ -68,6 +68,9 @@
   // 0xFF = no sensor). The panel volts/amps/watts positions are confirmed on the first sunny run;
   // until then the raw words are kept and shown in the bank's detail so they can be matched.
   const RD_LIVE = readRegs(0x01, 0x0100, 0x0a), RD_STAGE = readRegs(0x01, 0x0120, 0x03);
+  // Dec 8, dawn: BT1's word 9 went 0x0000 -> 0x0021 as the sun came up (3.3 V, likely panel volts). The
+  // panel amps and watts likely sit just past the block above, so a second small read collects 0x010A-0x010D.
+  const RD_MORE = readRegs(0x01, 0x010a, 0x04);
   function modbusFrame(buf) {
     if (buf.length < 5 || buf[1] !== 3) return null;
     const end = 3 + buf[2] + 2; if (buf.length < end) return null;
@@ -111,5 +114,5 @@
   }
 
   window.Protocols = { SVC, CH, VICTRON_ID, isReadOnly, readRegs, crc16, JBD_INFO, JBD_CELLS, jbdFrame, jbdInfo, jbdCells, protectWords,
-    RD_LIVE, RD_STAGE, modbusFrame, words, redodoLive, redodoStage, victronDecode };
+    RD_LIVE, RD_STAGE, RD_MORE, modbusFrame, words, redodoLive, redodoStage, victronDecode };
 })();

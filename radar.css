@@ -67,3 +67,5 @@ body.radar .help a { color: var(--amber) !important; }
 body.radar .cell .bar { background: #0d1218; }
 html:has(> body.radar) { background: #0f151c; }
 body.radar { min-height: 100vh; }
+.rg-aw { display: flex; justify-content: space-between; max-width: 170px; margin: 0 auto; font-size: 14px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+.rg-aw i { font-style: normal; font-weight: 600; font-size: 10px; letter-spacing: 0.14em; color: var(--dim); }

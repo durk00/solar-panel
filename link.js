@@ -108,8 +108,11 @@
           const lf = await ask(ch, ch, P.RD_LIVE, P.modbusFrame);
           await wait(800);
           const sf = await ask(ch, ch, P.RD_STAGE, P.modbusFrame);
+          await wait(800);
+          const mf = await ask(ch, ch, P.RD_MORE, P.modbusFrame);
           const data = {};
           if (lf) data.live = P.redodoLive(P.words(lf));
+          if (mf) data.more = P.words(mf);
           if (sf) data.stage = P.redodoStage(P.words(sf));
           if (data.live) emit(rec.id, { status: 'live', data, at: Date.now() });
           else emit(rec.id, { status: 'offline', note: 'It connected but didn’t answer this time.' });
