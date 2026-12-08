@@ -154,11 +154,14 @@
         if (lf) data.live = P.redodoLive(P.words(lf));
         if (mf) { data.more = P.words(mf); const m = P.redodoMore(data.more); data.stage = m.stage; if (data.live) { data.live.pvW = m.pvW; data.live.pvA = m.pvA; } }
         data.visitMs = Date.now() - t0;
-        if (data.live) emit(rec.id, { status: 'live', staleAfter: WHEEL_STALE, data, at: Date.now(), connected: true });
-        for (let i = 0; i < 8 && here(); i++) await wait(500);   // read again every 4 s; let go the moment it rolls past
+        if (data.live) { emit(rec.id, { status: 'live', staleAfter: WHEEL_STALE, data, at: Date.now(), connected: true }); if (!stay) break; }
+        for (let i = 0; i < 8 && here(); i++) await wait(500);   // no answer yet: ask again shortly
       }
     } catch (e) {}
+    // 10:53, William: "it can connect, and then if it connects, it can just disconnect. But it can still look
+    // like it's connected until it fades out." One good reading per pass, then let go at once; the dial holds it.
     try { dev.gatt.disconnect(); } catch (e) {}
+    if (!stay) while (here()) await wait(500);   // its turn isn't over: don't connect it again this pass
     const st = { status: 'live', connected: false, staleAfter: WHEEL_STALE };
     emit(rec.id, st);   // gone dark: keeps its last numbers
   }
@@ -238,7 +241,7 @@
       try {
         const d = await P.victronDecode(new Uint8Array(md.buffer, md.byteOffset, md.byteLength), rec.key);
         if (d && d.error) emit(rec.id, { status: 'offline', note: `Key problem: ${d.error}.` });
-        else if (d && d.kind !== 'other') emit(rec.id, { status: 'live', data: d, at: Date.now(), connected: true, staleAfter: wheelMode ? WHEEL_STALE : 120000 });
+        else if (d && d.kind !== 'other') { emit(rec.id, { status: 'live', data: d, at: Date.now(), connected: true, staleAfter: wheelMode ? WHEEL_STALE : 120000 }); heardAt.set(rec.id, Date.now()); if (wheelMode) applyVictronWatch(rec); }
         else if (d && d.kind === 'other') emit(rec.id, { status: 'offline', note: `Hearing it (record type ${d.record}), but that kind isn’t decoded yet.` });
       } catch (e) {}
     });
@@ -247,18 +250,18 @@
   }
   // The Victron charge controller (B6 on the wheel) is listened to only while it's at the top of the
   // wheel: constant listening keeps the Chromebook's Bluetooth scanning, which can knock the batteries off.
-  const vdev = new Map(), vwatch = new Map();
+  const vdev = new Map(), vwatch = new Map(), heardAt = new Map();
   async function applyVictronWatch(rec) {
     const dev = vdev.get(rec.id); if (!dev) return;
     // 10:41: in the wheel look both Victrons (B6 and the DC-DC) are heard only while B6 is on top, so the
     // Chromebook isn't scanning the rest of the time.
-    const want = !wheelMode || focused === 'vic-solar';
+    const want = !wheelMode || (focused === 'vic-solar' && !((heardAt.get(rec.id) || 0) >= focusSince));   // heard once this turn: done
     const ac = vwatch.get(rec.id);
     if (want && !ac) {
       const c = new AbortController(); vwatch.set(rec.id, c);
       try { await dev.watchAdvertisements({ signal: c.signal }); emit(rec.id, { status: 'connecting', note: 'Listening for its broadcast…', staleAfter: wheelMode ? WHEEL_STALE : 120000 }); }
       catch (e) { vwatch.delete(rec.id); emit(rec.id, { status: 'offline', note: `Can’t listen: ${e.message}` }); }
-    } else if (!want && ac) { try { ac.abort(); } catch (e) {} vwatch.delete(rec.id); emit(rec.id, { status: 'live', connected: false, staleAfter: WHEEL_STALE }); }
+    } else if (!want && ac) { try { ac.abort(); } catch (e) {} vwatch.delete(rec.id); }
   }
 
   function start(rec, dev) {

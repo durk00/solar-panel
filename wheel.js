@@ -24,7 +24,9 @@
     // the top, since the dial holds what it last read, and its fade can run a second longer.
     // Six dials, 60 apart, 16 s each: connect at 63 (~16.8 s before the top), let go at +4 (~1 s before
     // the top), the next starts ~0.3 s later (63 - 60 = 3 < 4); stay lit to -16 (~4.3 s past), then fade.
-    CONNECT_AT = step * 1.05; LEAVE_AT = step * 0.067; FADE_AT = -step * 0.267;
+    // 10:53: one second earlier again: connect at ~66.75 (~17.8 s before the top), let go by ~7.75 (~2 s before),
+    // still 59 apart so never two at once; the dial holds its reading and fades as before.
+    CONNECT_AT = step * 1.1125; LEAVE_AT = step * 0.129; FADE_AT = -step * 0.267;
     let phi = 0, held = false, last = 0, raf = 0, W = 0, H = 0, R = 0, owner = null, jumpTo = null;
     const angleOf = (i) => (((i * step - phi) % 360) + 540) % 360 - 180;   // 0 = top, + = still coming up
     function geometry() { W = wheel.clientWidth; H = wheel.clientHeight; R = Math.round(H * 0.72); draw(); }
