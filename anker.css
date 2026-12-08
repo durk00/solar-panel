@@ -31,12 +31,14 @@ body.radar .strip.anker .ak-big-draw { width: auto; height: calc(100% - 4px); ma
 body.radar .strip.anker > h2 { margin-top: 14px; font-size: 15px; }
 body.radar .strip.anker > .stag { font-size: 12px; }
 body.radar .strip.anker > .sv b { font-size: 22px; }
-.akb-body { fill: #0b1016; stroke: var(--amber-dim); stroke-width: 2.5; }
-.akb-handle { fill: none; stroke: var(--amber); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
-.akb-face { fill: #000; stroke: #2a333d; stroke-width: 1.5; }
-.akb-trim { fill: var(--amber); opacity: 0.85; }
-.akb-track { fill: #232c36; }
-.akb-pct { font: 800 34px ui-monospace, Menlo, monospace; fill: var(--amber); }
-.akb-in { font: 800 28px ui-monospace, Menlo, monospace; fill: var(--amber); }
-.akb-xp { font: 800 22px ui-monospace, Menlo, monospace; fill: var(--amber); }
-.akb-lbl { font: 700 10px ui-monospace, Menlo, monospace; letter-spacing: 0.14em; fill: var(--amber-dim); }
+.akb-body { fill: #1b2026; stroke: #3a434d; stroke-width: 2; }
+.akb-light { fill: #ffd76e; filter: drop-shadow(0 0 5px rgba(255,215,110,0.75)); }
+.akb-face { fill: #000; stroke: #2e3842; stroke-width: 1.5; }
+.akb-vent { stroke: #3fc9d8; stroke-width: 2.5; stroke-linecap: round; opacity: 0.85; }
+.akb-ring { fill: none; stroke: #3fc9d8; stroke-width: 2.5; }
+.akb-dot { fill: #3fc9d8; }
+.akb-track { fill: #2a323b; }
+.akb-pct { font: 800 28px ui-monospace, Menlo, monospace; fill: var(--amber); }
+.akb-in { font: 800 24px ui-monospace, Menlo, monospace; fill: var(--amber); }
+.akb-xp { font: 800 19px ui-monospace, Menlo, monospace; fill: var(--amber); }
+.akb-lbl { font: 700 9px ui-monospace, Menlo, monospace; letter-spacing: 0.12em; fill: var(--amber-dim); }
