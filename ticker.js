@@ -31,14 +31,19 @@
   let todayWh = {};
   try { todayWh = JSON.parse(localStorage.getItem(KEY + '_wh') || '{}'); } catch (e) {}
   function setWh(slot, wh) {
-    todayWh[slot] = { wh: Math.round(wh), day: new Date().toDateString() };
+    // 13:53: swapping a battery reboots its controller and its own "today" count restarts at zero. When a count
+    // drops mid-day, what it had before is kept (base) and the new count adds on top, so the day isn't lost.
+    const d = new Date().toDateString(), was = todayWh[slot];
+    let base = was && was.day === d ? was.base || 0 : 0;
+    if (was && was.day === d && wh < was.wh - 5) base += was.wh;
+    todayWh[slot] = { wh: Math.round(wh), base, day: d };
     try { localStorage.setItem(KEY + '_wh', JSON.stringify(todayWh)); } catch (e) {}
     if (window.Odo) window.Odo.today(whTotal().wh);   // the month / year / trip counters
     render();
   }
   function whTotal() {
     const d = new Date().toDateString(), got = Object.values(todayWh).filter((x) => x.day === d);
-    return { wh: got.reduce((a, x) => a + x.wh, 0), n: got.length };
+    return { wh: got.reduce((a, x) => a + x.wh + (x.base || 0), 0), n: got.length };
   }
   // out of however many controllers are set up (the Victron charge controller counts once it's paired)
   const expected = () => { try { const n = window.Link.records().filter((r) => r.family === 'redodo' || r.slot === 'vic-solar').length; return n || 5; } catch (e) { return 5; } };
