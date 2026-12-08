@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#04070a">
 <link rel="icon" href="icon-192.png">
-<link rel="stylesheet" href="console.css?v=10">
+<link rel="stylesheet" href="console.css?v=11">
 <link rel="stylesheet" href="radar.css?v=21">
 </head>
 <body>
@@ -16,6 +16,15 @@
   <summary>INFO</summary>
   <p>Read only: this page only asks the gear for its numbers and never sends a command that changes a setting.</p>
   <p>Chrome on a Chromebook. Close the WattCycle, Redodo and VictronConnect phone apps first; most of this gear takes one connection at a time.</p>
+  <p class="ri-h">FIRST TIME ON A CHROMEBOOK OR ANDROID</p>
+  <p>Chrome needs two settings turned on, once. Chrome won’t let a page open these links, so: tap COPY, open a new tab, paste into the address bar, press Enter.</p>
+  <ol class="ri-steps">
+    <li><span class="ri-flag">chrome://flags/#enable-experimental-web-platform-features</span><button type="button" class="ri-copy" data-copy="chrome://flags/#enable-experimental-web-platform-features">COPY</button><br>Set <b>Experimental Web Platform features</b> to <b>Enabled</b>. (Lets it hear the Victrons.)</li>
+    <li><span class="ri-flag">chrome://flags/#enable-web-bluetooth-new-permissions-backend</span><button type="button" class="ri-copy" data-copy="chrome://flags/#enable-web-bluetooth-new-permissions-backend">COPY</button><br>Set <b>Use the new permissions backend for Web Bluetooth</b> to <b>Enabled</b>. (Lets it remember your devices.)</li>
+    <li>Press <b>Restart</b> at the bottom. On a Chromebook the screen goes black for a few seconds; that’s normal.</li>
+    <li>Open Solar Hub again and tap <b>SET UP DEVICES</b>.</li>
+  </ol>
+  <p>Android: use Chrome, turn Bluetooth on, and say yes when Android asks to let Chrome find nearby devices (sometimes listed as Location). iPhone and iPad can’t: Apple doesn’t allow Bluetooth from web pages.</p>
   <p><a href="PROTOCOLS.md">Device layouts (PROTOCOLS.md)</a><br><a href="explorer.html">Bluetooth explorer</a></p>
 </details>
 <div class="wrap">
@@ -41,7 +50,7 @@
 <script src="radar.js?v=14"></script>
 <script src="odometer.js?v=1"></script>
 <script src="ticker.js?v=4"></script>
-<script src="console.js?v=28"></script>
+<script src="console.js?v=29"></script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>
 </html>

@@ -312,6 +312,14 @@
 
   // ---- wiring ----
   $('setup').addEventListener('click', setup);
+  // INFO: COPY buttons for the two Chrome settings (a page can't open chrome:// links itself)
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('.ri-copy'); if (!b) return;
+    const t = b.dataset.copy;
+    try { await navigator.clipboard.writeText(t); b.textContent = 'COPIED'; }
+    catch (err) { const r = document.createRange(); r.selectNodeContents(b.previousElementSibling); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); b.textContent = 'SELECTED: CTRL+C'; }
+    setTimeout(() => { b.textContent = 'COPY'; }, 2500);
+  });
   document.addEventListener('click', (e) => { const d = document.querySelector('.railinfo'); if (d && d.open && !e.target.closest('.railinfo')) d.open = false; });   // INFO closes on a click elsewhere
   // One button walks through whatever Chrome didn't hand back: each tap opens Chrome's list for the next one.
   if ($('rcnext')) $('rcnext').addEventListener('click', async () => {
