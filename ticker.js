@@ -15,7 +15,27 @@
   const $ = (id) => document.getElementById(id);
   const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const hm = (t) => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  let events = [], seen = {}, built = false;
+  let events = [], seen = {}, built = false, opened = false, snaps = {};
+  // 11:29, William: "it can even say what batteries made it to absorption." Kept for the day.
+  let absorb = { day: '', who: [] };
+  try { absorb = JSON.parse(localStorage.getItem(KEY + '_absorb') || '{}'); } catch (e) {}
+  if (!absorb || absorb.day !== new Date().toDateString()) absorb = { day: new Date().toDateString(), who: [] };
+  const saveAbsorb = () => { try { localStorage.setItem(KEY + '_absorb', JSON.stringify(absorb)); } catch (e) {} };
+  function reached(name) {
+    if (absorb.day !== new Date().toDateString()) absorb = { day: new Date().toDateString(), who: [] };
+    if (!absorb.who.includes(name)) { absorb.who.push(name); saveAbsorb(); }
+    add(`${name} reached absorption`);
+  }
+  // 11:29: one opening line, once both batteries have answered (or after 30 s with what's known)
+  const flowWord = (i) => (i.amps >= 2 ? `charging +${Math.round(i.amps * 10) / 10} A` : i.amps <= -2 ? `drawing ${Math.round(-i.amps * 10) / 10} A` : 'resting');
+  function openLine(force) {
+    if (opened) return;
+    const keys = Object.keys(snaps).sort();
+    if (!force && keys.length < 2) return;
+    opened = true;
+    add('Opened' + (keys.length ? ' · ' + keys.map((k) => `Battery ${k[1]} ${snaps[k].soc}% ${flowWord(snaps[k])}`).join(' · ') : ''));
+  }
+  setTimeout(() => openLine(true), 30000);
   try { events = JSON.parse(localStorage.getItem(KEY) || '[]').filter((e) => Date.now() - e.t < KEEP_MS); } catch (e) { events = []; }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(events.slice(-MAX))); } catch (e) {} };
 
@@ -43,6 +63,7 @@
 
     if (slot.endsWith('-wc') && d.info) {
       const i = d.info;
+      if (me.first) { snaps[slot] = i; openLine(false); }
       const flow = i.amps >= 2 || (me.flow === 'charging' && i.amps >= 1) ? 'charging' : i.amps <= -2 || (me.flow === 'drawing' && i.amps <= -1) ? 'drawing' : 'resting';
       const w = Math.round(Math.abs(i.volts * i.amps));
       const heavy = i.amps <= -40 || (me.heavy && i.amps <= -30);
@@ -62,6 +83,7 @@
       const onOff = !me.first && on !== me.on;
       // starting or stopping usually comes with OFF -> MPPT or -> OFF: one line, not two
       if (onOff) add(on ? `${name} started charging ${r1(l.chargeA)} A · ${l.chargeW} W` : `${name} stopped charging`);
+      else if (stageMoved && code === 4) reached(name);   // BOOST is the Redodo's absorption
       else if (stageMoved) add(`${name} ${STAGE[me.stage] || me.stage} → ${STAGE[code] || code}`);
       me.on = on;
       if (code != null) me.stage = code;
@@ -69,7 +91,7 @@
       if (l.chargeW >= 50 && l.chargeW >= (me.high || 0) * 1.25) { if (me.high) add(`${name} new high today: ${l.chargeW} W`); me.high = l.chargeW; }
       else if (l.chargeW > (me.high || 0)) me.high = l.chargeW;
     } else if (slot.startsWith('vic-') && d.state) {
-      if (!me.first && me.state && d.state !== me.state) add(`${name} ${String(me.state).toUpperCase()} → ${String(d.state).toUpperCase()}`);
+      if (!me.first && me.state && d.state !== me.state) { if (d.state === 'Absorption') reached(name); else add(`${name} ${String(me.state).toUpperCase()} → ${String(d.state).toUpperCase()}`); }
       me.state = d.state;
       if (d.error && d.error !== me.err) add(`${name} reports error ${d.error}`, true);
       me.err = d.error;
@@ -89,8 +111,9 @@
     if (!built) build();
     const track = document.querySelector('#ticker .tk-track'); if (!track) return;
     const recent = events.slice(-14).reverse();
-    const items = recent.length ? recent.map((e) => `<span class="tk-item${e.warn ? ' tk-warn' : ''}"><i>${hm(e.t)}</i> ${esc(e.text)}</span>`).join('<span class="tk-sep">·</span>')
-      : '<span class="tk-item"><i>—</i> Nothing yet today. Changes show up here as they happen.</span>';
+    const tally = `<span class="tk-item tk-tally">ABSORPTION TODAY: ${absorb.who.length ? esc(absorb.who.join(' · ')) : 'none yet'}</span><span class="tk-sep">·</span>`;
+    const items = tally + (recent.length ? recent.map((e) => `<span class="tk-item${e.warn ? ' tk-warn' : ''}"><i>${hm(e.t)}</i> ${esc(e.text)}</span>`).join('<span class="tk-sep">·</span>')
+      : '<span class="tk-item"><i>—</i> Waiting for the first readings…</span>');
     const html = items + '<span class="tk-sep">·</span>';
     if (html === lastHtml) return;
     lastHtml = html;
@@ -102,7 +125,7 @@
     let box = $('tickerLog');
     if (!box) { box = document.createElement('dialog'); box.id = 'tickerLog'; document.body.appendChild(box); box.addEventListener('click', (e) => { if (e.target === box || e.target.closest('[data-close]')) box.close(); }); }
     const list = events.slice().reverse();
-    box.innerHTML = `<h3>TODAY’S LOG</h3><div class="tk-log">${list.length ? list.map((e) => `<div class="${e.warn ? 'tk-warn' : ''}"><i>${hm(e.t)}</i>${esc(e.text)}</div>`).join('') : '<p class="help">Nothing logged yet today.</p>'}</div><p style="margin-top:12px"><button type="button" data-close>CLOSE</button></p>`;
+    box.innerHTML = `<h3>TODAY’S LOG</h3><p class="help" style="margin:0 0 8px">Absorption today: ${absorb.who.length ? esc(absorb.who.join(', ')) : 'none yet'}</p><div class="tk-log">${list.length ? list.map((e) => `<div class="${e.warn ? 'tk-warn' : ''}"><i>${hm(e.t)}</i>${esc(e.text)}</div>`).join('') : '<p class="help">Nothing logged yet today.</p>'}</div><p style="margin-top:12px"><button type="button" data-close>CLOSE</button></p>`;
     box.showModal();
   }
 
@@ -110,8 +133,9 @@
     const now = Date.now(), m = 60000;
     events = [
       [-95, 'Bank 2 started charging 0.6 A · 7 W'], [-80, 'Battery 1 charging +2.1 A · 28 W'], [-58, 'Battery 1 heavy draw 83.3 A · 1086 W'],
-      [-56, 'Battery 1 charging +11.6 A · 156 W'], [-41, 'Bank 2 new high today: 304 W'], [-30, 'Battery 5 up to 60%'], [-12, 'Bank 3 MPPT → BOOST'],
+      [-56, 'Battery 1 charging +11.6 A · 156 W'], [-41, 'Bank 2 new high today: 304 W'], [-30, 'Battery 5 up to 60%'], [-12, 'Bank 3 reached absorption'],
     ].map(([dt, text]) => ({ t: now + dt * m, text, warn: false }));
+    absorb = { day: new Date().toDateString(), who: ['Bank 3'] };
     render();
   }
 

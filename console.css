@@ -118,3 +118,4 @@ dialog::-webkit-scrollbar { display: none; }
 .tk-log { display: grid; gap: 4px; font-size: 13px; max-height: 60vh; overflow: auto; }
 .tk-log i { display: inline-block; min-width: 72px; }
 @media (prefers-reduced-motion: reduce) { #ticker .tk-track { animation: none; } }
+.tk-tally { color: var(--blue, #5ab0ff); font-weight: 700; letter-spacing: 0.1em; }
