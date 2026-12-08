@@ -12,7 +12,7 @@
 // is foreshortened around the wheel with a slight lean (a mild Dali melt); on top it reads flat.
 // Light on a 4 GB Chromebook: about 20 frames a second, four transforms a frame. Hover holds the wheel.
 (() => {
-  const TURN = 16000;          // ms per dial (about a minute and a half all the way around)
+  const TURN = 10000;          // ms per dial: 15:04, rest 6 s + roll 4 s (a minute all the way around)
   // 14:57, William: roll and rest. A dial rests on top, lit, for REST ms with nothing moving (so the
   // Chromebook draws nothing); meanwhile the next one, waiting just below, connects. Then a ROLL ms turn.
   const ROLL = 4000, REST = TURN - ROLL;
