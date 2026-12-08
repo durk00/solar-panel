@@ -111,12 +111,20 @@
   async function listenVictron(rec, dev) {
     if (!dev.watchAdvertisements) { emit(rec.id, { status: 'offline', note: 'Turn on chrome://flags “Experimental Web Platform features” to hear Victron.' }); return; }
     if (!rec.key) { emit(rec.id, { status: 'offline', note: 'Needs its Instant Readout key (VictronConnect → Product info).' }); return; }
+    let heard = 0, withData = 0;
+    setTimeout(() => {
+      if (!heard) emit(rec.id, { status: 'offline', note: 'Nothing heard from it yet. In VictronConnect, check Instant readout via Bluetooth is on, then close the app.' });
+      else if (!withData) emit(rec.id, { status: 'offline', note: 'Hearing it, but Chrome isn’t passing its readings. FORGET it in SET UP DEVICES and pick it again.' });
+    }, 20000);
     dev.addEventListener('advertisementreceived', async (ev) => {
+      heard++;
       const md = ev.manufacturerData.get(P.VICTRON_ID); if (!md) return;
+      withData++;
       try {
         const d = await P.victronDecode(new Uint8Array(md.buffer, md.byteOffset, md.byteLength), rec.key);
         if (d && d.error) emit(rec.id, { status: 'offline', note: `Key problem: ${d.error}.` });
         else if (d && d.kind !== 'other') emit(rec.id, { status: 'live', data: d, at: Date.now() });
+        else if (d && d.kind === 'other') emit(rec.id, { status: 'offline', note: `Hearing it (record type ${d.record}), but that kind isn’t decoded yet.` });
       } catch (e) {}
     });
     try { await dev.watchAdvertisements(); emit(rec.id, { status: 'connecting', note: 'Listening for its broadcast…' }); }

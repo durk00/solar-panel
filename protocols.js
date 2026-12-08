@@ -85,18 +85,19 @@
   const redodoStage = (w) => { const s = (w[0] ?? 0) & 0xff; return { code: s, name: RD_STAGES[s] || `stage ${s}`, raw: w }; };
 
   // ---- Victron Instant Readout ----
-  // Manufacturer data after the 0x02E1 ID: 0x10, model (2), record type (1), IV (2, LE), key check (1),
-  // then AES-128-CTR payload. Counter block = IV little-endian, rest zero.
+  // Manufacturer data after the 0x02E1 ID: 0x10 and one more prefix byte, model (2, LE), record type
+  // (1), IV (2, LE), key check (1, = first byte of the key), then the AES-128-CTR payload.
+  // Counter block = IV little-endian, rest zero (the payload fits in one block).
   const VIC_STATE = { 0: 'Off', 1: 'Low power', 2: 'Fault', 3: 'Bulk', 4: 'Absorption', 5: 'Float', 6: 'Storage', 7: 'Equalize', 9: 'Inverting', 11: 'Power supply', 245: 'Starting up', 252: 'External control' };
   const hexKey = (k) => Uint8Array.from((String(k || '').replace(/[^0-9a-f]/gi, '').match(/../g) || []).map((h) => parseInt(h, 16)));
   async function victronDecode(bytes, keyHex) {
     const key = hexKey(keyHex);
-    if (bytes.length < 8 || bytes[0] !== 0x10 || key.length !== 16) return null;
-    const record = bytes[3], iv = bytes[4] | (bytes[5] << 8);
-    if (bytes[6] !== key[0]) return { error: 'key does not match this device' };
+    if (bytes.length < 9 || bytes[0] !== 0x10 || key.length !== 16) return null;
+    const record = bytes[4], iv = bytes[5] | (bytes[6] << 8);
+    if (bytes[7] !== key[0]) return { error: 'key does not match this device' };
     const counter = new Uint8Array(16); counter[0] = iv & 0xff; counter[1] = iv >> 8;
     const k = await crypto.subtle.importKey('raw', key, 'AES-CTR', false, ['decrypt']);
-    const p = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-CTR', counter, length: 128 }, k, bytes.slice(7)));
+    const p = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-CTR', counter, length: 128 }, k, bytes.slice(8)));
     const le16 = (i) => p[i] | (p[i + 1] << 8), sle16 = (i) => { const v = le16(i); return v & 0x8000 ? v - 0x10000 : v; };
     if (record === 0x01) {   // solar charger
       return { kind: 'solar', state: VIC_STATE[p[0]] || `state ${p[0]}`, stateCode: p[0], error: p[1],
