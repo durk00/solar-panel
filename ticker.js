@@ -33,6 +33,7 @@
   function setWh(slot, wh) {
     todayWh[slot] = { wh: Math.round(wh), day: new Date().toDateString() };
     try { localStorage.setItem(KEY + '_wh', JSON.stringify(todayWh)); } catch (e) {}
+    if (window.Odo) window.Odo.today(whTotal().wh);   // the month / year / trip counters
     render();
   }
   function whTotal() {
