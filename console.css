@@ -160,3 +160,22 @@ body::before { display: none; }
 /* 14:22, William: the ticker comes off the screen. ticker.js keeps running out of sight, because it's what
    adds up each controller's "taken in today" for the MONTH / YEAR / TRIP odometers. */
 #ticker { display: none; }
+/* 16:48, William: in the plain look the bank cards fill the screen's height, with bigger numbers and ring */
+body:not(.radar) .grid { grid-template-columns: repeat(5, 1fr); }
+body:not(.radar) .card { min-height: calc(100vh - 230px); display: flex; flex-direction: column; padding: 16px 18px 34px; }
+body:not(.radar) .card h2 { font-size: 16px; }
+body:not(.radar) .card .what { font-size: 13px; margin-bottom: 10px; }
+body:not(.radar) .card svg { width: 140px; height: 140px; margin: 6px auto 12px; }
+body:not(.radar) .nums { gap: 10px 12px; margin-top: 6px; }
+body:not(.radar) .nums span { font-size: 12px; }
+body:not(.radar) .nums b { font-size: 24px; }
+body:not(.radar) .card .note { font-size: 13px; margin-top: auto; padding-top: 10px; }
+body:not(.radar) .card .tag { font-size: 11px; }
+@media (max-width: 1100px) { body:not(.radar) .grid { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); } body:not(.radar) .card { min-height: 0; } }
+/* fit above the floor; keep "BANK 3" on one line */
+body:not(.radar) .card { min-height: calc(100vh - 196px); padding: 12px 16px 30px; }
+body:not(.radar) .card h2 { white-space: nowrap; flex-wrap: wrap; row-gap: 2px; }
+body:not(.radar) .card svg { width: 118px; height: 118px; margin: 2px auto 6px; }
+body:not(.radar) .nums { gap: 4px 12px; margin-top: 4px; }
+body:not(.radar) .nums b { font-size: 21px; }
+body:not(.radar) .card .what { margin-bottom: 4px; }
