@@ -42,3 +42,6 @@ body.radar .strip.anker > .sv b { font-size: 22px; }
 .akb-in { font: 800 24px ui-monospace, Menlo, monospace; fill: var(--amber); }
 .akb-xp { font: 800 19px ui-monospace, Menlo, monospace; fill: var(--amber); }
 .akb-lbl { font: 700 9px ui-monospace, Menlo, monospace; letter-spacing: 0.12em; fill: var(--amber-dim); }
+.akb-cable { fill: none; stroke: #050607; stroke-width: 7; stroke-linecap: round; }
+.akb-cable-edge { fill: none; stroke: #4a5560; stroke-width: 10; stroke-linecap: round; }
+.akb-plug { fill: #0a0c0f; stroke: #4a5560; stroke-width: 1.5; }
