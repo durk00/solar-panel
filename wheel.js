@@ -29,23 +29,31 @@
     CONNECT_AT = step * 1.1125; LEAVE_AT = step * 0.129; FADE_AT = -step * 0.267;
     let phi = 0, held = false, last = 0, raf = 0, W = 0, H = 0, R = 0, owner = null, jumpTo = null;
     const angleOf = (i) => (((i * step - phi) % 360) + 540) % 360 - 180;   // 0 = top, + = still coming up
-    function geometry() { W = wheel.clientWidth; H = wheel.clientHeight; R = Math.round(H * 0.72); draw(); }
+    // 14:40: each frame touches only the dials in view and only what changed; sizes are measured once.
+    let FW = 0, FH = 0;
+    const prevOf = faces.map(() => ({ vis: '', tf: '', z: '', front: null }));
+    function geometry() {
+      W = wheel.clientWidth; H = wheel.clientHeight; R = Math.round(H * 0.72);
+      FW = faces[0] ? faces[0].offsetWidth : 0; FH = faces[0] ? faces[0].offsetHeight : 0;
+      prevOf.forEach((l) => { l.vis = l.tf = l.z = ''; });
+      draw();
+    }
     function draw() {
       let top = 0, best = 999;
       faces.forEach((f, i) => {
-        const a = angleOf(i), r = (a * Math.PI) / 180, c = Math.cos(r), sn = Math.sin(r);
+        const a = angleOf(i), r = (a * Math.PI) / 180, c = Math.cos(r), sn = Math.sin(r), L = prevOf[i];
         if (Math.abs(a) < best) { best = Math.abs(a); top = i; }
-        const hide = c <= 0.05;
-        f.style.visibility = hide ? 'hidden' : 'visible';
-        if (hide) return;
-        const y = (H - f.offsetHeight) / 2 + R * sn, z = R * (c - 1);
-        f.style.transform = `translate3d(${Math.round((W - f.offsetWidth) / 2)}px, ${y.toFixed(1)}px, ${z.toFixed(1)}px) rotateX(${(-a).toFixed(2)}deg) skewX(${(sn * 9).toFixed(2)}deg) scaleX(${(1 + Math.abs(sn) * 0.12).toFixed(3)})`;
-        f.style.zIndex = String(Math.round(c * 100));
+        const vis = c <= 0.05 ? 'hidden' : 'visible';
+        if (L.vis !== vis) { f.style.visibility = vis; L.vis = vis; }
         const shown = a <= CONNECT_AT && a > FADE_AT;
-        if (shown && !f.classList.contains('front')) f.dataset.since = String(Date.now());   // readings from this pass light it
-        f.classList.toggle('front', shown);
+        if (L.front !== shown) { if (shown) f.dataset.since = String(Date.now()); f.classList.toggle('front', shown); L.front = shown; }   // readings from this pass light it
+        if (vis === 'hidden') return;
+        const tf = `translate3d(${Math.round((W - FW) / 2)}px, ${((H - FH) / 2 + R * sn).toFixed(1)}px, ${(R * (c - 1)).toFixed(1)}px) rotateX(${(-a).toFixed(2)}deg) skewX(${(sn * 9).toFixed(2)}deg) scaleX(${(1 + Math.abs(sn) * 0.12).toFixed(3)})`;
+        if (L.tf !== tf) { f.style.transform = tf; L.tf = tf; }
+        const z = String(Math.round(c * 100));
+        if (L.z !== z) { f.style.zIndex = z; L.z = z; }
       });
-      wheel.dataset.front = labels[top];
+      if (wheel.dataset.front !== String(labels[top])) wheel.dataset.front = labels[top];
       // Who has the Bluetooth: the dial inside the connect window, if any.
       const inWin = faces.findIndex((_, i) => { const a = angleOf(i); return a <= CONNECT_AT && a > LEAVE_AT; });
       const want = inWin < 0 ? null : labels[inWin];
@@ -58,7 +66,7 @@
     function frame(now) {
       raf = requestAnimationFrame(frame);
       const dt = last ? Math.min(now - last, 100) : 0;
-      if (dt && dt < 64) return;            // ~15 frames a second (14:24): still smooth at a quarter turn per 16 s
+      if (dt && dt < 80) return;            // ~12 frames a second (14:40): about a pixel and a half per frame at this speed
       last = now;
       if (jumpTo != null) {                 // a tapped mark: hurry there, then carry on rolling
         const d = jumpTo - phi;
