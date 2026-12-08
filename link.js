@@ -43,9 +43,21 @@
       setTimeout(() => { if (!done) { done = true; rx.removeEventListener('characteristicvaluechanged', on); resolve(null); } }, ms);
     });
   }
+  /** Waits until the device is heard broadcasting (or `ms` pass). Chrome often won't connect to a
+      device it handed back on reopening (getDevices) until it has heard it in range again. */
+  function heardNearby(dev, ms = 10000) {
+    if (!dev.watchAdvertisements) return wait(1500);
+    return new Promise((resolve) => {
+      const ac = new AbortController();
+      const done = () => { clearTimeout(t); dev.removeEventListener('advertisementreceived', done); try { ac.abort(); } catch (e) {} resolve(); };
+      const t = setTimeout(done, ms);
+      dev.addEventListener('advertisementreceived', done);
+      dev.watchAdvertisements({ signal: ac.signal }).catch(done);
+    });
+  }
   async function connect(dev) {
     for (let t = 1; t <= 3; t++) {
-      try { return await dev.gatt.connect(); } catch (e) { if (t < 3) await wait(2500); }
+      try { return await dev.gatt.connect(); } catch (e) { if (t < 3) await heardNearby(dev); }
     }
     return null;
   }
