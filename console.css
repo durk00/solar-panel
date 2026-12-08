@@ -151,3 +151,9 @@ dialog::-webkit-scrollbar { display: none; }
 .railinfo .ri-flag:hover { border-color: var(--dim); }
 .railinfo .ri-flag.copied { border-color: var(--text); }
 .railinfo .ri-done { display: block; min-height: 1em; font-size: 10px; color: var(--text); letter-spacing: 0.06em; }
+/* 14:19, William: no scan lines; the DC-DC bar is the floor of the app, full width along the bottom */
+body::before { display: none; }
+.strips.floor { position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; margin: 0; padding: 0; background: var(--bg); }
+.strips.floor .strip { border-radius: 0; border-left: 0; border-right: 0; border-bottom: 0; padding: 14px 24px 16px 64px; min-height: 64px; }
+.wrap { padding-bottom: 80px; }
+@media (max-width: 700px) { .strips.floor .strip { padding-left: 16px; } }
