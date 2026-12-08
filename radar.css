@@ -134,3 +134,5 @@ body.radar .railinfo a { color: var(--amber); }
 .rface .r-big, .rface .r-needle, .rface .r-arc { filter: none; }
 .rface .r-big { text-shadow: none; }
 .rwheel.held .rface.front .rg-svg { filter: none; }
+/* 11:06: Battery 1 / Battery 5 rings are solid, not spinning: blue = charging, dim amber = drawn down */
+.r-flow.r-solid { stroke-dasharray: none; animation: none !important; stroke-width: 5; }

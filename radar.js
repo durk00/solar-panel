@@ -105,7 +105,7 @@
       card.appendChild(t);
       if (battery) host.querySelector(`[data-side="${bank}"]`).appendChild(card);
       else { card.classList.add('rface'); drum.appendChild(card); faces.push(card); }
-      els[key] = { card, g, name: t.children[0], l1: t.children[1], l2: t.children[2], l3: t.children[3], w: t.children[4], flowKey: '' };
+      els[key] = { solid: battery, card, g, name: t.children[0], l1: t.children[1], l2: t.children[2], l3: t.children[3], w: t.children[4], flowKey: '' };
     });
     // The dial at the top of the wheel is the one connected (Link.focus); B6 is the Victron charge controller.
     if (window.Wheel) wheel = window.Wheel.mount(drum, faces, [1, 2, 3, 4, 5, 6], host.querySelector('.rdots'), {
@@ -132,9 +132,11 @@
     const key = mode + ':' + speed;
     if (e.flowKey === key) return;  // don't restart the motion unless it changed
     e.flowKey = key;
-    e.g.flow.setAttribute('class', 'r-flow' + (mode ? ' r-' + mode : ''));
-    e.g.flow.style.animationDuration = mode ? speed + 's' : '';
-    e.g.dots.setAttribute('class', 'r-dots' + (mode ? ' r-' + mode : ''));
+    // 11:06, William: on Battery 1 / Battery 5 a solid ring, like the WattCycle app: solid blue = charging,
+    // solid dim amber = being drawn down, none = resting. Only the controllers' rings spin.
+    e.g.flow.setAttribute('class', 'r-flow' + (mode ? ' r-' + mode : '') + (e.solid ? ' r-solid' : ''));
+    e.g.flow.style.animationDuration = mode && !e.solid ? speed + 's' : '';
+    e.g.dots.setAttribute('class', 'r-dots' + (mode && !e.solid ? ' r-' + mode : ''));
     e.g.dots.style.animationDuration = mode ? speed + 's' : '';
   }
   function updateVictron(e) {
