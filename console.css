@@ -157,3 +157,6 @@ body::before { display: none; }
 .strips.floor .strip { border-radius: 0; border-left: 0; border-right: 0; border-bottom: 0; padding: 14px 24px 16px 64px; min-height: 64px; }
 .wrap { padding-bottom: 80px; }
 @media (max-width: 700px) { .strips.floor .strip { padding-left: 16px; } }
+/* 14:22, William: the ticker comes off the screen. ticker.js keeps running out of sight, because it's what
+   adds up each controller's "taken in today" for the MONTH / YEAR / TRIP odometers. */
+#ticker { display: none; }
