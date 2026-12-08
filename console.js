@@ -316,7 +316,7 @@
   document.addEventListener('click', async (e) => {
     const b = e.target.closest('.ri-flag'); if (!b) return;   // 12:03: clicking the address copies it
     const done = b.nextElementSibling;
-    try { await navigator.clipboard.writeText(b.dataset.copy); done.textContent = 'COPIED · right-click the address bar, Paste, Enter'; b.classList.add('copied'); }
+    try { await navigator.clipboard.writeText(b.dataset.copy); done.textContent = 'Copied to clipboard · now right-click the address bar, Paste, Enter'; b.classList.add('copied'); }
     catch (err) { const r = document.createRange(); r.selectNodeContents(b); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); done.textContent = 'Selected: press Ctrl+C'; }
     setTimeout(() => { done.textContent = ''; b.classList.remove('copied'); }, 4000);
   });
