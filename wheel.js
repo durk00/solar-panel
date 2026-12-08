@@ -13,10 +13,10 @@
 // Light on a 4 GB Chromebook: about 30 frames a second, four transforms a frame. Hover holds the wheel.
 (() => {
   const TURN = 16000;          // ms per quarter turn (about a minute all the way around)
-  const CONNECT_AT = 70;       // degrees below the top: start connecting (~12 s before the top; the first
-                               // reading lands ~5-6 s later, then it brightens over ~4 s on the way up)
-  const LEAVE_AT = -18;        // degrees past the top: let go and fade (~3 s after the top). 70 + 18 = 88,
-                               // just under the 90 between dials, so two are never connected at once
+  // 9:27: "that last 2 seconds can be fake, just like eye candy. So the other one gets 2 more seconds to connect."
+  const CONNECT_AT = 82;       // degrees below the top: start connecting (~14.5 s before the top)
+  const LEAVE_AT = -6;         // let go of the Bluetooth ~1 s past the top. 82 + 6 = 88, under the 90 between dials
+  const FADE_AT = -18;         // ...but keep it glowing until ~3 s past the top, then fade: eye candy
   function mount(wheel, faces, labels, dots, hooks) {
     const n = faces.length, step = 360 / n, speed = step / TURN;   // degrees per ms
     let phi = 0, held = false, last = 0, raf = 0, W = 0, H = 0, R = 0, owner = null, jumpTo = null;
@@ -33,7 +33,9 @@
         const y = (H - f.offsetHeight) / 2 + R * sn, z = R * (c - 1);
         f.style.transform = `translate3d(${Math.round((W - f.offsetWidth) / 2)}px, ${y.toFixed(1)}px, ${z.toFixed(1)}px) rotateX(${(-a).toFixed(2)}deg) skewX(${(sn * 9).toFixed(2)}deg) scaleX(${(1 + Math.abs(sn) * 0.12).toFixed(3)})`;
         f.style.zIndex = String(Math.round(c * 100));
-        f.classList.toggle('front', a <= CONNECT_AT && a > LEAVE_AT);
+        const shown = a <= CONNECT_AT && a > FADE_AT;
+        if (shown && !f.classList.contains('front')) f.dataset.since = String(Date.now());   // readings from this pass light it
+        f.classList.toggle('front', shown);
       });
       dots.querySelectorAll('span').forEach((d, i) => d.classList.toggle('on', i === top));
       wheel.dataset.front = labels[top];

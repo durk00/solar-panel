@@ -150,7 +150,7 @@
     flow(e, mode, Math.round(speed * 10) / 10);
     const w = d && d.error ? `ERROR ${d.error}` : '';
     put(e.w, w); e.g.warn.setAttribute('class', 'r-warn' + (w ? ' r-on' : ''));
-    e.card.classList.toggle('lit', api.DEMO || !!(s && s.connected && s.at && Date.now() - s.at < 60000));
+    e.card.classList.toggle('lit', api.DEMO || !!(s && s.at && s.at >= +(e.card.dataset.since || 0)));
     e.card.classList.toggle('rg-off', false);
   }
   function update(bank) {
@@ -204,7 +204,7 @@
     e.g.warn.setAttribute('class', 'r-warn' + (w ? ' r-on' : ''));
     const live = [wc, rd].some((s) => s && s.at && Date.now() - s.at < (s.staleAfter || 120000));   // a missed round doesn't dim a fresh reading
     e.card.classList.toggle('rg-off', !live);
-    if (!battery) e.card.classList.toggle('lit', api.DEMO || !!(rd && rd.connected && rd.at && Date.now() - rd.at < 30000));
+    if (!battery) e.card.classList.toggle('lit', api.DEMO || !!(rd && rd.at && rd.at >= +(e.card.dataset.since || 0)));   // lit by a reading from this pass; stays lit through the eye-candy fade
     e.card.setAttribute('aria-label', `Bank ${bank}. ${e.g.big.textContent}. ${e.l1.textContent}. ${e.l2.textContent} ${w}`);
   }
 
