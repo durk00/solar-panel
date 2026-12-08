@@ -103,7 +103,9 @@
     built = true;
   }
   const SHORT = { 0: 'OFF', 1: 'STARTING', 2: 'BULK', 3: 'EQUALIZE', 4: 'BOOST', 5: 'FLOAT', 6: 'LIMITING' };
-  const stageWord = (st) => (st ? SHORT[st.code] || st.name.toUpperCase() : '');
+  // The Redodo stage spot isn't confirmed yet (it said Off while charging), so amps decide: current flowing = CHARGING.
+  const charging = (l) => l && l.chargeA >= 0.05;
+  const stageWord = (st, l) => (charging(l) ? (st && !st.unconfirmed && st.code >= 2 ? SHORT[st.code] : 'CHARGING') : l ? 'NOT CHARGING' : '');
   /** The amps | watts row under a controller's voltmeter. */
   function aw(e, amps, watts, blank) {
     const html = blank ? '' : `<span><i>AMPS</i> ${amps == null ? '—' : api.f1(amps)}</span><span><i>WATTS</i> ${watts == null ? '—' : Math.round(watts)}</span>`;
@@ -142,17 +144,16 @@
         set(e.l3, '');
       }
       const l = rd && rd.data && rd.data.live;
-      set(e.l2, l ? `CONTROLLER ${stageWord(rd.data.stage) || '—'} · ${l.controllerC == null ? '' : l.controllerC + '°C'}` : miss.includes(`b${bank}-rd`) ? 'Controller: tap to reconnect' : recs.some((r) => r.slot === `b${bank}-rd`) ? 'Waiting for the controller…' : 'Controller not set up');
+      set(e.l2, l ? `CONTROLLER ${charging(l) ? `${api.f1(l.chargeA)} A · ${l.chargeW} W` : 'NOT CHARGING'} · PANELS ${api.f1(l.pvV)} V` : miss.includes(`b${bank}-rd`) ? 'Controller: tap to reconnect' : recs.some((r) => r.slot === `b${bank}-rd`) ? 'Waiting for the controller…' : 'Controller not set up');
     } else {
       const l = rd && rd.data && rd.data.live;
       if (l) {
         e.g.needle.setAttribute('transform', `rotate(${vAngle(l.volts)} 100 100)`);
         set(e.g.big, api.f1(l.volts) + ' V');
-        set(e.g.small, stageWord(rd.data.stage));
-        aw(e, l.chargeA, l.pvW);   // charge amps on the left, panel watts on the right: dashes until confirmed on a sunny run
-        set(e.l2, l.controllerC == null ? '' : `CONTROLLER ${l.controllerC}°C`);
-        const c = rd.data.stage && rd.data.stage.code;
-        if (c >= 2 && c <= 6) { mode = 'charge'; speed = c === 5 ? 7 : 3; }   // the Redodo says it's charging; no amps yet, so a steady pace
+        set(e.g.small, stageWord(rd.data.stage, l));
+        aw(e, l.chargeA, l.chargeW);   // amps and watts going into the battery, as the Redodo app shows them
+        set(e.l2, `PANELS ${api.f1(l.pvV)} V${l.controllerC == null ? '' : ` · CONTROLLER ${l.controllerC}°C`}`);
+        if (charging(l)) { mode = 'charge'; speed = Math.max(1.2, Math.min(8, 30 / l.chargeA)); }
       } else {
         e.g.needle.setAttribute('transform', `rotate(${-SWEEP / 2} 100 100)`);
         set(e.g.big, '—'); set(e.g.small, '');

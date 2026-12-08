@@ -98,7 +98,7 @@
     }
     if (rd && rd.data && rd.data.live) {
       const l = rd.data.live, st = rd.data.stage;
-      body += `<div class="nums" style="margin-top:8px">${numCell('CONTROLLER', st ? esc(st.name) : '—')}${numCell('BATTERY V', f1(l.volts))}${numCell('PANEL', '—')}${numCell('CTRL TEMP', l.controllerC == null ? '—' : l.controllerC + '°C')}</div>`;
+      body += `<div class="nums" style="margin-top:8px">${numCell('CHARGING', l.chargeA >= 0.05 ? f1(l.chargeA) + ' A' : 'No')}${numCell('WATTS', l.chargeA >= 0.05 ? l.chargeW : '0')}${numCell('BATTERY V', f1(l.volts))}${numCell('PANELS V', f1(l.pvV))}</div>`;
     } else if (have(rdS)) notes.push(rd?.note || 'Waiting for the controller…');
     else notes.push('Controller not set up yet.');
     const anyMissing = SLOTS.some((x) => x.bank === bank && missing.includes(x.slot));
@@ -233,12 +233,14 @@
       if (showCtl && rd && rd.data && rd.data.live) {
         const l = rd.data.live;
         html += `<h3 style="font-size:12px;color:var(--dim);margin-top:14px">CONTROLLER · ${rd.status === 'live' && Date.now() - rd.at < 120000 ? 'LIVE' : 'STALE · last read ' + new Date(rd.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</h3>` + rows([
-          ['Stage', esc(rd.data.stage ? rd.data.stage.name : '—')],
+          ['Charging', l.chargeA >= 0.05 ? `${f2(l.chargeA)} A · ${l.chargeW} W into the battery` : 'Not right now'],
+          ['Panels', `${f1(l.pvV)} V`],
+          ['Stage', rd.data.stage ? `${esc(rd.data.stage.name)} (not confirmed yet)` : '—'],
           ['Battery', `${f1(l.volts)} V`],
           ['Controller temp', l.controllerC == null ? '—' : l.controllerC + '°C'],
           ['Battery sensor', l.batteryC == null ? 'None fitted' : l.batteryC + '°C'],
-          ['Panel volts / amps / watts', 'Shown once a sunny run confirms where the controller keeps them'],
           ['Raw words (0x0100…)', `<span style="font-weight:500">${l.raw.map((w) => w.toString(16).padStart(4, '0')).join(' ')}</span>`],
+          ['Raw words (0x0120…)', `<span style="font-weight:500">${rd.data.stage && rd.data.stage.raw ? rd.data.stage.raw.map((w) => w.toString(16).padStart(4, '0')).join(' ') : '—'}</span>`],
           ['Raw words (0x010A…)', `<span style="font-weight:500">${rd.data.more ? rd.data.more.map((w) => w.toString(16).padStart(4, '0')).join(' ') : '—'}</span>`],
         ]);
       }
@@ -332,7 +334,7 @@
     const now = Date.now();
     state['b1-wc'] = { status: 'live', at: now, data: { info: info(69, 8.4, 13.31), cells: [3.317, 3.32, 3.32, 3.321] } };
     state['b5-wc'] = { status: 'live', at: now, data: { info: info(54, -3.2, 13.18), cells: [3.29, 3.296, 3.301, 3.294] } };
-    ['b1-rd', 'b2-rd', 'b3-rd', 'b4-rd', 'b5-rd'].forEach((sl, n) => { state[sl] = { status: 'live', at: now, data: { live: { volts: 13.2 + n / 10, controllerC: 21, batteryC: null, raw: [0, 0, 132 + n, 0, 0, 0x15ff, 0, 0, 0, 0] }, stage: { code: 2, name: 'MPPT (bulk)' } } }; });
+    ['b1-rd', 'b2-rd', 'b3-rd', 'b4-rd', 'b5-rd'].forEach((sl, n) => { state[sl] = { status: 'live', at: now, data: { live: { volts: 13.2 + n / 10, chargeA: 2.4 + n, chargeW: Math.round((2.4 + n) * 13.4), pvV: 31.5 + n, controllerC: 21, batteryC: null, raw: [0, 0, 132 + n, 0, 0, 0x15ff, 0, 0, 0, 0] }, stage: { code: 2, name: 'MPPT (bulk)' } } }; });
     state['vic-solar'] = { status: 'live', at: now, data: { kind: 'solar', state: 'Bulk', stateCode: 3, error: 0, volts: 13.34, amps: 11.2, yieldKWh: 0.42, pvW: 152 } };
     state['vic-dcdc'] = { status: 'live', at: now, data: { kind: 'dcdc', state: 'Off', stateCode: 0, error: 0, inVolts: 12.61, outVolts: 13.3, offReason: 0 } };
     L.records = () => SLOTS.map((x) => ({ slot: x.slot, family: x.family, name: 'demo', id: x.slot }));
