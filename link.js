@@ -107,7 +107,7 @@
   // One controller at a time, the one most overdue first, with a breather between visits so the
   // Chromebook's Bluetooth isn't connecting, listening and holding both batteries all in one rush
   // (that rush knocked everything offline at once). A gauge dims only when its controller is overdue.
-  const EVERY = { 'b1-rd': 60000, 'b2-rd': 60000, 'b5-rd': 60000, 'b3-rd': 180000, 'b4-rd': 180000 };
+  const EVERY = { 'b1-rd': 60000, 'b2-rd': 60000, 'b5-rd': 60000, 'b3-rd': 180000, 'b4-rd': 180000 };   // plain look only
   const everyOf = (rec) => EVERY[rec.slot] || 120000;
   const staleOf = (rec) => Math.round(everyOf(rec) * 2.5);
   let visiting = false;
@@ -189,7 +189,7 @@
         await wait(300);
         continue;
       }
-      const sched = rds.filter((r) => !SIDE.includes(r.slot));   // Banks 1 and 5: on demand only
+      const sched = rds;   // 10:34: Banks 1 and 5 are back in the rotation (on the wheel in the radar look)
       if (!sched.length) { await wait(1000); continue; }
       const now = Date.now();
       const rec = sched.reduce((a, b) => ((due.get(a.id) || 0) - now <= (due.get(b.id) || 0) - now ? a : b));

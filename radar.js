@@ -67,12 +67,14 @@
   const vAngle = (v) => -SWEEP / 2 + (Math.max(VMIN, Math.min(VMAX, v)) - VMIN) / (VMAX - VMIN) * SWEEP;
   function build() {
     const host = $('rbanks');
-    // Bank 1 on the left, Bank 5 on the right, Banks 2-4 on the wheel in the middle (wheel.js).
+    // 10:34, William: Battery 1 on the left, Battery 5 on the right (the WattCycles only); all five
+    // controllers plus B6 (the Victron) ride the wheel, so only one controller is ever connected.
     host.innerHTML = '<div class="rside" data-side="1"></div><div class="rwheel"></div><div class="rside" data-side="5"></div><div class="rdots"></div>';
     const drum = host.querySelector('.rwheel'), faces = [];
-    [1, 2, 3, 4, 5, 6].forEach((bank) => {
-      const battery = bank === 1 || bank === 5;
+    ['bat1', 'bat5', 1, 2, 3, 4, 5, 6].forEach((key) => {
+      const battery = typeof key === 'string', bank = battery ? +key.slice(3) : key;
       const card = document.createElement('div'); card.className = 'rg'; card.tabIndex = 0; card.dataset.bank = bank;
+      card.dataset.tab = !battery && (bank === 1 || bank === 5) ? 'controller' : 'battery';
       const svg = el('svg', { viewBox: '0 0 200 200', class: 'rg-svg', 'aria-hidden': 'true' });
       const g = {};
       for (let i = 0; i < 60; i++) {   // tick marks around the dial
@@ -103,16 +105,16 @@
       card.appendChild(t);
       if (battery) host.querySelector(`[data-side="${bank}"]`).appendChild(card);
       else { card.classList.add('rface'); drum.appendChild(card); faces.push(card); }
-      els[bank] = { card, g, name: t.children[0], l1: t.children[1], l2: t.children[2], l3: t.children[3], w: t.children[4], flowKey: '' };
+      els[key] = { card, g, name: t.children[0], l1: t.children[1], l2: t.children[2], l3: t.children[3], w: t.children[4], flowKey: '' };
     });
     // The dial at the top of the wheel is the one connected (Link.focus); B6 is the Victron charge controller.
-    if (window.Wheel) wheel = window.Wheel.mount(drum, faces, [2, 3, 4, 6], host.querySelector('.rdots'), {
+    if (window.Wheel) wheel = window.Wheel.mount(drum, faces, [1, 2, 3, 4, 5, 6], host.querySelector('.rdots'), {
       onApproach: (label) => { if (on() && window.Link) window.Link.focus(slotFor(label)); },
       onLeave: (label) => { if (window.Link) window.Link.release(slotFor(label)); },
       onHidden: () => { if (window.Link) window.Link.unfocus(); },
     });
-    host.addEventListener('click', (e) => { const c = e.target.closest('[data-bank]'); if (c && api) api.detail(c.dataset.bank === '6' ? 'V' : +c.dataset.bank, 'battery'); });
-    host.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const c = e.target.closest('[data-bank]'); if (c && api) api.detail(c.dataset.bank === '6' ? 'V' : +c.dataset.bank, 'battery'); } });
+    host.addEventListener('click', (e) => { const c = e.target.closest('[data-bank]'); if (c && api) api.detail(c.dataset.bank === '6' ? 'V' : +c.dataset.bank, c.dataset.tab); });
+    host.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const c = e.target.closest('[data-bank]'); if (c && api) api.detail(c.dataset.bank === '6' ? 'V' : +c.dataset.bank, c.dataset.tab); } });
     built = true;
   }
   const SHORT = { 0: 'OFF', 1: 'STARTING', 2: 'MPPT', 3: 'EQUALIZE', 4: 'BOOST', 5: 'FLOAT', 6: 'LIMITING' };
@@ -157,13 +159,14 @@
     e.card.classList.toggle('lit', api.DEMO || !!(s && s.at && s.at >= +(e.card.dataset.since || 0)));
     e.card.classList.toggle('rg-off', false);
   }
-  function update(bank) {
-    if (bank === 6) return updateVictron(els[6]);
-    const e = els[bank], st = api.state, battery = bank === 1 || bank === 5;
-    const wc = battery ? st[`b${bank}-wc`] : null, rd = st[`b${bank}-rd`];
-    const miss = api.missing().filter((m) => m.startsWith(`b${bank}-`));
+  function update(key) {
+    if (key === 6) return updateVictron(els[6]);
+    const battery = typeof key === 'string', bank = battery ? +key.slice(3) : key;
+    const e = els[key], st = api.state;
+    const wc = battery ? st[`b${bank}-wc`] : null, rd = battery ? null : st[`b${bank}-rd`];
+    const miss = api.missing().filter((m) => m === `b${bank}-${battery ? 'wc' : 'rd'}`);
     const recs = api.records();
-    set(e.name, `BANK ${bank}${bank === 3 || bank === 4 ? ' · SOLAR ROOM' : ''}`);
+    set(e.name, battery ? `BATTERY ${bank}` : `BANK ${bank}${bank === 3 || bank === 4 ? ' · SOLAR ROOM' : ''}`);
     let warn = [], mode = '', speed = 6;
     if (battery) {
       const i = wc && wc.data && wc.data.info;
@@ -182,8 +185,7 @@
         set(e.l1, miss.includes(`b${bank}-wc`) ? 'Battery: tap to reconnect' : recs.some((r) => r.slot === `b${bank}-wc`) ? 'Waiting for the battery…' : 'Battery not set up');
         set(e.l3, '');
       }
-      const l = rd && rd.data && rd.data.live;
-      set(e.l2, l && Date.now() - rd.at < 90000 ? `CONTROLLER ${charging(l) ? `${api.f1(l.chargeA)} A · ${l.chargeW} W` : 'NOT CHARGING'} · PANELS ${api.f1(l.pvV)} V` : miss.includes(`b${bank}-rd`) ? 'Controller: tap to reconnect' : recs.some((r) => r.slot === `b${bank}-rd`) ? 'Controller: tap, then CONTROLLER' : 'Controller not set up');
+      set(e.l2, '');
     } else {
       const l = rd && rd.data && rd.data.live;
       if (l) {
@@ -216,7 +218,7 @@
     api = a;
     if (!on()) return;
     if (!built) build();
-    [1, 2, 3, 4, 5, 6].forEach(update);
+    ['bat1', 'bat5', 1, 2, 3, 4, 5, 6].forEach(update);
     drawSun();
   }
   function setLook(radar) {
