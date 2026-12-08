@@ -58,7 +58,7 @@
     function frame(now) {
       raf = requestAnimationFrame(frame);
       const dt = last ? Math.min(now - last, 100) : 0;
-      if (dt && dt < 48) return;            // ~20 frames a second: smooth at this slow speed, lighter on a 4 GB Chromebook
+      if (dt && dt < 64) return;            // ~15 frames a second (14:24): still smooth at a quarter turn per 16 s
       last = now;
       if (jumpTo != null) {                 // a tapped mark: hurry there, then carry on rolling
         const d = jumpTo - phi;
