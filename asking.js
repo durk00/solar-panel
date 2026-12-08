@@ -41,10 +41,14 @@
   const PROBES = {
     '0000ffe0-0000-1000-8000-00805f9b34fb': {   // Redodo controllers (Beken serial bridge)
       notify: 'ffe1', write: ['ffe1', 'ffe2'],
+      // Dec 8: BT1 answered the model question ("RO-MPPTCC2440", Renogy Rover layout) but the
+      // 34-register live read came back as a blank 128-byte buffer. Smaller reads, longer pauses.
+      wait: 3000,
       asks: [
         ['Modbus address 1, model and ratings (registers 0x000A, 17)', readRegs(0x01, 0x000a, 0x11)],
-        ['Modbus address 1, live readings (registers 0x0100, 34)', readRegs(0x01, 0x0100, 0x22)],
-        ['Modbus address 255, live readings (registers 0x0100, 34)', readRegs(0xff, 0x0100, 0x22)],
+        ['Modbus address 1, battery and solar (registers 0x0100, 10)', readRegs(0x01, 0x0100, 0x0a)],
+        ['Modbus address 1, today\'s totals (registers 0x010B, 11)', readRegs(0x01, 0x010b, 0x0b)],
+        ['Modbus address 1, charge stage and faults (registers 0x0120, 3)', readRegs(0x01, 0x0120, 0x03)],
       ],
     },
     '0000fff0-0000-1000-8000-00805f9b34fb': {   // WattCycle batteries
@@ -83,15 +87,16 @@
           try {
             if (ch.properties.writeWithoutResponse) await ch.writeValueWithoutResponse(msg); else await ch.writeValue(msg);
           } catch (e) { log(`    ${label} via ${w}: could not send (${e.message})`, 'dim'); continue; }
-          await wait(1500);
+          await wait(plan.wait || 1500);
           if (!replies.length) {   // some bridges hold the answer to be read instead of sending it
             try { const v = await notify.readValue(); if (v.byteLength && [...new Uint8Array(v.buffer)].some((b) => b)) replies.push(v); } catch (e) {}
           }
           log(`    ${label} via ${w}: sent ${hex(new DataView(msg.buffer))}`);
-          if (replies.length) {
-            for (const v of replies.slice(0, 8)) log(`      answer: ${hex(v)}  |${ascii(v)}|`);
+          const real = replies.filter((v) => [...new Uint8Array(v.buffer, v.byteOffset, v.byteLength)].some((x) => x));   // a blank buffer is not an answer
+          if (real.length) {
+            for (const v of real.slice(0, 8)) log(`      answer: ${hex(v)}  |${ascii(v)}|`);
             answered = true; break;
-          } else log('      (no answer)', 'dim');
+          } else log(replies.length ? '      (only a blank buffer came back)' : '      (no answer)', 'dim');
         }
         if (!answered) await wait(200);
       }

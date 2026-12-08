@@ -1,0 +1,41 @@
+# What each device speaks (decoded Dec 8, 2026)
+
+Found with the explorer (`explorer.html`), on William's gear. **Read requests only.** Nothing in this project may send a command that changes a setting.
+
+## WattCycle 314 Ah batteries: JBD (Xiaoxiang) protocol
+
+- Bluetooth names: `WTDH04SC02`, `WTaHdAZ2601271116`
+- Service `0000fff0-…`: **notify `fff1`**, **write `fff2`** (write without response). The battery says nothing until asked.
+- **Basic info:** send `DD A5 03 00 FF FD 77`. The reply arrives in several notifications and starts `DD 03 00 <len>`. Data, big-endian:
+  - total voltage u16 ×10 mV (`05 2F` = 13.27 V)
+  - current s16 ×10 mA, negative = discharging (`FF DC` = −0.36 A)
+  - remaining capacity u16 ×10 mAh (`54 A9` = 216.73 Ah)
+  - nominal capacity u16 ×10 mAh (`7A A8` = 314.00 Ah)
+  - cycles u16 (`00 10` = 16)
+  - production date u16, balance status low u16 and high u16 (bit per cell = balancing)
+  - protection status u16 (0 = no alarms)
+  - version u8
+  - **RSOC u8 %** (`45` = 69 %)
+  - FET u8 (bit0 charge on, bit1 discharge on; `03` = both on)
+  - cell count u8 (`04`)
+  - NTC count u8 (`04`), then each temperature u16 in 0.1 K (`0B 50` = 2896 → 16.5 °C / 61.7 °F)
+  - …then extended fields
+- **Cell voltages:** send `DD A5 04 00 FF FC 77`. Reply `DD 04 00 <len>` with u16 mV per cell (`0C F5 0C F8 0C F8 0C F9` = 3.317 / 3.320 / 3.320 / 3.321 V).
+- Checksum: 0x10000 minus the sum of the bytes from the status byte through the data, big-endian, then `77`.
+- It also answers Modbus 03 at address 1 (registers 0x0000…), but JBD is the documented one and matches the WattCycle app field for field.
+
+## Redodo charge controllers: Renogy Rover (SRNE-style) Modbus
+
+- Bluetooth names: `BT1`–`BT5`. Beken `BK-BLE-1.0` serial bridge.
+- Service `0000ffe0-…`: **`ffe1`** is used to notify and to write (write-no-reply also on `ffe2`).
+- Modbus RTU, **address 1**, function **03** only, CRC-16 (0xA001), low byte first.
+- Registers `0x000A`×17 answered: product model `RO-MPPTCC2440` (24 V, 40 A MPPT), which is the Renogy Rover register map.
+- Live data (Renogy Rover map, to be confirmed on the next run). The 34-register read came back blank through the bridge, so read in smaller pieces with ~3 s pauses:
+  - `0x0100` battery SOC %, `0x0101` battery V ×0.1, `0x0102` charging A ×0.01, `0x0103` temps (controller high byte / battery low byte, °C)
+  - `0x0104`–`0x0106` load V / A / W, `0x0107` panel V ×0.1, `0x0108` panel A ×0.01, `0x0109` panel W
+  - `0x010B` min battery V today, `0x010C` max, `0x010D` max charge A, `0x010F` max charge W, `0x0113` charge Ah today, `0x0115` energy today (Wh)
+  - `0x0120` low byte charging state (0 off, 1 activated, 2 MPPT, 3 equalizing, 4 boost, 5 float, 6 current limiting); `0x0121`–`0x0122` fault bits
+
+## Victron (Orion-Tr Smart 18 A, SmartSolar MPPT 100/30)
+
+Not explored yet. These use Victron's documented **Instant Readout** BLE advertisement (manufacturer ID 0x02E1), AES-CTR encrypted with each device's key from VictronConnect. Listening needs Chrome's "Experimental Web Platform features" flag.
