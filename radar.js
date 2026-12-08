@@ -180,7 +180,7 @@
         set(e.l3, '');
       }
       const l = rd && rd.data && rd.data.live;
-      set(e.l2, l ? `CONTROLLER ${charging(l) ? `${api.f1(l.chargeA)} A · ${l.chargeW} W` : 'NOT CHARGING'} · PANELS ${api.f1(l.pvV)} V` : miss.includes(`b${bank}-rd`) ? 'Controller: tap to reconnect' : recs.some((r) => r.slot === `b${bank}-rd`) ? 'Waiting for the controller…' : 'Controller not set up');
+      set(e.l2, l && Date.now() - rd.at < 90000 ? `CONTROLLER ${charging(l) ? `${api.f1(l.chargeA)} A · ${l.chargeW} W` : 'NOT CHARGING'} · PANELS ${api.f1(l.pvV)} V` : miss.includes(`b${bank}-rd`) ? 'Controller: tap to reconnect' : recs.some((r) => r.slot === `b${bank}-rd`) ? 'Controller: tap, then CONTROLLER' : 'Controller not set up');
     } else {
       const l = rd && rd.data && rd.data.live;
       if (l) {

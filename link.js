@@ -131,16 +131,16 @@
     wheelMode = false; focused = null; focusSince = Date.now();
     records.filter((r) => r.family === 'victron').forEach(applyVictronWatch);
   }
-  async function dwell(rec) {
+  async function dwell(rec, stay) {
     const dev = handles.get(rec.id); if (!dev) return;
-    const slot = rec.slot, here = () => focused === slot && handles.get(rec.id) === dev;
+    const slot = rec.slot, here = () => (stay ? stay() : focused === slot && !peeking) && handles.get(rec.id) === dev;
     emit(rec.id, { status: 'connecting', staleAfter: WHEEL_STALE, note: 'Connecting…' });
     let server = null;
     while (here() && !server) {
       await heardNearby(dev, 3000);
       if (!here()) break;
       server = await connect(dev, 1, 10000);
-      if (!server && here()) { emit(rec.id, { status: 'offline', staleAfter: WHEEL_STALE, note: 'Not answering yet; still trying while it’s up top.' }); await wait(3000); }
+      if (!server && here()) { emit(rec.id, { status: 'offline', staleAfter: WHEEL_STALE, note: 'Not answering yet; still trying.' }); await wait(3000); }
     }
     if (!server) return;
     try {
@@ -164,6 +164,11 @@
     const st = { status: 'live', connected: false, staleAfter: WHEEL_STALE };
     emit(rec.id, st);   // gone dark: keeps its last numbers
   }
+  // 9:47, William: Bank 1's and Bank 5's controllers connect only on demand, while their CONTROLLER view
+  // is open in the box, and the connection is dropped the moment it's closed. Nothing reads them otherwise.
+  let peeking = null;
+  const peek = (slot) => { peeking = slot; };
+  const unpeek = () => { peeking = null; };
   async function sideVisit() {
     const slot = SIDE[sideNext++ % 2], rec = records.find((r) => r.slot === slot && handles.get(r.id));
     if (rec) await visit(rec);
@@ -173,17 +178,21 @@
     while (true) {
       const rds = records.filter((r) => r.family === 'redodo' && handles.get(r.id));
       if (!rds.length) { await wait(5000); continue; }
+      if (peeking) {   // someone's looking at Bank 1's or Bank 5's controller: that one, and only that one
+        const rec = rds.find((r) => r.slot === peeking);
+        if (rec) { const slot = rec.slot; await dwell(rec, () => peeking === slot); continue; }
+        await wait(500); continue;
+      }
       if (wheelMode) {
         const rec = rds.find((r) => r.slot === focused);
         if (rec) { await dwell(rec); continue; }
-        // B6 (the Victron) needs no connection, so its turn on top is when Bank 1's or Bank 5's controller
-        // gets its quick read: one of them per turn of the wheel, about every 80 s each.
-        if (focused === 'vic-solar' && sideFor !== focusSince) { sideFor = focusSince; await sideVisit(); continue; }
         await wait(300);
         continue;
       }
+      const sched = rds.filter((r) => !SIDE.includes(r.slot));   // Banks 1 and 5: on demand only
+      if (!sched.length) { await wait(1000); continue; }
       const now = Date.now();
-      const rec = rds.reduce((a, b) => ((due.get(a.id) || 0) - now <= (due.get(b.id) || 0) - now ? a : b));
+      const rec = sched.reduce((a, b) => ((due.get(a.id) || 0) - now <= (due.get(b.id) || 0) - now ? a : b));
       const wait0 = (due.get(rec.id) || 0) - now;
       if (wait0 > 0) { await wait(Math.min(wait0, 5000)); continue; }
       due.set(rec.id, Date.now() + everyOf(rec));
@@ -309,5 +318,5 @@
     start(rec, dev);
   }
 
-  window.Link = { focus, release, unfocus, since: () => focusSince, on: (f) => listeners.push(f), pick, remember, forget, resume, reconnect, records: () => records, handedBack: () => handedBack };
+  window.Link = { focus, release, unfocus, peek, unpeek, since: () => focusSince, on: (f) => listeners.push(f), pick, remember, forget, resume, reconnect, records: () => records, handedBack: () => handedBack };
 })();
