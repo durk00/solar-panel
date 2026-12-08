@@ -119,7 +119,7 @@
       const d = s.data;
       if (d.error) warn.push(`CONTROLLER REPORTS ERROR ${d.error}`);
       body = `<div class="nums" style="margin-top:6px">${numCell('STAGE', esc(d.state))}${numCell('PANEL W', d.pvW)}${numCell('CHARGE A', f1(d.amps))}${numCell('BATTERY V', f2(d.volts))}${numCell('TODAY', f2(d.yieldKWh) + ' kWh')}</div>`;
-    } else body = `<div class="note">${esc(s?.note || (set ? 'Listening…' : 'Not set up yet (still on its way).'))}</div>`;
+    } else body = `<div class="note">${esc(missing.includes('vic-solar') ? 'Not reconnected yet. Tap here, then RECONNECT.' : s?.note || (set ? 'Starting…' : 'Not set up yet (still on its way).'))}</div>`;
     return `<article class="card${warn.length ? ' warn' : ''}${s?.status === 'live' ? '' : ' offline'}" data-bank="V" tabindex="0">
       <h2>VICTRON<small>CHARGE CONTROLLER${DEMO ? '<span class="demo">DEMO</span>' : ''}</small></h2>
       <div class="what">SmartSolar 30 A · heard by broadcast</div>${body}
@@ -131,7 +131,7 @@
     if (s && s.data && s.data.kind === 'dcdc') {
       const d = s.data;
       inner = `<span>STATE <b>${esc(d.state)}</b></span><span>IN <b>${f2(d.inVolts)} V</b></span><span>OUT <b>${f2(d.outVolts)} V</b></span>${d.error ? `<span class="warnword">ERROR ${d.error}</span>` : ''}`;
-    } else inner = `<span class="help">${esc(s?.note || (set ? 'Listening…' : 'Not set up yet.'))}</span>`;
+    } else inner = `<span class="help">${esc(missing.includes('vic-dcdc') ? 'Not reconnected yet. Tap here, then RECONNECT.' : s?.note || (set ? 'Starting…' : 'Not set up yet.'))}</span>`;
     $('orion').className = 'strip' + (s?.data?.error ? ' warn' : '');
     $('orion').innerHTML = `<h2>VICTRON DC-DC</h2><span class="help">Orion-Tr Smart 12/12-18</span>${inner}<span class="help" style="margin-left:auto">${tagFor(s)}${DEMO ? ' <span class="demo" style="position:static">DEMO</span>' : ''}</span>`;
   }
