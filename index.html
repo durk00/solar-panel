@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#04070a">
 <link rel="icon" href="icon-192.png">
-<link rel="stylesheet" href="console.css?v=12">
+<link rel="stylesheet" href="console.css?v=13">
 <link rel="stylesheet" href="radar.css?v=21">
 </head>
 <body>
@@ -17,10 +17,10 @@
   <p>Read only: this page only asks the gear for its numbers and never sends a command that changes a setting.</p>
   <p>Chrome on a Chromebook. Close the WattCycle, Redodo and VictronConnect phone apps first; most of this gear takes one connection at a time.</p>
   <p class="ri-h">FIRST TIME ON A CHROMEBOOK OR ANDROID</p>
-  <p>Chrome needs two settings turned on, once. Chrome won’t let a page open these links, so: tap COPY, open a new tab, paste into the address bar, press Enter.</p>
+  <p>Chrome needs two settings turned on, once. Click an address to copy it, open a new tab, right-click the address bar, Paste, press Enter. (Chrome won’t let a page open these links itself.)</p>
   <ol class="ri-steps">
-    <li><span class="ri-flag">chrome://flags/#enable-experimental-web-platform-features</span><button type="button" class="ri-copy" data-copy="chrome://flags/#enable-experimental-web-platform-features">COPY</button><br>Set <b>Experimental Web Platform features</b> to <b>Enabled</b>. (Lets it hear the Victrons.)</li>
-    <li><span class="ri-flag">chrome://flags/#enable-web-bluetooth-new-permissions-backend</span><button type="button" class="ri-copy" data-copy="chrome://flags/#enable-web-bluetooth-new-permissions-backend">COPY</button><br>Set <b>Use the new permissions backend for Web Bluetooth</b> to <b>Enabled</b>. (Lets it remember your devices.)</li>
+    <li><span class="ri-flag" role="button" tabindex="0" data-copy="chrome://flags/#enable-experimental-web-platform-features" title="Click to copy">chrome://flags/#enable-experimental-web-platform-features</span><span class="ri-done" aria-live="polite"></span><br>Set <b>Experimental Web Platform features</b> to <b>Enabled</b>. (Lets it hear the Victrons.)</li>
+    <li><span class="ri-flag" role="button" tabindex="0" data-copy="chrome://flags/#enable-web-bluetooth-new-permissions-backend" title="Click to copy">chrome://flags/#enable-web-bluetooth-new-permissions-backend</span><span class="ri-done" aria-live="polite"></span><br>Set <b>Use the new permissions backend for Web Bluetooth</b> to <b>Enabled</b>. (Lets it remember your devices.)</li>
     <li>Press <b>Restart</b> at the bottom. On a Chromebook the screen goes black for a few seconds; that’s normal.</li>
     <li>Open Solar Hub again and tap <b>SET UP DEVICES</b>.</li>
   </ol>
@@ -50,7 +50,7 @@
 <script src="radar.js?v=14"></script>
 <script src="odometer.js?v=1"></script>
 <script src="ticker.js?v=4"></script>
-<script src="console.js?v=29"></script>
+<script src="console.js?v=30"></script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>
 </html>
