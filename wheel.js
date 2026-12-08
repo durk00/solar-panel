@@ -5,39 +5,34 @@
 // of another one start to come around. As that one's disappearing, the one on top ... disconnects ...
 // The Victron is just going to be B6."
 //
-// A big dark wheel (the dial background color) with a faint rim and spokes; only its top shows. The
-// dials ride the rim like gondolas and stay upright. Every DWELL the wheel turns a quarter clockwise:
-// the next dial rises around the left, the one on top sinks away to the right. The dial at the top is
-// the one connected (link.js follows Wheel's onFront); the others are dark. Hover holds it. Only the
-// four gondola positions and the spokes move, for ~2.5 s per turn, so it's light on a 4 GB Chromebook.
+// William, 9:08: "think of it coming from bottom to top and around ... the controller dial can even, like,
+// warp as it ... almost like Salvador Dali. Not that intense." Every DWELL the wheel turns a quarter toward
+// you: the next dial rises from the bottom and the one on top rolls up and over. The dial at the top is
+// the one connected (link.js follows Wheel's onFront); the others are dark. Hover holds it. Only the dials'
+// transforms change, for ~2.6 s per turn, so it's light on a 4 GB Chromebook.
 (() => {
   const DWELL = 30000, TURN = 2600;
   const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
   function mount(wheel, faces, labels, dots, onFront) {
     const n = faces.length, step = 360 / n;
     let k = 0, phi = 0, held = false, timer = null, anim = null;
-    const rim = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    rim.setAttribute('class', 'rrim'); rim.setAttribute('aria-hidden', 'true');
-    wheel.prepend(rim);
-    let W = 0, H = 0, R = 0, cx = 0, cy = 0;
-    function geometry() {
-      W = wheel.clientWidth; H = wheel.clientHeight;
-      R = Math.max(260, Math.min(W * 0.62, 420));           // gondolas ride this circle
-      cx = W / 2; cy = H * 0.5 + R;                          // the top gondola sits mid-height; the hub is out of sight below
-      rim.setAttribute('viewBox', `0 0 ${W} ${H}`); rim.setAttribute('width', W); rim.setAttribute('height', H);
-      rim.innerHTML = `<circle cx="${cx}" cy="${cy}" r="${R + 135}" class="rrim-disk"/><circle cx="${cx}" cy="${cy}" r="${R + 135}" class="rrim-edge" fill="none"/>` +
-        `<circle cx="${cx}" cy="${cy}" r="${R}" class="rrim-track" fill="none"/><g class="rrim-spokes"></g>`;
-      draw();
-    }
+    // The wheel turns toward you: a dial rises from the bottom, rolls over the front into full view, then
+    // tips up and back over the top. Each dial is bent by the turn (foreshortened around the wheel) with a
+    // slight Dali-style lean that is only there while it moves; on top it sits flat and readable.
+    let W = 0, H = 0, R = 0;
+    function geometry() { W = wheel.clientWidth; H = wheel.clientHeight; R = Math.round(H * 0.72); draw(); }
     function draw() {
       faces.forEach((f, i) => {
-        const a = ((-i * step + phi) * Math.PI) / 180;
-        const x = cx + R * Math.sin(a), y = cy - R * Math.cos(a);
-        f.style.transform = `translate(${Math.round(x - f.offsetWidth / 2)}px, ${Math.round(y - f.offsetHeight / 2)}px)`;
-        f.style.visibility = y - f.offsetHeight / 2 > H ? 'hidden' : 'visible';
+        let a = (((i * step - phi) % 360) + 540) % 360 - 180;   // 0 = on top/front, + = still below, - = gone over the top
+        const r = (a * Math.PI) / 180, c = Math.cos(r), sn = Math.sin(r);
+        const hide = c <= 0.05;
+        f.style.visibility = hide ? 'hidden' : 'visible';
+        if (hide) return;
+        const y = (H - f.offsetHeight) / 2 + R * sn, z = R * (c - 1);
+        const lean = sn * 9, melt = 1 + Math.abs(sn) * 0.12;   // the gentle melt: lean and stretch while turning
+        f.style.transform = `translate3d(${Math.round((W - f.offsetWidth) / 2)}px, ${y.toFixed(1)}px, ${z.toFixed(1)}px) rotateX(${(-a).toFixed(2)}deg) skewX(${lean.toFixed(2)}deg) scaleX(${melt.toFixed(3)})`;
+        f.style.zIndex = String(Math.round(c * 100));
       });
-      const sp = rim.querySelector('.rrim-spokes');
-      if (sp) sp.innerHTML = faces.map((_, i) => { const a = ((-i * step + phi) * Math.PI) / 180; return `<line x1="${cx}" y1="${cy}" x2="${cx + (R + 135) * Math.sin(a)}" y2="${cy - (R + 135) * Math.cos(a)}" class="rrim-spoke"/>`; }).join('');
     }
     const frontIdx = () => ((k % n) + n) % n;
     function settle() {

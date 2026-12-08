@@ -40,13 +40,10 @@ body.radar .help a { color: var(--amber) !important; }
 #rbanks { display: grid; grid-template-columns: 1fr 1.5fr 1fr; grid-template-areas: "l w r" ". d ."; align-items: center; gap: 0 12px; margin-top: 2px; }
 #rbanks .rside[data-side="1"] { grid-area: l; } #rbanks .rside[data-side="5"] { grid-area: r; }
 #rbanks .rside .rg-svg { width: min(100%, 210px); }
-.rwheel { grid-area: w; position: relative; height: 330px; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14%, #000 86%, transparent 100%), linear-gradient(0deg, transparent 0, #000 10%); -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent 0, #000 14%, #000 86%, transparent 100%), linear-gradient(0deg, transparent 0, #000 10%); mask-composite: intersect; }
-.rrim { position: absolute; inset: 0; pointer-events: none; }
-.rrim-disk { fill: #121922; }
-.rrim-edge { stroke: #2b3542; stroke-width: 2; }
-.rrim-track { stroke: #1e2731; stroke-width: 1; stroke-dasharray: 2 8; }
-.rrim-spoke { stroke: #1c2530; stroke-width: 2; }
-.rface { position: absolute; left: 0; top: 0; width: 250px; padding: 4px 0 0; will-change: transform; opacity: 0.28; transition: opacity 0.9s; }
+.rwheel { grid-area: w; position: relative; height: 330px; overflow: hidden; perspective: 900px; perspective-origin: 50% 50%; transform-style: preserve-3d;
+  background: radial-gradient(ellipse 42% 52% at 50% 50%, #151d27 0%, #121922 55%, transparent 100%);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 13%, #000 87%, transparent 100%); mask-image: linear-gradient(180deg, transparent 0, #000 13%, #000 87%, transparent 100%); }
+.rface { position: absolute; left: 0; top: 0; width: 250px; padding: 4px 0 0; will-change: transform; transform-origin: 50% 50%; backface-visibility: hidden; opacity: 0.28; transition: opacity 0.9s; }
 .rface.front { opacity: 0.6; }
 .rface.front.lit { opacity: 1; }
 .rface .rg-svg { width: 200px; }
