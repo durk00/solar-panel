@@ -245,7 +245,7 @@
     for (let round = 0; round < 2; round++) {
       const r = await attempt(device, outer, hooks, log);
       if (r.reading) { rememberOuter(device, outer); return r.reading; }
-      if (r.refused && outer === 'plain') { log('It hung up on the plain handshake; trying the sealed one…'); outer = 'encrypted'; continue; }
+      if (r.refused && outer === 'plain') { log('It hung up on the plain handshake; trying the sealed one…'); outer = 'encrypted'; await wait(1500); continue; }
       throw new Error(r.why || 'no reading');
     }
     throw new Error('no reading');
