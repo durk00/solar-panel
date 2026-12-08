@@ -49,7 +49,7 @@ Found with the explorer (`explorer.html`), on William's gear. **Read requests on
 | 6–8 | `0000` | load V / A / W (DC load off) | load off |
 | 9 | `00f9` | panel V ×0.1 = 24.9 V | 23.4 V a few minutes earlier, climbing |
 
-`0x010A`–`0x010D` read `0007 0003 0000 0002` at the same time; possibly panel W and panel A ×0.1 (7 W, 0.3 A × 24.9 V ≈ 7.5 W), not yet confirmed. **The stage is not at `0x0120` on Redodo:** it read 0 (off) while the app said MPPT. Until it's found, the console calls a controller CHARGING when current is flowing.
+`0x010A`–`0x010D` read `0007 0003 0000 0002`, then `0009 0003 0000 0002`, then `000a 0004 0000 0002` (8:06 AM, app: 10 W, MPPT): **`0x010A` = panel W**, **`0x010B` = panel A ×0.1** (27.7 V × 0.4 A ≈ 11 W), **`0x010D` low byte = charge stage** (2 = MPPT, same numbering as the Renogy list above). The stage is fully confirmed once it's seen changing (off at night, boost, float). **`0x0120`–`0x0122` read all zeros while charging on Redodo**, so the Renogy stage spot isn't used.
 
 ## Victron (Orion-Tr Smart 18 A, SmartSolar MPPT 100/30)
 

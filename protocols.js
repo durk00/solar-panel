@@ -91,6 +91,10 @@
   // Dec 8, 7:56 AM: this spot read 0 (Off) while the Redodo app said MPPT, so the stage is somewhere else.
   // Kept raw (shown in the detail) and marked unconfirmed until a reading shows where it lives.
   const redodoStage = (w) => { const s = (w[0] ?? 0) & 0xff; return { code: s, name: RD_STAGES[s] || `stage ${s}`, raw: w, unconfirmed: true }; };
+  // Dec 8, 7:56-8:06 AM, Bank 2: 0x010A-0x010D read 0007 0003 0000 0002, 0009 0003 0000 0002, 000a 0004 0000 0002
+  // while the app showed MPPT and 7, 9, 10 W: 0x010A = panel W, 0x010B = panel A x0.1, 0x010D low byte = stage
+  // (2 = MPPT). The stage is fully confirmed once it is seen changing (off at night, float, boost).
+  const redodoMore = (w) => ({ pvW: w[0] ?? 0, pvA: (w[1] ?? 0) / 10, stage: { code: (w[3] ?? 0) & 0xff, name: RD_STAGES[(w[3] ?? 0) & 0xff] || `stage ${(w[3] ?? 0) & 0xff}`, raw: w } });
 
   // ---- Victron Instant Readout ----
   // Manufacturer data after the 0x02E1 ID: 0x10 and one more prefix byte, model (2, LE), record type
@@ -119,5 +123,5 @@
   }
 
   window.Protocols = { SVC, CH, VICTRON_ID, isReadOnly, readRegs, crc16, JBD_INFO, JBD_CELLS, jbdFrame, jbdInfo, jbdCells, protectWords,
-    RD_LIVE, RD_STAGE, RD_MORE, modbusFrame, words, redodoLive, redodoStage, victronDecode };
+    RD_LIVE, RD_STAGE, RD_MORE, modbusFrame, words, redodoLive, redodoStage, redodoMore, victronDecode };
 })();
