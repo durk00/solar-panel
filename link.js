@@ -18,6 +18,8 @@
   const P = window.Protocols;
   const KEY = 'solarpanel_devices';
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  /** Gives up on a Bluetooth step after `ms`, so one stuck device can't freeze the rest. */
+  const limit = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timed out')), ms))]);
   let listeners = [], records = [], handles = new Map();   // id -> BluetoothDevice
 
   const load = () => { try { records = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { records = []; } return records; };
@@ -39,7 +41,7 @@
         const f = frame(Uint8Array.from(buf)); if (f && !done) { done = true; rx.removeEventListener('characteristicvaluechanged', on); resolve(f); }
       };
       rx.addEventListener('characteristicvaluechanged', on);
-      try { await send(tx, msg); } catch (e) { rx.removeEventListener('characteristicvaluechanged', on); return resolve(null); }
+      try { await limit(send(tx, msg), 5000); } catch (e) { rx.removeEventListener('characteristicvaluechanged', on); return resolve(null); }
       setTimeout(() => { if (!done) { done = true; rx.removeEventListener('characteristicvaluechanged', on); resolve(null); } }, ms);
     });
   }
@@ -57,26 +59,26 @@
   }
   async function connect(dev) {
     for (let t = 1; t <= 3; t++) {
-      try { return await dev.gatt.connect(); } catch (e) { if (t < 3) await heardNearby(dev); }
+      try { return await limit(dev.gatt.connect(), 15000); } catch (e) { try { dev.gatt.disconnect(); } catch (x) {} if (t < 3) await heardNearby(dev); }
     }
     return null;
   }
 
   // ---- WattCycle: live ----
   async function runWattCycle(rec, dev) {
-    let tick = 0, last = {};
+    let tick = 0, last = {}, misses = 0;
     while (handles.get(rec.id) === dev) {
       emit(rec.id, { status: 'connecting' });
       const server = await connect(dev);
       if (!server) { emit(rec.id, { status: 'offline', note: 'Can’t reach it. Is the phone app holding it?' }); await wait(15000); continue; }
       try {
-        const svc = await server.getPrimaryService(P.SVC.jbd);
-        const tx = await svc.getCharacteristic(P.CH.jbdTx), rx = await svc.getCharacteristic(P.CH.jbdRx);
-        await rx.startNotifications();
+        const svc = await limit(server.getPrimaryService(P.SVC.jbd), 8000);
+        const tx = await limit(svc.getCharacteristic(P.CH.jbdTx), 8000), rx = await limit(svc.getCharacteristic(P.CH.jbdRx), 8000);
+        await limit(rx.startNotifications(), 8000);
         while (dev.gatt.connected && handles.get(rec.id) === dev) {
           const f = await ask(tx, rx, P.JBD_INFO, P.jbdFrame);
           const info = f && P.jbdInfo(f);
-          if (info) last.info = info;
+          if (info) { last.info = info; misses = 0; } else if (++misses >= 4) break;
           if (tick++ % 3 === 0) { const c = await ask(tx, rx, P.JBD_CELLS, P.jbdFrame); const cells = c && P.jbdCells(c); if (cells) last.cells = cells; }
           if (last.info) emit(rec.id, { status: 'live', data: { ...last }, at: Date.now() });
           await wait(5000);
@@ -100,9 +102,9 @@
         const server = await connect(dev);
         if (!server) { emit(rec.id, { status: 'offline', note: 'Can’t reach it. Is the Redodo app holding it?' }); continue; }
         try {
-          const svc = await server.getPrimaryService(P.SVC.redodo);
-          const ch = await svc.getCharacteristic(P.CH.rdTx);
-          await ch.startNotifications();
+          const svc = await limit(server.getPrimaryService(P.SVC.redodo), 8000);
+          const ch = await limit(svc.getCharacteristic(P.CH.rdTx), 8000);
+          await limit(ch.startNotifications(), 8000);
           const lf = await ask(ch, ch, P.RD_LIVE, P.modbusFrame);
           await wait(800);
           const sf = await ask(ch, ch, P.RD_STAGE, P.modbusFrame);
