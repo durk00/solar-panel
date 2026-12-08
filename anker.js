@@ -244,7 +244,8 @@
   // ---- Bluetooth: connect, handshake, take one reading, let go ----
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const outerKey = (d) => `solarhub_anker_outer_${d.id}`;
-  function rememberedOuter(d) { try { return localStorage.getItem(outerKey(d)) || 'plain'; } catch (e) { return 'plain'; } }
+  function rememberedOuter(d) { try { return localStorage.getItem(outerKey(d)) || 'encrypted'; } catch (e) { return 'encrypted'; } }
+  // Dec 8: William's C1000 broadcasts capability byte 04 ("takes the sealed handshake"), so that's tried first.
   function rememberOuter(d, o) { try { localStorage.setItem(outerKey(d), o); } catch (e) {} }
 
   /**
@@ -258,7 +259,7 @@
     for (let round = 0; round < 2; round++) {
       const r = await attempt(device, outer, hooks, log);
       if (r.reading) { rememberOuter(device, outer); return r.reading; }
-      if (r.refused && outer === 'plain') { log('It hung up on the plain handshake; trying the sealed one…'); outer = 'encrypted'; await wait(1500); continue; }
+      if (r.refused && round === 0) { const other = outer === 'plain' ? 'encrypted' : 'plain'; log(`It hung up on the ${outer} handshake; trying the ${other} one…`); outer = other; await wait(1500); continue; }
       throw new Error(r.why || 'no reading');
     }
     throw new Error('no reading');
