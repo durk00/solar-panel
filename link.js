@@ -112,11 +112,70 @@
   const staleOf = (rec) => Math.round(everyOf(rec) * 2.5);
   let visiting = false;
   const due = new Map();   // id -> time it's next due
+  // ---- The wheel drives it (radar look) ----
+  // William: the dial at the top of the wheel connects and lights up; when the wheel turns it disconnects
+  // and the next one coming up connects. So: stay connected to the controller in front and read it every
+  // 10 s; let go the moment the wheel turns. Each turn, Bank 1's or Bank 5's controller gets one quick read.
+  let wheelMode = false, focused = null, focusSince = 0, sideNext = 0;
+  const WHEEL_STALE = 240000, SIDE = ['b1-rd', 'b5-rd'];
+  function focus(slot) {
+    wheelMode = true; focused = slot; focusSince = Date.now();
+    records.filter((r) => r.family === 'victron').forEach(applyVictronWatch);
+  }
+  function unfocus() {
+    wheelMode = false; focused = null; focusSince = Date.now();
+    records.filter((r) => r.family === 'victron').forEach(applyVictronWatch);
+  }
+  async function dwell(rec) {
+    const dev = handles.get(rec.id); if (!dev) return;
+    const slot = rec.slot, here = () => focused === slot && handles.get(rec.id) === dev;
+    emit(rec.id, { status: 'connecting', staleAfter: WHEEL_STALE, note: 'Connecting…' });
+    let server = null;
+    while (here() && !server) {
+      await heardNearby(dev, 6000);
+      if (!here()) break;
+      server = await connect(dev, 1, 10000);
+      if (!server && here()) { emit(rec.id, { status: 'offline', staleAfter: WHEEL_STALE, note: 'Not answering yet; still trying while it’s up top.' }); await wait(3000); }
+    }
+    if (!server) return;
+    try {
+      const svc = await limit(server.getPrimaryService(P.SVC.redodo), 8000);
+      const ch = await limit(svc.getCharacteristic(P.CH.rdTx), 8000);
+      await limit(ch.startNotifications(), 8000);
+      while (here() && dev.gatt.connected) {
+        const t0 = Date.now();
+        const lf = await ask(ch, ch, P.RD_LIVE, P.modbusFrame);
+        await wait(600);
+        const mf = await ask(ch, ch, P.RD_MORE, P.modbusFrame);
+        const data = {};
+        if (lf) data.live = P.redodoLive(P.words(lf));
+        if (mf) { data.more = P.words(mf); const m = P.redodoMore(data.more); data.stage = m.stage; if (data.live) { data.live.pvW = m.pvW; data.live.pvA = m.pvA; } }
+        data.visitMs = Date.now() - t0;
+        if (data.live) emit(rec.id, { status: 'live', staleAfter: WHEEL_STALE, data, at: Date.now(), connected: true });
+        for (let i = 0; i < 10 && here(); i++) await wait(1000);   // read every 10 s, but let go as soon as the wheel turns
+      }
+    } catch (e) {}
+    try { dev.gatt.disconnect(); } catch (e) {}
+    const st = { status: 'live', connected: false, staleAfter: WHEEL_STALE };
+    emit(rec.id, st);   // gone dark: keeps its last numbers
+  }
+  async function sideVisit() {
+    const slot = SIDE[sideNext++ % 2], rec = records.find((r) => r.slot === slot && handles.get(r.id));
+    if (rec) { await visit(rec); await wait(3000); }
+  }
   async function visitRedodos() {
     if (visiting) return; visiting = true;
     while (true) {
       const rds = records.filter((r) => r.family === 'redodo' && handles.get(r.id));
       if (!rds.length) { await wait(5000); continue; }
+      if (wheelMode) {
+        const rec = rds.find((r) => r.slot === focused);
+        const since = focusSince;
+        if (rec) await dwell(rec);
+        await sideVisit();
+        while (since === focusSince) await wait(1000);   // wait for the wheel to turn
+        continue;
+      }
       const now = Date.now();
       const rec = rds.reduce((a, b) => ((due.get(a.id) || 0) - now <= (due.get(b.id) || 0) - now ? a : b));
       const wait0 = (due.get(rec.id) || 0) - now;
@@ -156,6 +215,7 @@
     if (!rec.key) { emit(rec.id, { status: 'offline', note: 'Needs its Instant Readout key (VictronConnect → Product info).' }); return; }
     let heard = 0, withData = 0;
     later(() => {
+      if (!vwatch.has(rec.id)) return;   // not being listened to right now (B6 waiting its turn on the wheel)
       if (!heard) emit(rec.id, { status: 'offline', note: 'Nothing heard from it yet. In VictronConnect, check Instant readout via Bluetooth is on, then close the app.' });
       else if (!withData) emit(rec.id, { status: 'offline', note: 'Hearing it, but Chrome isn’t passing its readings. FORGET it in SET UP DEVICES and pick it again.' });
     }, 20000);
@@ -166,12 +226,25 @@
       try {
         const d = await P.victronDecode(new Uint8Array(md.buffer, md.byteOffset, md.byteLength), rec.key);
         if (d && d.error) emit(rec.id, { status: 'offline', note: `Key problem: ${d.error}.` });
-        else if (d && d.kind !== 'other') emit(rec.id, { status: 'live', data: d, at: Date.now() });
+        else if (d && d.kind !== 'other') emit(rec.id, { status: 'live', data: d, at: Date.now(), connected: true, staleAfter: wheelMode && rec.slot === 'vic-solar' ? WHEEL_STALE : 120000 });
         else if (d && d.kind === 'other') emit(rec.id, { status: 'offline', note: `Hearing it (record type ${d.record}), but that kind isn’t decoded yet.` });
       } catch (e) {}
     });
-    try { await dev.watchAdvertisements(); emit(rec.id, { status: 'connecting', note: 'Listening for its broadcast…' }); }
-    catch (e) { emit(rec.id, { status: 'offline', note: `Can’t listen: ${e.message}` }); }
+    vdev.set(rec.id, dev);
+    applyVictronWatch(rec);
+  }
+  // The Victron charge controller (B6 on the wheel) is listened to only while it's at the top of the
+  // wheel: constant listening keeps the Chromebook's Bluetooth scanning, which can knock the batteries off.
+  const vdev = new Map(), vwatch = new Map();
+  async function applyVictronWatch(rec) {
+    const dev = vdev.get(rec.id); if (!dev) return;
+    const want = !(wheelMode && rec.slot === 'vic-solar') || focused === 'vic-solar';
+    const ac = vwatch.get(rec.id);
+    if (want && !ac) {
+      const c = new AbortController(); vwatch.set(rec.id, c);
+      try { await dev.watchAdvertisements({ signal: c.signal }); emit(rec.id, { status: 'connecting', note: 'Listening for its broadcast…', staleAfter: wheelMode && rec.slot === 'vic-solar' ? WHEEL_STALE : 120000 }); }
+      catch (e) { vwatch.delete(rec.id); emit(rec.id, { status: 'offline', note: `Can’t listen: ${e.message}` }); }
+    } else if (!want && ac) { try { ac.abort(); } catch (e) {} vwatch.delete(rec.id); emit(rec.id, { status: 'live', connected: false, staleAfter: WHEEL_STALE }); }
   }
 
   function start(rec, dev) {
@@ -230,5 +303,5 @@
     start(rec, dev);
   }
 
-  window.Link = { on: (f) => listeners.push(f), pick, remember, forget, resume, reconnect, records: () => records, handedBack: () => handedBack };
+  window.Link = { focus, unfocus, since: () => focusSince, on: (f) => listeners.push(f), pick, remember, forget, resume, reconnect, records: () => records, handedBack: () => handedBack };
 })();
