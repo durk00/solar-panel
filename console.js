@@ -120,7 +120,7 @@
       inner = `<span>STAGE <b>${esc(d.state)}</b></span><span>PANEL <b>${d.pvW} W</b></span><span>CHARGE <b>${f1(d.amps)} A</b></span><span>BATT <b>${f2(d.volts)} V</b></span><span>TODAY <b>${f2(d.yieldKWh)} kWh</b></span>${d.error ? `<span class="warnword">ERROR ${d.error}</span>` : ''}`;
     } else inner = `<span class="help">${esc(missing.includes('vic-solar') ? 'Not reconnected yet. Tap here, then RECONNECT.' : s?.note || (set ? 'Starting…' : 'Not set up yet (still on its way).'))}</span>`;
     $('vsolar').className = 'strip' + (s?.data?.error ? ' warn' : '');
-    $('vsolar').innerHTML = `<h2>VICTRON SOLAR</h2>${inner}<span class="help" style="margin-left:auto">${tagFor(s)}${DEMO ? ' <span class="demo" style="position:static">DEMO</span>' : ''}</span>`;
+    $('vsolar').innerHTML = `<h2>VICTRON SOLAR</h2>${inner}<span class="help stag">${tagFor(s)}${DEMO ? ' <span class="demo" style="position:static">DEMO</span>' : ''}</span>`;
   }
   function orionStrip() {
     const s = state['vic-dcdc'], set = L.records().some((r) => r.slot === 'vic-dcdc');
@@ -130,7 +130,7 @@
       inner = `<span>STATE <b>${esc(d.state)}</b></span><span>IN <b>${f2(d.inVolts)} V</b></span><span>OUT <b>${f2(d.outVolts)} V</b></span>${d.error ? `<span class="warnword">ERROR ${d.error}</span>` : ''}`;
     } else inner = `<span class="help">${esc(missing.includes('vic-dcdc') ? 'Not reconnected yet. Tap here, then RECONNECT.' : s?.note || (set ? 'Starting…' : 'Not set up yet.'))}</span>`;
     $('orion').className = 'strip' + (s?.data?.error ? ' warn' : '');
-    $('orion').innerHTML = `<h2>VICTRON DC-DC</h2>${inner}<span class="help" style="margin-left:auto">${tagFor(s)}${DEMO ? ' <span class="demo" style="position:static">DEMO</span>' : ''}</span>`;
+    $('orion').innerHTML = `<h2>VICTRON DC-DC</h2>${inner}<span class="help stag">${tagFor(s)}${DEMO ? ' <span class="demo" style="position:static">DEMO</span>' : ''}</span>`;
   }
   function hero() {
     if (!$('hero')) return;   // the big top panel was dropped to fit the Chromebook screen
@@ -282,13 +282,12 @@
   // ---- wiring ----
   $('setup').addEventListener('click', setup);
   // One button walks through whatever Chrome didn't hand back: each tap opens Chrome's list for the next one.
-  $('rcnext').addEventListener('click', async () => {
+  if ($('rcnext')) $('rcnext').addEventListener('click', async () => {
     const sl = missing[0]; if (!sl) return;
     try { await L.reconnect(sl); missing = missing.filter((m) => m !== sl); }
     catch (err) { if (!/cancel/i.test(err.message)) missing = [...missing.filter((m) => m !== sl), sl]; }   // skipped: move it to the back
     draw();
   });
-  $('ding').addEventListener('click', ding);
   const soundBtn = () => { $('sound').textContent = soundOn ? 'SOUND ON' : 'SOUND OFF'; };
   $('sound').addEventListener('click', () => { soundOn = !soundOn; try { localStorage.setItem('solarpanel_sound', soundOn ? 'on' : 'off'); } catch (e) {} soundBtn(); if (soundOn) ding(); });
   soundBtn();
