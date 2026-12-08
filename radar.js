@@ -91,6 +91,7 @@
         el('path', { d: arcPath(70), class: 'r-track', fill: 'none' }, svg);
         [12, 13, 14].forEach((v) => { const a = vAngle(v) * rad; el('text', { x: 100 + Math.sin(a) * 54, y: 104 - Math.cos(a) * 54, class: 'r-lab', 'text-anchor': 'middle' }, svg).textContent = v; });
         g.needle = el('line', { x1: 100, y1: 100, x2: 100, y2: 36, class: 'r-needle' }, svg);
+        g.needle.style.transform = `rotate(${-SWEEP / 2}deg)`;
         el('circle', { cx: 100, cy: 100, r: 5, class: 'r-hub' }, svg);
         g.big = el('text', { x: 100, y: 150, class: 'r-big r-mid', 'text-anchor': 'middle' }, svg);
         g.small = el('text', { x: 100, y: 170, class: 'r-lab', 'text-anchor': 'middle' }, svg);
@@ -136,13 +137,13 @@
     put(e.name, 'B6 · VICTRON SOLAR');
     let mode = '', speed = 6;
     if (d) {
-      e.g.needle.setAttribute('transform', `rotate(${vAngle(d.volts)} 100 100)`);
+      e.g.needle.style.transform = `rotate(${vAngle(d.volts)}deg)`;
       put(e.g.big, api.f1(d.volts) + ' V'); put(e.g.small, String(d.state).toUpperCase());
       aw(e, d.amps, d.pvW);
       put(e.l2, d.yieldKWh != null ? `TODAY ${api.f2(d.yieldKWh)} kWh` : '');
       if (d.amps >= 0.05) { mode = 'charge'; speed = Math.max(1.2, Math.min(8, 30 / d.amps)); }
     } else {
-      e.g.needle.setAttribute('transform', `rotate(${-SWEEP / 2} 100 100)`);
+      e.g.needle.style.transform = `rotate(${-SWEEP / 2}deg)`;
       put(e.g.big, '—'); put(e.g.small, ''); aw(e, null, null, true);
       put(e.l2, set ? (s && s.note) || 'Listens while it’s up top' : 'Not set up yet (still on its way)');
     }
@@ -164,7 +165,7 @@
     if (battery) {
       const i = wc && wc.data && wc.data.info;
       if (i) {
-        e.g.arc.setAttribute('stroke-dasharray', `${(RING * Math.max(0, Math.min(100, i.soc))) / 100} ${RING}`);
+        e.g.arc.style.strokeDasharray = `${(RING * Math.max(0, Math.min(100, i.soc))) / 100} ${RING}`;
         set(e.g.big, i.soc + '%');
         set(e.g.small, `${api.f2(i.volts)} V`);
         set(e.l1, `${i.amps > 0 ? '+' : ''}${api.f2(i.amps)} A · ${Math.round(i.volts * i.amps)} W · ${i.tempsC.length ? api.f1(Math.max(...i.tempsC)) + '°C' : ''}`);
@@ -173,7 +174,7 @@
         if (i.amps >= 0.5) { mode = 'charge'; speed = Math.max(1.2, Math.min(8, 30 / i.amps)); }
         else if (i.amps <= -0.5) { mode = 'draw'; speed = Math.max(2, Math.min(10, 40 / -i.amps)); }
       } else {
-        e.g.arc.setAttribute('stroke-dasharray', `0 ${RING}`);
+        e.g.arc.style.strokeDasharray = `0 ${RING}`;
         set(e.g.big, '—'); set(e.g.small, '');
         set(e.l1, miss.includes(`b${bank}-wc`) ? 'Battery: tap to reconnect' : recs.some((r) => r.slot === `b${bank}-wc`) ? 'Waiting for the battery…' : 'Battery not set up');
         set(e.l3, '');
@@ -183,14 +184,14 @@
     } else {
       const l = rd && rd.data && rd.data.live;
       if (l) {
-        e.g.needle.setAttribute('transform', `rotate(${vAngle(l.volts)} 100 100)`);
+        e.g.needle.style.transform = `rotate(${vAngle(l.volts)}deg)`;
         set(e.g.big, api.f1(l.volts) + ' V');
         set(e.g.small, stageWord(rd.data.stage, l));
         aw(e, l.chargeA, l.chargeW);   // amps and watts going into the battery, as the Redodo app shows them
         set(e.l2, `PANELS ${api.f1(l.pvV)} V${l.controllerC == null ? '' : ` · CONTROLLER ${l.controllerC}°C`}`);
         if (charging(l)) { mode = 'charge'; speed = Math.max(1.2, Math.min(8, 30 / l.chargeA)); }
       } else {
-        e.g.needle.setAttribute('transform', `rotate(${-SWEEP / 2} 100 100)`);
+        e.g.needle.style.transform = `rotate(${-SWEEP / 2}deg)`;
         set(e.g.big, '—'); set(e.g.small, '');
         aw(e, null, null, true);
         set(e.l2, miss.length ? 'Tap to reconnect' : rd && rd.note ? rd.note : recs.some((r) => r.slot === `b${bank}-rd`) ? 'Waiting for the controller…' : 'Not set up');

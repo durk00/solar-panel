@@ -88,3 +88,15 @@ html:has(> body.radar) { background: #0f151c; }
 body.radar { min-height: 100vh; }
 .rg-aw { display: flex; justify-content: space-between; max-width: 170px; margin: 0 auto; font-size: 14px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
 .rg-aw i { font-style: normal; font-weight: 600; font-size: 10px; letter-spacing: 0.14em; color: var(--dim); }
+
+/* 9:30, "instead of having it snap on, have it fade in ... we're going smooth": every change eases */
+.rg-svg { transition: opacity 2.5s ease-in-out; }
+.r-needle { transform-box: view-box; transform-origin: 100px 100px; transition: transform 1.6s cubic-bezier(0.34, 1.2, 0.5, 1); }
+.r-arc { transition: stroke-dasharray 1.6s ease-in-out; }
+.r-flow { stroke: var(--blue); opacity: 0; transition: opacity 2.5s ease-in-out; }
+.r-flow.r-charge, .r-flow.r-draw { opacity: 1; }
+.r-flow.r-draw { stroke: var(--amber-dim); }
+.rface.front.lit { transition: opacity 4s ease-in-out; }
+.rface.front { transition: opacity 2.5s ease-in-out; }
+.rg-text > div { transition: opacity 1.5s; }
+@media (prefers-reduced-motion: reduce) { .r-needle, .r-arc, .r-flow, .rg-svg { transition: none; } }
