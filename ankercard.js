@@ -35,17 +35,17 @@
   function draw(r) {
     const b = r && r.battery, x = r && r.expansion, hasExp = !r || r.expansions === null || r.expansions > 0;
     const bar = (x0, w, v) => v === null || v === undefined ? '' : `<rect class="ak-fill" x="${x0 + 4}" y="49" width="${Math.max(0, Math.min(100, v)) / 100 * (w - 8)}" height="4" rx="2" fill="${socColor(v)}"/>`;
-    return `<svg class="ak-draw" viewBox="0 0 236 60" width="236" height="60" aria-hidden="true">
-      <path class="ak-line" d="M20 11 V4 H112 V11"/>
-      <rect class="ak-box" x="2" y="11" width="128" height="46" rx="6"/>
-      <rect class="ak-track" x="6" y="49" width="120" height="4" rx="2"/>${bar(2, 128, b)}
+    return `<svg class="ak-draw" viewBox="0 0 250 60" width="250" height="60" aria-hidden="true">
+      <path class="ak-line" d="M20 11 V4 H124 V11"/>
+      <rect class="ak-box" x="2" y="11" width="142" height="46" rx="6"/>
+      <rect class="ak-track" x="6" y="49" width="134" height="4" rx="2"/>${bar(2, 142, b)}
       <text class="ak-big" x="12" y="36">${pct(b)}</text>
-      <text class="ak-lbl" x="80" y="25">IN</text>
-      <text class="ak-mid" x="80" y="41">${watts(r && r.inW)}</text>
-      ${hasExp ? `<rect class="ak-box" x="138" y="23" width="96" height="34" rx="6"/>
-      <rect class="ak-track" x="142" y="49" width="88" height="4" rx="2"/>${bar(138, 96, x)}
-      <text class="ak-lbl" x="146" y="34">EXPANSION</text>
-      <text class="ak-mid" x="146" y="46">${pct(x)}</text>` : ''}
+      <text class="ak-lbl" x="80" y="24">WATTS IN</text>
+      <text class="ak-mid ak-in" x="80" y="42">${r && r.inW !== null && r.inW !== undefined ? r.inW : '--'}</text>
+      ${hasExp ? `<rect class="ak-box" x="152" y="23" width="96" height="34" rx="6"/>
+      <rect class="ak-track" x="156" y="49" width="88" height="4" rx="2"/>${bar(152, 96, x)}
+      <text class="ak-lbl" x="160" y="34">EXPANSION</text>
+      <text class="ak-mid" x="160" y="46">${pct(x)}</text>` : ''}
     </svg>`;
   }
 
@@ -53,7 +53,7 @@
     const r = saved.reading;
     const tag = busy ? note || 'READING…' : note ? note : r ? `NUMBERS FROM ${ago(r.at).toUpperCase()}` : saved.id ? 'TAP TO GET ITS NUMBERS' : 'TAP TO SET UP';
     host.innerHTML = `<h2>ANKER C1000</h2><span class="help stag">${tag}</span>${draw(r)}` +
-      (why && !busy ? `<span class="help snote ak-why">${why}</span>` : r ? `<span class="sv"><i>OUT</i><b>${watts(r.outW)}</b></span>` : '<span class="help snote">Tap to get its numbers.</span>');
+      (why && !busy ? `<span class="help snote ak-why">${why}</span>` : r ? `<span class="sv"><i>WATTS OUT</i><b>${r.outW === null || r.outW === undefined ? '--' : r.outW}</b></span>` : '<span class="help snote">Tap to get its numbers.</span>');
     host.classList.toggle('busy', busy);
   }
 
