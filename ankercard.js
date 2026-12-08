@@ -1,0 +1,99 @@
+// SOLAR PANEL · THE ANKER C1000 ON THE FLOOR (Dec 8, 2026).
+//
+// William: "a power station with an expansion battery … sitting next to it. And right on the
+// power station could be the relevant numbers: how many watts are coming in (doesn't do amps),
+// and the two batteries' charge." So: a small drawing of the C1000 with the expansion battery
+// beside it, on the left half of the floor next to the DC-DC bar. On demand: tap it, it connects,
+// takes one reading (anker.js, read only), lets go, and shows the time of that reading.
+(() => {
+  const A = window.Anker, L = window.Link;
+  if (!A) return;
+  const KEY = 'solarhub_anker';
+  const $ = (id) => document.getElementById(id);
+  const floor = document.querySelector('.strips.floor');
+  if (!floor || $('anker')) return;
+  const host = document.createElement('section');
+  host.className = 'strip anker'; host.id = 'anker'; host.tabIndex = 0;
+  host.title = 'Tap to read the Anker C1000';
+  floor.insertBefore(host, floor.firstChild);
+  document.body.classList.add('has-anker');
+
+  let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} };
+  let busy = false, note = '', device = null;
+
+  // Same ring colors as the batteries: amber up to 65, toward blue through the 70s, deep blue at 100.
+  const AMBER = [255, 179, 71], SKY = [120, 176, 255], DEEP = [38, 92, 232];
+  const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * Math.max(0, Math.min(1, t))));
+  const socColor = (s) => `rgb(${(s <= 65 ? AMBER : s < 80 ? mix(AMBER, SKY, (s - 65) / 15) : mix(SKY, DEEP, (s - 80) / 20)).join(',')})`;
+  const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
+  const pct = (v) => (v === null || v === undefined ? '--' : `${v}%`);
+  const watts = (v) => (v === null || v === undefined ? '--' : `${v} W`);
+
+  // The drawing: the C1000 (handle on top, numbers on its face) and the shorter expansion battery
+  // beside it, both standing on the same floor line, each with a charge bar along its bottom.
+  function draw(r) {
+    const b = r && r.battery, x = r && r.expansion, hasExp = !r || r.expansions === null || r.expansions > 0;
+    const bar = (x0, w, v) => v === null || v === undefined ? '' : `<rect class="ak-fill" x="${x0 + 4}" y="49" width="${Math.max(0, Math.min(100, v)) / 100 * (w - 8)}" height="4" rx="2" fill="${socColor(v)}"/>`;
+    return `<svg class="ak-draw" viewBox="0 0 236 60" width="236" height="60" aria-hidden="true">
+      <path class="ak-line" d="M20 11 V4 H112 V11"/>
+      <rect class="ak-box" x="2" y="11" width="128" height="46" rx="6"/>
+      <rect class="ak-track" x="6" y="49" width="120" height="4" rx="2"/>${bar(2, 128, b)}
+      <text class="ak-big" x="12" y="36">${pct(b)}</text>
+      <text class="ak-lbl" x="80" y="25">IN</text>
+      <text class="ak-mid" x="80" y="41">${watts(r && r.inW)}</text>
+      ${hasExp ? `<rect class="ak-box" x="138" y="23" width="96" height="34" rx="6"/>
+      <rect class="ak-track" x="142" y="49" width="88" height="4" rx="2"/>${bar(138, 96, x)}
+      <text class="ak-lbl" x="146" y="34">EXPANSION</text>
+      <text class="ak-mid" x="146" y="46">${pct(x)}</text>` : ''}
+    </svg>`;
+  }
+
+  function render() {
+    const r = saved.reading;
+    const tag = busy ? note || 'READING…' : note ? note : r ? `READ ${ago(r.at).toUpperCase()}` : saved.id ? 'TAP TO READ' : 'TAP TO SET UP';
+    host.innerHTML = `<h2>ANKER C1000</h2><span class="help stag">${tag}</span>${draw(r)}` +
+      (r ? `<span class="sv"><i>OUT</i><b>${watts(r.outW)}</b></span>` : '<span class="help snote">Tap to connect and read it.</span>');
+    host.classList.toggle('busy', busy);
+  }
+
+  async function findDevice() {
+    if (device) return device;
+    if (saved.id && navigator.bluetooth.getDevices) {
+      try { device = (await navigator.bluetooth.getDevices()).find((d) => d.id === saved.id) || null; } catch (e) {}
+      if (device) return device;
+    }
+    device = await navigator.bluetooth.requestDevice({
+      filters: [{ services: [A.SVC] }, { namePrefix: 'Anker' }, { namePrefix: 'SOLIX' }],
+      optionalServices: [A.SVC],
+    });
+    saved.id = device.id; saved.name = device.name || 'Anker'; save();
+    return device;
+  }
+
+  async function tap() {
+    if (busy || !navigator.bluetooth) return;
+    busy = true; note = 'CONNECTING…'; render();
+    if (L && L.rest) L.rest(true);    // hold the wheel's controller visits so there's room for one more link
+    try {
+      const d = await findDevice();
+      const reading = await A.read(d, {
+        log: (t) => { if (/handshake|sealed/i.test(t)) { note = 'SHAKING HANDS…'; render(); } },
+        confirm: () => { note = 'PRESS THE C1000’S IOT BUTTON'; render(); },
+      });
+      saved.reading = reading; save(); note = '';
+    } catch (e) {
+      note = /cancel|chosen/i.test(e.message) ? '' : `NO READING · TAP TO TRY AGAIN`;
+      if (/disconnected|no answer/i.test(e.message)) note = 'NO ANSWER · IS THE ANKER APP CLOSED?';
+      host.dataset.why = e.message;
+    } finally {
+      if (L && L.rest) L.rest(document.hidden);
+      busy = false; render();
+    }
+  }
+
+  host.addEventListener('click', tap);
+  host.addEventListener('keydown', (e) => { if (e.key === 'Enter') tap(); });
+  render();
+  setInterval(() => { if (!busy) render(); }, 30000);
+})();
