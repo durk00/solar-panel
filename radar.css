@@ -34,8 +34,23 @@ body.radar .help a { color: var(--amber) !important; }
 .r-bright { fill: var(--text); }
 
 /* the instruments */
-#rbanks { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 2px; }
-@media (max-width: 900px) { #rbanks { grid-template-columns: repeat(2, 1fr); } }
+/* Bank 1 | the wheel (Banks 2-4) | Bank 5 */
+#rbanks { display: grid; grid-template-columns: 1fr 1.5fr 1fr; grid-template-areas: "l w r" ". d ."; align-items: center; gap: 0 12px; margin-top: 2px; }
+#rbanks .rside[data-side="1"] { grid-area: l; } #rbanks .rside[data-side="5"] { grid-area: r; }
+#rbanks .rside .rg-svg { width: min(100%, 210px); }
+.rwheel { grid-area: w; position: relative; height: 318px; perspective: 1100px; perspective-origin: 50% 50%; }
+.rdrum { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform 1.2s cubic-bezier(0.45, 0.05, 0.25, 1); will-change: transform; }
+.rface { position: absolute; inset: 0; padding-top: 6px; backface-visibility: hidden; -webkit-backface-visibility: hidden; background: radial-gradient(ellipse at 50% 42%, #18212c 0%, #121922 70%); border: 1px solid var(--line); border-radius: 18px; opacity: 0.35; transition: opacity 1.2s; }
+.rface.front { opacity: 1; }
+.rface .rg-svg { width: min(100%, 232px); }
+.rface .rg-text { font-size: 13px; }
+.rface .rg-name { font-size: 15px; }
+.rwheel.held .rface.front { box-shadow: 0 0 0 1px var(--amber-dim); }
+.rdots { grid-area: d; display: flex; justify-content: center; gap: 14px; margin-top: 4px; }
+.rdots span { font-size: 10px; letter-spacing: 0.18em; color: var(--amber-faint); padding: 2px 8px; border: 1px solid transparent; border-radius: 10px; cursor: pointer; font-weight: 700; }
+.rdots span.on { color: var(--amber); border-color: var(--amber-dim); }
+@media (max-width: 900px) { #rbanks { grid-template-columns: 1fr 1fr; grid-template-areas: "w w" "d d" "l r"; } }
+@media (prefers-reduced-motion: reduce) { .rdrum, .rface { transition: none; } }
 .rg { text-align: center; cursor: pointer; padding: 4px 2px 8px; border-radius: 14px; outline: none; }
 .rg:focus-visible { box-shadow: 0 0 0 2px var(--amber); }
 .rg-svg { width: min(100%, 186px); height: auto; display: block; margin: 0 auto; overflow: visible; }
