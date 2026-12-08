@@ -156,3 +156,4 @@ body.radar .odo-cap { fill: #18202a; stroke: var(--amber-dim); }
 /* 12:47: a paused battery (double-click) sits dim with its last reading */
 .rside .rg.paused .rg-svg { opacity: 0.35; }
 .rside .rg.paused .rg-text { opacity: 0.6; }
+.r-arc { transition: stroke-dasharray 1.6s ease-in-out, stroke 2s ease-in-out; }
