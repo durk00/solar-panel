@@ -15,6 +15,7 @@
   <header>
     <div><h1>SOLAR HUB</h1><div class="status" id="status">STARTING…</div></div>
     <div class="btns">
+      <button type="button" id="rcnext" class="amber" hidden>RECONNECT</button>
       <button type="button" id="setup">SET UP DEVICES</button>
       <button type="button" id="ding" class="amber">TEST DING</button>
       <button type="button" id="sound">SOUND OFF</button>
@@ -28,8 +29,8 @@
 <dialog id="detail"></dialog>
 <dialog id="setupBox"></dialog>
 <script src="protocols.js?v=2"></script>
-<script src="link.js?v=4"></script>
-<script src="console.js?v=6"></script>
+<script src="link.js?v=5"></script>
+<script src="console.js?v=7"></script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>
 </html>

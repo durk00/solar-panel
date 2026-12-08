@@ -20,7 +20,7 @@
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   /** Gives up on a Bluetooth step after `ms`, so one stuck device can't freeze the rest. */
   const limit = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timed out')), ms))]);
-  let listeners = [], records = [], handles = new Map();   // id -> BluetoothDevice
+  let listeners = [], records = [], handles = new Map(), handedBack = null;   // id -> BluetoothDevice
 
   const load = () => { try { records = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { records = []; } return records; };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(records)); } catch (e) {} };
@@ -183,6 +183,7 @@
     load();
     let known = [];
     try { known = navigator.bluetooth.getDevices ? await navigator.bluetooth.getDevices() : []; } catch (e) {}
+    handedBack = known.map((d) => d.name || 'unnamed');
     const missing = [];
     for (const rec of records) {
       const dev = known.find((d) => d.id === rec.id);
@@ -200,5 +201,5 @@
     start(rec, dev);
   }
 
-  window.Link = { on: (f) => listeners.push(f), pick, remember, forget, resume, reconnect, records: () => records };
+  window.Link = { on: (f) => listeners.push(f), pick, remember, forget, resume, reconnect, records: () => records, handedBack: () => handedBack };
 })();
