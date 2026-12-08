@@ -12,7 +12,7 @@ body::after { content: ''; position: fixed; inset: -20%; pointer-events: none; z
 @keyframes hum { to { transform: translate(6%, -4%) rotate(3deg); } }
 @media (prefers-reduced-motion: reduce) { body::after, .warn { animation: none !important; } }
 .wrap { position: relative; z-index: 1; max-width: 1280px; margin: 0 auto; padding: 10px 16px 16px 64px; }
-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
 h1 { margin: 0; font-size: 18px; letter-spacing: 0.3em; color: var(--teal); }
 .status { color: var(--dim); font-size: 12px; letter-spacing: 0.16em; margin-top: 2px; }
 .status b { color: var(--amber); }
@@ -77,3 +77,11 @@ dialog h3 { margin: 0 0 10px; letter-spacing: 0.2em; color: var(--teal); font-si
 .keyrow input { flex: 1; min-width: 0; padding: 8px 10px; border-radius: 8px; border: 1px solid #2c4152; background: #0e1a24; color: var(--text); font: 600 13px ui-monospace, monospace; }
 .help { color: var(--dim); font-size: 12px; line-height: 1.6; }
 @media (max-width: 700px) { .wrap { padding-left: 16px; } .rail { display: none; } .hero .big { font-size: 40px; } }
+/* Dec 8: three buttons centered at the top; the strips' "LIVE · 3s ago" keeps a fixed spot so the numbers don't shift */
+header .btns { justify-content: center; }
+@media (max-width: 760px) { header { grid-template-columns: 1fr; } }
+/* each strip: name and LIVE tag on the first line, the numbers on the second, so nothing slides around */
+.strip { flex-wrap: wrap; font-variant-numeric: tabular-nums; row-gap: 4px; }
+.strip > h2 { flex: 0 0 calc(100% - 11em); order: 0; }
+.strip > .stag { order: 1; flex: 0 0 10em; text-align: right; }
+.strip > span:not(.stag) { order: 2; white-space: nowrap; }
