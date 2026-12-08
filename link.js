@@ -17,9 +17,21 @@
 (() => {
   const P = window.Protocols;
   const KEY = 'solarpanel_devices';
-  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  // Timers run from a tiny worker: Chrome slows a background tab's own timers to about once a minute,
+  // which froze every reading at once when Solar Hub wasn't the window in front. Worker timers keep pace.
+  const later = (() => {
+    let w = null, n = 0; const cbs = new Map();
+    try {
+      w = new Worker(URL.createObjectURL(new Blob(['const t=new Map();onmessage=(e)=>{const d=e.data;if(d.c){clearTimeout(t.get(d.id));t.delete(d.id);}else t.set(d.id,setTimeout(()=>{t.delete(d.id);postMessage(d.id);},d.ms));};'], { type: 'text/javascript' })));
+      w.onmessage = (e) => { const f = cbs.get(e.data); cbs.delete(e.data); if (f) f(); };
+    } catch (e) { w = null; }
+    const set = (f, ms) => { if (!w) return setTimeout(f, ms); const id = ++n; cbs.set(id, f); w.postMessage({ id, ms }); return id; };
+    set.clear = (id) => { if (!w) return clearTimeout(id); cbs.delete(id); w.postMessage({ id, c: 1 }); };
+    return set;
+  })();
+  const wait = (ms) => new Promise((r) => later(r, ms));
   /** Gives up on a Bluetooth step after `ms`, so one stuck device can't freeze the rest. */
-  const limit = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timed out')), ms))]);
+  const limit = (p, ms) => Promise.race([p, new Promise((_, no) => later(() => no(new Error('timed out')), ms))]);
   let listeners = [], records = [], handles = new Map(), handedBack = null;   // id -> BluetoothDevice
 
   const load = () => { try { records = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { records = []; } return records; };
@@ -42,7 +54,7 @@
       };
       rx.addEventListener('characteristicvaluechanged', on);
       try { await limit(send(tx, msg), 5000); } catch (e) { rx.removeEventListener('characteristicvaluechanged', on); return resolve(null); }
-      setTimeout(() => { if (!done) { done = true; rx.removeEventListener('characteristicvaluechanged', on); resolve(null); } }, ms);
+      later(() => { if (!done) { done = true; rx.removeEventListener('characteristicvaluechanged', on); resolve(null); } }, ms);
     });
   }
   /** Waits until the device is heard broadcasting (or `ms` pass). Chrome often won't connect to a
@@ -51,8 +63,8 @@
     if (!dev.watchAdvertisements) return wait(1500);
     return new Promise((resolve) => {
       const ac = new AbortController();
-      const done = () => { clearTimeout(t); dev.removeEventListener('advertisementreceived', done); try { ac.abort(); } catch (e) {} resolve(); };
-      const t = setTimeout(done, ms);
+      const done = () => { later.clear(t); dev.removeEventListener('advertisementreceived', done); try { ac.abort(); } catch (e) {} resolve(); };
+      const t = later(done, ms);
       dev.addEventListener('advertisementreceived', done);
       dev.watchAdvertisements({ signal: ac.signal }).catch(done);
     });
@@ -134,7 +146,7 @@
     if (!dev.watchAdvertisements) { emit(rec.id, { status: 'offline', note: 'Turn on chrome://flags “Experimental Web Platform features” to hear Victron.' }); return; }
     if (!rec.key) { emit(rec.id, { status: 'offline', note: 'Needs its Instant Readout key (VictronConnect → Product info).' }); return; }
     let heard = 0, withData = 0;
-    setTimeout(() => {
+    later(() => {
       if (!heard) emit(rec.id, { status: 'offline', note: 'Nothing heard from it yet. In VictronConnect, check Instant readout via Bluetooth is on, then close the app.' });
       else if (!withData) emit(rec.id, { status: 'offline', note: 'Hearing it, but Chrome isn’t passing its readings. FORGET it in SET UP DEVICES and pick it again.' });
     }, 20000);
