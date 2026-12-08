@@ -92,7 +92,7 @@
           const info = f && P.jbdInfo(f);
           if (info) { last.info = info; misses = 0; } else if (++misses >= 4) break;
           if (tick++ % 3 === 0) { const c = await ask(tx, rx, P.JBD_CELLS, P.jbdFrame); const cells = c && P.jbdCells(c); if (cells) last.cells = cells; }
-          if (last.info) emit(rec.id, { status: 'live', data: { ...last }, at: Date.now() });
+          if (last.info) emit(rec.id, { status: 'live', staleAfter: 60000, data: { ...last }, at: Date.now() });
           await wait(5000);
         }
       } catch (e) { /* dropped: loop and reconnect */ }
@@ -103,44 +103,51 @@
   }
 
   // ---- Redodo: visited in turn ----
+  // William, Dec 8: keep the two batteries live; Banks 1, 2 and 5 matter most; the solar room (3, 4) can wait.
+  // One controller at a time, the one most overdue first, with a breather between visits so the
+  // Chromebook's Bluetooth isn't connecting, listening and holding both batteries all in one rush
+  // (that rush knocked everything offline at once). A gauge dims only when its controller is overdue.
+  const EVERY = { 'b1-rd': 60000, 'b2-rd': 60000, 'b5-rd': 60000, 'b3-rd': 180000, 'b4-rd': 180000 };
+  const everyOf = (rec) => EVERY[rec.slot] || 120000;
+  const staleOf = (rec) => Math.round(everyOf(rec) * 2.5);
   let visiting = false;
+  const due = new Map();   // id -> time it's next due
   async function visitRedodos() {
     if (visiting) return; visiting = true;
     while (true) {
       const rds = records.filter((r) => r.family === 'redodo' && handles.get(r.id));
       if (!rds.length) { await wait(5000); continue; }
-      for (const rec of rds) {
-        const dev = handles.get(rec.id); if (!dev) continue;
-        // Listen for it first (Chrome often won't connect to a controller until it has just heard it), then
-        // up to two quick tries. A controller that still won't answer is skipped and caught next round,
-        // so it can't hold up the others for a minute.
-        const t0 = Date.now();
-        await heardNearby(dev, 6000);
-        const server = await connect(dev, 2, 10000, 6000);
-        if (!server) { emit(rec.id, { status: 'offline', note: 'Missed it this round (Bluetooth busy, or the Redodo app holding it). Trying again next round.' }); continue; }
-        try {
-          const svc = await limit(server.getPrimaryService(P.SVC.redodo), 8000);
-          const ch = await limit(svc.getCharacteristic(P.CH.rdTx), 8000);
-          await limit(ch.startNotifications(), 8000);
-          const lf = await ask(ch, ch, P.RD_LIVE, P.modbusFrame);
-          await wait(800);
-          const sf = await ask(ch, ch, P.RD_STAGE, P.modbusFrame);
-          await wait(800);
-          const mf = await ask(ch, ch, P.RD_MORE, P.modbusFrame);
-          const data = {};
-          if (lf) data.live = P.redodoLive(P.words(lf));
-          if (mf) data.more = P.words(mf);
-          if (sf) data.stage0120 = P.words(sf);
-          if (mf) { const m = P.redodoMore(data.more); data.stage = m.stage; if (data.live) { data.live.pvW = m.pvW; data.live.pvA = m.pvA; } }
-          data.visitMs = Date.now() - t0;
-          if (data.live) emit(rec.id, { status: 'live', data, at: Date.now() });
-          else emit(rec.id, { status: 'offline', note: 'It connected but didn’t answer this time.' });
-        } catch (e) { emit(rec.id, { status: 'offline', note: 'Read failed; trying again next round.' }); }
-        try { dev.gatt.disconnect(); } catch (e) {}
-        await wait(1500);
-      }
-      await wait(Math.max(2000, 30000 - rds.length * 7000));
+      const now = Date.now();
+      const rec = rds.reduce((a, b) => ((due.get(a.id) || 0) - now <= (due.get(b.id) || 0) - now ? a : b));
+      const wait0 = (due.get(rec.id) || 0) - now;
+      if (wait0 > 0) { await wait(Math.min(wait0, 5000)); continue; }
+      due.set(rec.id, Date.now() + everyOf(rec));
+      await visit(rec);
+      await wait(8000);   // the breather
     }
+  }
+  async function visit(rec) {
+    const dev = handles.get(rec.id); if (!dev) return;
+    const staleAfter = staleOf(rec), t0 = Date.now();
+    // Listen for it first (Chrome often won't connect until it has just heard it), then up to two quick tries.
+    await heardNearby(dev, 6000);
+    const server = await connect(dev, 2, 10000, 6000);
+    if (!server) { emit(rec.id, { status: 'offline', staleAfter, note: 'Missed it this time (Bluetooth busy, or the Redodo app holding it). It gets another turn shortly.' }); due.set(rec.id, Date.now() + Math.min(everyOf(rec), 45000)); return; }
+    try {
+      const svc = await limit(server.getPrimaryService(P.SVC.redodo), 8000);
+      const ch = await limit(svc.getCharacteristic(P.CH.rdTx), 8000);
+      await limit(ch.startNotifications(), 8000);
+      const lf = await ask(ch, ch, P.RD_LIVE, P.modbusFrame);
+      await wait(800);
+      const mf = await ask(ch, ch, P.RD_MORE, P.modbusFrame);   // 0x0120 is no longer asked: the stage isn't there on Redodo
+      const data = {};
+      if (lf) data.live = P.redodoLive(P.words(lf));
+      if (mf) { data.more = P.words(mf); const m = P.redodoMore(data.more); data.stage = m.stage; if (data.live) { data.live.pvW = m.pvW; data.live.pvA = m.pvA; } }
+      data.visitMs = Date.now() - t0;
+      if (data.live) emit(rec.id, { status: 'live', staleAfter, data, at: Date.now() });
+      else emit(rec.id, { status: 'offline', staleAfter, note: 'It connected but didn’t answer this time.' });
+    } catch (e) { emit(rec.id, { status: 'offline', staleAfter, note: 'Read failed; it gets another turn shortly.' }); }
+    try { dev.gatt.disconnect(); } catch (e) {}
   }
 
   // ---- Victron: heard, not connected ----

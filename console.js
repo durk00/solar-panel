@@ -78,7 +78,7 @@
       <text x="60" y="66" text-anchor="middle" fill="#f3fbff" font-size="24" font-weight="800" font-family="ui-monospace,monospace">${pct == null ? '—' : pct + '%'}</text></svg>`;
   }
   const numCell = (k, v) => `<div><span>${k}</span><b>${v}</b></div>`;
-  const tagFor = (s) => !s ? '' : (s.status === 'live' || (s.at && Date.now() - s.at < 120000)) ? (Date.now() - s.at > 120000 ? `STALE · ${ago(s.at)}` : `LIVE · ${ago(s.at)}`) : s.status === 'connecting' ? 'CONNECTING…' : 'OFFLINE';
+  const tagFor = (s) => !s ? '' : (s.status === 'live' || (s.at && Date.now() - s.at < (s.staleAfter || 120000))) ? (Date.now() - s.at > (s.staleAfter || 120000) ? `STALE · ${ago(s.at)}` : `LIVE · ${ago(s.at)}`) : s.status === 'connecting' ? 'CONNECTING…' : 'OFFLINE';
 
   function bankCard(bank) {
     const wcS = SLOTS.find((x) => x.bank === bank && x.family === 'wattcycle');
@@ -103,7 +103,7 @@
     else notes.push('Controller not set up yet.');
     const anyMissing = SLOTS.some((x) => x.bank === bank && missing.includes(x.slot));
     if (anyMissing) notes.push('Tap to reconnect.');
-    const fresh = (s) => s && s.at && Date.now() - s.at < 120000;
+    const fresh = (s) => s && s.at && Date.now() - s.at < (s.staleAfter || 120000);
     const live = [wc, rd].some(fresh);
     const tag = tagFor(fresh(wc) ? wc : rd);
     return `<article class="card${warn.length ? ' warn' : ''}${live ? '' : ' offline'}" data-bank="${bank}" tabindex="0">
@@ -119,7 +119,7 @@
   function stripTag(s) {
     if (!s || s.status !== 'live') return tagFor(s);
     const age = Date.now() - s.at;
-    return age < 15000 ? 'LIVE' : age > 120000 ? `STALE · ${ago(s.at)}` : `LIVE · ${ago(s.at)}`;
+    return age < 15000 ? 'LIVE' : age > (s.staleAfter || 120000) ? `STALE · ${ago(s.at)}` : `LIVE · ${ago(s.at)}`;
   }
   function stripRender(id, title, s, cells, note) {
     const host = $(id);
@@ -171,7 +171,7 @@
       if (!set) return '';
       const w = s && s.data && ((s.data.info && batteryWarnings(s.data).length) || s.data.error);
       const short = x.bank === 'V' ? 'VIC' : x.bank === 'O' ? 'DCDC' : `B${x.bank}${x.family === 'wattcycle' ? ' BAT' : ' CTL'}`;
-      return `<div class="lamp${w ? ' warn' : s && s.at && Date.now() - s.at < 120000 ? ' on' : ''}" title="${esc(x.label)}"><i></i>${short}</div>`;
+      return `<div class="lamp${w ? ' warn' : s && s.at && Date.now() - s.at < (s.staleAfter || 120000) ? ' on' : ''}" title="${esc(x.label)}"><i></i>${short}</div>`;
     }).join('');
   }
   function draw() {
@@ -179,7 +179,7 @@
     victronCard(); orionStrip(); hero(); rail();
     if (window.Radar) window.Radar.draw(api);
     if (openBank != null && $('detail').open) detail(openBank, null, true);
-    const live = SLOTS.filter((x) => state[x.slot]?.at && Date.now() - state[x.slot].at < 120000).length, total = L.records().length;
+    const live = SLOTS.filter((x) => state[x.slot]?.at && Date.now() - state[x.slot].at < (state[x.slot].staleAfter || 120000)).length, total = L.records().length;
     const rn = $('rcnext');
     if (rn) { rn.hidden = DEMO || !missing.length; if (missing.length) rn.textContent = `RECONNECT ${(SLOTS.find((x) => x.slot === missing[0]) || {}).label || ''}`.toUpperCase() + (missing.length > 1 ? ` (1 OF ${missing.length})` : ''); }
     $('status').innerHTML = DEMO ? '<b>DEMO</b> · MADE-UP NUMBERS' : !total ? 'NOTHING SET UP YET · TAP <b>SET UP DEVICES</b>' : `${live} OF ${total} ANSWERING${missing.length ? ` · <b>${missing.length} TO RECONNECT</b>` : ''}`;
@@ -233,7 +233,7 @@
       if (showCtl && both && !(rd && rd.data && rd.data.live)) html += `<p class="help">${esc(missing.includes(`b${bank}-rd`) ? 'The controller hasn’t been reconnected yet: use the RECONNECT button above.' : (rd && rd.note) || 'Waiting for the controller; it’s checked about every half minute.')}</p>`;
       if (showCtl && rd && rd.data && rd.data.live) {
         const l = rd.data.live;
-        html += `<h3 style="font-size:12px;color:var(--dim);margin-top:14px">CONTROLLER · ${Date.now() - rd.at < 120000 ? 'LIVE' : 'STALE · last read ' + new Date(rd.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</h3>` + rows([
+        html += `<h3 style="font-size:12px;color:var(--dim);margin-top:14px">CONTROLLER · ${Date.now() - rd.at < (rd.staleAfter || 120000) ? `LIVE · read ${ago(rd.at)}` : 'STALE · last read ' + new Date(rd.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</h3>` + rows([
           ['Charging', l.chargeA >= 0.05 ? `${f2(l.chargeA)} A · ${l.chargeW} W into the battery` : 'Not right now'],
           ['Panels', `${f1(l.pvV)} V`],
           ['Stage', rd.data.stage ? `${esc(rd.data.stage.name)} (from 0x010D; confirmed once it changes)` : '—'],
@@ -243,7 +243,6 @@
           ['Battery sensor', l.batteryC == null ? 'None fitted' : l.batteryC + '°C'],
           ['Last visit took', rd.data.visitMs ? `${(rd.data.visitMs / 1000).toFixed(1)} s · ${esc(rd.note && rd.status !== 'live' ? rd.note : 'answered')}` : '—'],
           ['Raw words (0x0100…)', `<span style="font-weight:500">${l.raw.map((w) => w.toString(16).padStart(4, '0')).join(' ')}</span>`],
-          ['Raw words (0x0120…)', `<span style="font-weight:500">${rd.data.stage0120 ? rd.data.stage0120.map((w) => w.toString(16).padStart(4, '0')).join(' ') : '—'}</span>`],
           ['Raw words (0x010A…)', `<span style="font-weight:500">${rd.data.more ? rd.data.more.map((w) => w.toString(16).padStart(4, '0')).join(' ') : '—'}</span>`],
         ]);
       }

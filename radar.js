@@ -167,7 +167,7 @@
     set(e.w, w);
     e.card.classList.toggle('rg-warning', !!w);
     e.g.warn.setAttribute('class', 'r-warn' + (w ? ' r-on' : ''));
-    const live = [wc, rd].some((s) => s && s.at && Date.now() - s.at < 120000);   // a missed round doesn't dim a fresh reading
+    const live = [wc, rd].some((s) => s && s.at && Date.now() - s.at < (s.staleAfter || 120000));   // a missed round doesn't dim a fresh reading
     e.card.classList.toggle('rg-off', !live);
     e.card.setAttribute('aria-label', `Bank ${bank}. ${e.g.big.textContent}. ${e.l1.textContent}. ${e.l2.textContent} ${w}`);
   }
