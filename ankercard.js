@@ -75,7 +75,7 @@
     try {
       const d = await findDevice();
       const reading = await A.read(d, {
-        log: (t) => { steps.push(t); if (/^[←→]/.test(t)) { note = `SHAKING HANDS… ${steps.filter((x) => /^[←→]/.test(x)).length}`; render(); } },
+        log: (t) => { steps.push(t); const st = /^Step: (.*)/.exec(t); if (st) { note = st[1].toUpperCase() + '…'; render(); } if (/^[←→]/.test(t)) { note = `SHAKING HANDS… ${steps.filter((x) => /^[←→]/.test(x)).length}`; render(); } },
         confirm: () => { note = 'PRESS THE C1000’S IOT BUTTON'; render(); },
       });
       saved.reading = reading; save(); note = '';
