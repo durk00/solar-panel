@@ -138,3 +138,10 @@ dialog::-webkit-scrollbar { display: none; }
 .odo-cap { fill: #1a232c; stroke: var(--dim); stroke-width: 1; }
 .odo-notch { stroke: var(--text); stroke-width: 1.6; stroke-linecap: round; }
 @media (max-width: 760px) { #odo { justify-self: start; } }
+/* INFO: first-time Chrome settings with COPY buttons */
+.railinfo { max-width: 300px; max-height: 80vh; overflow: auto; scrollbar-width: none; }
+.railinfo .ri-h { margin-top: 10px; letter-spacing: 0.14em; font-size: 10px; color: var(--text); }
+.railinfo .ri-steps { margin: 4px 0; padding-left: 18px; display: grid; gap: 8px; }
+.railinfo .ri-flag { display: block; font-size: 10px; color: var(--text); word-break: break-all; user-select: all; }
+.railinfo .ri-copy { font-size: 10px; padding: 4px 8px; margin: 3px 0 2px; }
+.railinfo b { color: var(--text); }
