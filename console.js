@@ -314,6 +314,7 @@
 
   // ---- wiring ----
   $('setup').addEventListener('click', setup);
+  document.addEventListener('click', (e) => { const d = document.querySelector('.railinfo'); if (d && d.open && !e.target.closest('.railinfo')) d.open = false; });   // INFO closes on a click elsewhere
   // One button walks through whatever Chrome didn't hand back: each tap opens Chrome's list for the next one.
   if ($('rcnext')) $('rcnext').addEventListener('click', async () => {
     const sl = missing[0]; if (!sl) return;
