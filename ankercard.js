@@ -49,10 +49,39 @@
     </svg>`;
   }
 
+  // 18:04, William: in the radar look the floor rises to just under the BANK 1…VICTRON marks, and
+  // the drawing gets big: closer to the real C1000 (a carry handle at each end of the top) with the
+  // expansion battery beside it, amber trim, and the face blacked out like its screen with the
+  // numbers glowing in it.
+  function drawBig(r) {
+    const b = r && r.battery, x = r && r.expansion, hasExp = !r || r.expansions === null || r.expansions > 0;
+    const inW = r && r.inW !== null && r.inW !== undefined ? r.inW : '--';
+    const bar = (x0, w, v) => v === null || v === undefined ? '' : `<rect x="${x0}" y="138" width="${Math.max(0, Math.min(100, v)) / 100 * w}" height="7" rx="3.5" fill="${socColor(v)}"/>`;
+    const handle = (a, z, top, low) => `<path class="akb-handle" d="M${a} ${low} V${top + 4} Q${a} ${top} ${a + 4} ${top} H${z - 4} Q${z} ${top} ${z} ${top + 4} V${low}"/>`;
+    return `<svg class="ak-draw ak-big-draw" viewBox="0 0 340 160" width="340" height="160" aria-hidden="true">
+      ${handle(16, 66, 6, 22)}${handle(142, 192, 6, 22)}
+      <rect class="akb-body" x="4" y="22" width="200" height="134" rx="12"/>
+      <rect class="akb-face" x="16" y="34" width="176" height="82" rx="8"/>
+      <text class="akb-pct" x="26" y="88">${pct(b)}</text>
+      <text class="akb-lbl" x="128" y="56">WATTS</text>
+      <text class="akb-lbl" x="128" y="68">IN</text>
+      <text class="akb-in" x="128" y="100">${inW}</text>
+      <rect class="akb-trim" x="16" y="124" width="176" height="3" rx="1.5"/>
+      <rect class="akb-track" x="16" y="138" width="176" height="7" rx="3.5"/>${bar(16, 176, b)}
+      ${hasExp ? `${handle(224, 252, 50, 62)}${handle(298, 326, 50, 62)}
+      <rect class="akb-body" x="214" y="62" width="122" height="94" rx="12"/>
+      <rect class="akb-face" x="224" y="72" width="102" height="48" rx="7"/>
+      <text class="akb-lbl" x="234" y="89">EXPANSION</text>
+      <text class="akb-xp" x="234" y="113">${pct(x)}</text>
+      <rect class="akb-trim" x="224" y="126" width="102" height="3" rx="1.5"/>
+      <rect class="akb-track" x="224" y="138" width="102" height="7" rx="3.5"/>${bar(224, 102, x)}` : ''}
+    </svg>`;
+  }
+
   function render() {
     const r = saved.reading;
     const tag = busy ? note || 'READING…' : note ? note : r ? `NUMBERS FROM ${ago(r.at).toUpperCase()}` : saved.id ? 'TAP TO GET ITS NUMBERS' : 'TAP TO SET UP';
-    host.innerHTML = `<h2>ANKER C1000</h2><span class="help stag">${tag}</span>${draw(r)}` +
+    host.innerHTML = `<h2>ANKER C1000</h2><span class="help stag">${tag}</span>${document.body.classList.contains('radar') ? drawBig(r) : draw(r)}` +
       (why && !busy ? `<span class="help snote ak-why">${why}</span>` : r ? `<span class="sv"><i>WATTS OUT</i><b>${r.outW === null || r.outW === undefined ? '--' : r.outW}</b></span>` : '<span class="help snote">Tap to get its numbers.</span>');
     host.classList.toggle('busy', busy);
   }
@@ -105,4 +134,5 @@
   host.addEventListener('keydown', (e) => { if (e.key === 'Enter') tap(); });
   render();
   setInterval(() => { if (!busy) render(); }, 30000);
+  new MutationObserver(() => { if (!busy) render(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 })();

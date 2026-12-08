@@ -21,3 +21,22 @@ body.radar .ak-big, body.radar .ak-mid { fill: var(--amber); }
 .strip.anker .ak-why { white-space: normal; max-width: 34ch; font-size: 11px; line-height: 1.3; color: var(--text); }
 /* 18:00, William read "IN 0 W" as "N OW": spelled out as WATTS IN, the number alone and bigger */
 .ak-in { font-size: 17px; }
+/* 18:04, William: radar look — the floor rises to just under the BANK 1…VICTRON marks (they end at 520px)
+   and the C1000 drawing gets big. Capped so a tall screen doesn't get a giant floor. */
+body.radar.has-anker .strips.floor { height: clamp(77px, calc(100vh - 536px), 200px); }
+body.radar.has-anker .strips.floor .strip { height: 100%; align-content: start; }
+body.radar.has-anker .wrap { padding-bottom: clamp(80px, calc(100vh - 520px), 204px); }
+body.radar .strips.floor .strip.anker { padding-top: 10px; padding-bottom: 6px; column-gap: 24px; }
+body.radar .strip.anker .ak-big-draw { width: auto; height: calc(100% - 4px); max-height: 172px; min-height: 60px; }
+body.radar .strip.anker > h2 { margin-top: 14px; font-size: 15px; }
+body.radar .strip.anker > .stag { font-size: 12px; }
+body.radar .strip.anker > .sv b { font-size: 22px; }
+.akb-body { fill: #0b1016; stroke: var(--amber-dim); stroke-width: 2.5; }
+.akb-handle { fill: none; stroke: var(--amber); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.akb-face { fill: #000; stroke: #2a333d; stroke-width: 1.5; }
+.akb-trim { fill: var(--amber); opacity: 0.85; }
+.akb-track { fill: #232c36; }
+.akb-pct { font: 800 34px ui-monospace, Menlo, monospace; fill: var(--amber); }
+.akb-in { font: 800 28px ui-monospace, Menlo, monospace; fill: var(--amber); }
+.akb-xp { font: 800 22px ui-monospace, Menlo, monospace; fill: var(--amber); }
+.akb-lbl { font: 700 10px ui-monospace, Menlo, monospace; letter-spacing: 0.14em; fill: var(--amber-dim); }
