@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#04070a">
 <link rel="icon" href="icon-192.png">
-<link rel="stylesheet" href="console.css?v=1">
+<link rel="stylesheet" href="console.css?v=2">
 </head>
 <body>
 <div class="rail" id="rail" aria-label="Status lamps"></div>
@@ -21,16 +21,15 @@
       <button type="button" id="sound">SOUND OFF</button>
     </div>
   </header>
-  <section class="hero" id="hero" aria-live="polite"></section>
   <section class="grid" id="grid"></section>
-  <section class="strip" id="orion"></section>
+  <div class="strips"><section class="strip" id="vsolar"></section><section class="strip" id="orion"></section></div>
   <p class="help" style="margin-top:18px">Read only: this page only asks the gear for its numbers and never sends a command that changes a setting. Chrome on a Chromebook. Close the WattCycle, Redodo and VictronConnect phone apps first; most of this gear takes one connection at a time. Device layouts: <a href="PROTOCOLS.md" style="color:var(--teal)">PROTOCOLS.md</a> · <a href="explorer.html" style="color:var(--teal)">explorer</a></p>
 </div>
 <dialog id="detail"></dialog>
 <dialog id="setupBox"></dialog>
 <script src="protocols.js?v=2"></script>
 <script src="link.js?v=5"></script>
-<script src="console.js?v=8"></script>
+<script src="console.js?v=9"></script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>
 </html>
