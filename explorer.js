@@ -61,12 +61,23 @@
     }, () => {});
   }
 
-  $('pick').addEventListener('click', async () => {
+  // Dec 8: devices kept getting picked while the last one was still being read, which tangled the
+  // report and broke connections. The button now locks while a device is being read.
+  const pickBtn = $('pick');
+  let busy = false;
+  const lock = (on, name) => { busy = on; pickBtn.disabled = on; pickBtn.textContent = on ? `Reading ${name}… wait for Done` : 'Pick a device'; };
+  pickBtn.addEventListener('click', async () => {
+    if (busy) return;
     let device;
     log(`${stamp()} · Pick a device pressed: opening Chrome's device list…`, 'dim');
     try {
       device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: ALLOWED });
     } catch (e) { log(`No device picked: ${e.name}: ${e.message}`, 'bad'); return; }
+    lock(true, device.name || 'device');
+    try { await explore(device); } finally { lock(false); }
+  });
+
+  async function explore(device) {
     log('');
     log(`===== ${stamp()} · DEVICE: ${device.name || '(no name)'} · id ${device.id} =====`, 'head');
 
@@ -140,7 +151,7 @@
     }
     try { device.gatt.disconnect(); } catch (e) {}
     log(`  Done with ${device.name || 'this device'}. Disconnected. Pick the next one, or copy the report.`, 'head');
-  });
+  }
 
   $('copy').addEventListener('click', async () => {
     const text = `SOLAR PANEL EXPLORER REPORT · ${new Date().toString()}\n${navigator.userAgent}\n\n${lines.join('\n')}`;
