@@ -14,11 +14,17 @@
 (() => {
   const TURN = 16000;          // ms per quarter turn (about a minute all the way around)
   // 9:27: "that last 2 seconds can be fake, just like eye candy. So the other one gets 2 more seconds to connect."
-  const CONNECT_AT = 82;       // degrees below the top: start connecting (~14.5 s before the top)
-  const LEAVE_AT = -6;         // let go of the Bluetooth ~1 s past the top. 82 + 6 = 88, under the 90 between dials
-  const FADE_AT = -18;         // ...but keep it glowing until ~3 s past the top, then fade: eye candy
+  // The connect window scales with how many dials share the wheel (10:34: six now, 60 degrees apart):
+  // start connecting 87% of a step below the top, let go ~1 s past it, keep glowing ~3 s past it (eye
+  // candy). Start + let-go stays under one step, so two are never connected at once.
+  let CONNECT_AT = 82, LEAVE_AT = -6, FADE_AT = -18;
   function mount(wheel, faces, labels, dots, hooks) {
     const n = faces.length, step = 360 / n, speed = step / TURN;   // degrees per ms
+    // 10:36, William: give the next one ~3 more seconds to connect; the one on top can let go a bit before
+    // the top, since the dial holds what it last read, and its fade can run a second longer.
+    // Six dials, 60 apart, 16 s each: connect at 63 (~16.8 s before the top), let go at +4 (~1 s before
+    // the top), the next starts ~0.3 s later (63 - 60 = 3 < 4); stay lit to -16 (~4.3 s past), then fade.
+    CONNECT_AT = step * 1.05; LEAVE_AT = step * 0.067; FADE_AT = -step * 0.267;
     let phi = 0, held = false, last = 0, raf = 0, W = 0, H = 0, R = 0, owner = null, jumpTo = null;
     const angleOf = (i) => (((i * step - phi) % 360) + 540) % 360 - 180;   // 0 = top, + = still coming up
     function geometry() { W = wheel.clientWidth; H = wheel.clientHeight; R = Math.round(H * 0.72); draw(); }
