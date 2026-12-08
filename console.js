@@ -18,7 +18,7 @@
   const SLOTS = [
     { slot: 'b1-wc', bank: 1, family: 'wattcycle', label: 'Bank 1 battery' },
     { slot: 'b1-rd', bank: 1, family: 'redodo', label: 'Bank 1 controller' },
-    { slot: 'b2-rd', bank: 2, family: 'redodo', label: 'Bank 2 controller (out back)' },
+    { slot: 'b2-rd', bank: 2, family: 'redodo', label: 'Bank 2 controller' },
     { slot: 'b3-rd', bank: 3, family: 'redodo', label: 'Bank 3 controller' },
     { slot: 'b4-rd', bank: 4, family: 'redodo', label: 'Bank 4 controller' },
     { slot: 'b5-wc', bank: 5, family: 'wattcycle', label: 'Bank 5 battery' },
@@ -85,7 +85,7 @@
     const rdS = SLOTS.find((x) => x.bank === bank && x.family === 'redodo');
     const wc = wcS && state[wcS.slot], rd = state[rdS.slot];
     const have = (sl) => sl && L.records().some((r) => r.slot === sl.slot);
-    const where = bank === 2 ? 'out back' : bank === 3 || bank === 4 ? 'solar room' : '';
+    const where = bank === 3 || bank === 4 ? 'solar room' : '';
     let body = '', warn = [], notes = [];
     if (wcS) {
       if (wc && wc.data && wc.data.info) {
