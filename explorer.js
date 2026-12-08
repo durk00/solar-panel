@@ -132,6 +132,8 @@
         await new Promise((r) => setTimeout(r, LISTEN_MS));
         for (const c of listening) { try { await c.stopNotifications(); } catch (e) {} }
       }
+      // Dec 8: the Redodos and WattCycles only answer when asked (asking.js: read requests only).
+      if (window.AskReadings && $('ask') && $('ask').checked) await AskReadings.run(server, log, hex, ascii);
     } catch (e) {
       log(`  Error while exploring: ${e.name}: ${e.message}`, 'bad');
       if (/No Services/i.test(e.message)) log('  Its service is still outside the list this page may see. To find it: open chrome://bluetooth-internals in a new tab → Devices → Start scan → Inspect on this device, and send a screenshot of its service list.', 'bad');
