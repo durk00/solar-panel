@@ -21,6 +21,16 @@
     '6e400001-b5a3-f393-e0a9-e50e24dcca9e',   // Nordic UART
     '0000ffe0-0000-1000-8000-00805f9b34fb',
   ];
+  // Dec 8: a Redodo module ("BT2") connected but showed "No Services found": Chrome hides any service
+  // the page didn't name up front, so its service wasn't on the short list. Now every short (16-bit)
+  // service number from 0xAE00-0xAEFF and 0xFE00-0xFFFF is named too (the ranges cheap Bluetooth
+  // modules use), plus a few common 128-bit ones. Reading them is still read-only.
+  for (let u = 0xae00; u <= 0xaeff; u++) SERVICES.push(u);
+  for (let u = 0xfe00; u <= 0xffff; u++) SERVICES.push(u);
+  SERVICES.push(0x1910, 0x18f0, 0xfee0,
+    '0000ff00-0000-1000-8000-00805f9b34fb', '49535343-fe7d-4ae5-8fa9-9fafd205e455',   // Microchip serial
+    '0000fff0-0000-1000-8000-00805f9b34fb', '0000ffd0-0000-1000-8000-00805f9b34fb');
+  const ALLOWED = [...new Set(SERVICES)];
   const LISTEN_MS = 20000;
 
   const $ = (id) => document.getElementById(id);
@@ -55,7 +65,7 @@
     let device;
     log(`${stamp()} · Pick a device pressed: opening Chrome's device list…`, 'dim');
     try {
-      device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: SERVICES });
+      device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: ALLOWED });
     } catch (e) { log(`No device picked: ${e.name}: ${e.message}`, 'bad'); return; }
     log('');
     log(`===== ${stamp()} · DEVICE: ${device.name || '(no name)'} · id ${device.id} =====`, 'head');
@@ -122,7 +132,10 @@
         await new Promise((r) => setTimeout(r, LISTEN_MS));
         for (const c of listening) { try { await c.stopNotifications(); } catch (e) {} }
       }
-    } catch (e) { log(`  Error while exploring: ${e.message}`, 'bad'); }
+    } catch (e) {
+      log(`  Error while exploring: ${e.name}: ${e.message}`, 'bad');
+      if (/No Services/i.test(e.message)) log('  Its service is still outside the list this page may see. To find it: open chrome://bluetooth-internals in a new tab → Devices → Start scan → Inspect on this device, and send a screenshot of its service list.', 'bad');
+    }
     try { device.gatt.disconnect(); } catch (e) {}
     log(`  Done with ${device.name || 'this device'}. Disconnected. Pick the next one, or copy the report.`, 'head');
   });
