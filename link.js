@@ -94,7 +94,7 @@
       if (rec.paused) {
         try { dev.gatt.disconnect(); } catch (e) {}
         emit(rec.id, { status: 'paused', note: 'Paused · double-click to wake' });
-        while (rec.paused && handles.get(rec.id) === dev) await wait(1000);
+        while (rec.paused && handles.get(rec.id) === dev) await wait(500);
         continue;
       }
       emit(rec.id, { status: 'connecting' });
@@ -110,7 +110,7 @@
           if (info) { last.info = info; misses = 0; batOk.set(rec.id, Date.now()); } else if (++misses >= 4) break;
           if (tick++ % 3 === 0) { const c = await ask(tx, rx, P.JBD_CELLS, P.jbdFrame); const cells = c && P.jbdCells(c); if (cells) last.cells = cells; }
           if (last.info) emit(rec.id, { status: 'live', staleAfter: 60000, data: { ...last }, at: Date.now() });
-          await wait(15000);   // 10:41: every 15 s (was 5): battery numbers don't move that fast
+          for (let i = 0; i < 30 && !rec.paused && dev.gatt.connected; i++) await wait(500);   // every 15 s (10:41); a pause or wake is noticed within half a second
         }
       } catch (e) { /* dropped: loop and reconnect */ }
       try { dev.gatt.disconnect(); } catch (e) {}
@@ -327,7 +327,10 @@
   function pause(slot, on) {
     const r = records.find((x) => x.slot === slot); if (!r) return;
     r.paused = !!on; save();
-    if (!on) emit(r.id, { status: 'connecting', note: 'Waking up…' });
+    if (on) {   // 13:31: right away, not at the next 15 s read
+      const dev = handles.get(r.id); try { dev && dev.gatt.connected && dev.gatt.disconnect(); } catch (e) {}
+      emit(r.id, { status: 'paused', note: 'Paused · double-click to wake' });
+    } else emit(r.id, { status: 'connecting', note: 'Waking up…' });
   }
   function forget(slot) {
     const r = records.find((x) => x.slot === slot); if (!r) return;
