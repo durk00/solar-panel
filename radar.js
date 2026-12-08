@@ -131,6 +131,16 @@
     host.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const c = e.target.closest('[data-bank]'); if (c && api) api.detail(c.dataset.bank === '6' ? 'V' : +c.dataset.bank, c.dataset.tab); } });
     built = true;
   }
+  // 13:46, Chris: past 80% the battery ring turns green, a light green by ~83% deepening to grass green at
+  // full. William is a bit colorblind (amber and green can look alike), so it also darkens as it fills:
+  // brightness tells the story, not hue alone.
+  const AMBER = [255, 179, 71], LIGHT = [184, 232, 138], GRASS = [64, 160, 58];
+  function socColor(soc) {
+    if (soc <= 80) return AMBER;
+    const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+    if (soc <= 83) return mix(AMBER, LIGHT, (soc - 80) / 3);
+    return mix(LIGHT, GRASS, Math.min(1, (soc - 83) / 15));   // light green at 83, grass green from 98
+  }
   const SHORT = { 0: 'OFF', 1: 'STARTING', 2: 'MPPT', 3: 'EQUALIZE', 4: 'BOOST', 5: 'FLOAT', 6: 'LIMITING' };
   // The Redodo stage spot isn't confirmed yet (it said Off while charging), so amps decide: current flowing = CHARGING.
   const charging = (l) => l && l.chargeA >= 0.05;
@@ -194,6 +204,7 @@
         set(e.l1, 'Paused · double-click to wake');
         set(e.l3, i ? `Last read ${new Date(wc.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : '');
       } else if (i) {
+        { const c = socColor(i.soc).join(','); e.g.arc.style.stroke = `rgb(${c})`; e.g.arc.style.filter = `drop-shadow(0 0 4px rgba(${c},0.5))`; }
         e.g.arc.style.strokeDasharray = `${(RING * Math.max(0, Math.min(100, i.soc))) / 100} ${RING}`;
         set(e.g.big, i.soc + '%');
         set(e.g.small, `${api.f2(i.volts)} V`);
