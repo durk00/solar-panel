@@ -1,13 +1,30 @@
 # Solar Panel
 
-A Chromebook page for William's solar system: the Victron Orion-Tr Smart and SmartSolar MPPT, two WattCycle 314 Ah smart batteries, and the Redodo charge controllers, read over Bluetooth straight from Chrome (Web Bluetooth). No app store, no server, no account.
+**A cockpit for a home solar system, right in Chrome. No app, no account, no server, nothing to install.**
 
-**Read only.** Nothing here sends commands to a device or changes a setting.
+Solar Panel reads a home solar and battery system over Bluetooth, straight from Chrome on a Chromebook, and puts it all on one screen: how much is in each battery bank, what the panels are bringing in, what's moving between banks, and how long the house can run if the sun doesn't come out.
 
-## Step 1: the explorer (Dec 8, 2026)
+It's built for a real 12-volt system: LiFePO4 battery banks, MPPT charge controllers, and a DC-to-DC charger that moves charge between banks. That system has run for more than ten years, through central Pennsylvania winters. The gear came from different makers, each with its own phone app, and none of them talk to each other. This puts them in one place.
 
-`explorer.html` + `explorer.js` (its own page, so the dashboard can have index.html). It connects to one device at a time and records what it offers (services and characteristics), what it allows anyone to read, what it sends on its own for 20 seconds, and its public broadcast (where Victron's encrypted Instant Readout lives; needs Chrome's "Experimental Web Platform features" flag). **Copy the report** puts it all on the clipboard to send to Claude, who works out each device's protocol from it.
+## Read only, by design
 
-## Step 2 (next): the dashboard
+Solar Panel **never sends a command to a device and can't change a setting.** It only listens to what the gear reports. Bluetooth reaches a few dozen feet, and Chrome makes the person at the keyboard pick each device by hand, so having the link doesn't let anyone reach anyone's equipment.
 
-Once the protocols are known: every battery's charge and cells, what each controller is making, and what the Orion is moving between banks, live on one screen.
+## What it reads
+
+- **Victron** (Orion-Tr Smart DC-DC charger, SmartSolar MPPT): live readings from Victron's documented Instant Readout broadcast. Each device needs its encryption key, typed in once and kept only on that Chromebook.
+- **WattCycle smart LiFePO4 batteries**: charge, voltage, current, temperatures and, where the battery shares them, every cell's voltage.
+- **Redodo charge controllers**: as much as their protocol gives up.
+
+## The pages
+
+- **`index.html`: the console.** The main screen, a dark, game-style dashboard: one big "how long can I run" readout, an analog gauge for each bank, a sun meter, and quiet status lamps that only light up when something needs attention. (In progress.)
+- **`explorer.html`: the explorer.** A read-only tool that connects to one device at a time and writes down what it offers and what it says, so its protocol can be worked out. Tap **Pick a device** for each piece of gear, then **Copy the report**.
+
+## Use it
+
+Chrome on a Chromebook (or Chrome on Windows, Mac or Android), near the gear. Web Bluetooth doesn't exist in Safari, so iPhones and iPads can't run it. Close the makers' phone apps first, because most of this gear only takes one Bluetooth connection at a time. For Victron's broadcast readings, turn on **Experimental Web Platform features** once at `chrome://flags`.
+
+---
+
+Built by William Durkalec Jr., with Claude.
