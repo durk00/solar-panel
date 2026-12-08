@@ -103,3 +103,11 @@ body.radar { min-height: 100vh; }
 /* 9:41: the marks under the wheel stay dull (no highlight as it turns); they brighten only under the pointer */
 .rdots span, .rdots span.on { color: var(--amber-faint); border-color: transparent; }
 .rdots span:hover { color: var(--dim); border-color: var(--line); }
+/* 10:00, William: the spinning blue should read as a ring, with only small dark dots breaking it up, not
+   wide black gaps. 52 blue segments around (circumference 2 x pi x 80 = 502.65, so 9.667 per segment:
+   7.4 blue + 2.27 dark), and the motion moves exactly ten segments per cycle so it loops seamlessly. */
+.r-flow { stroke-width: 5; stroke-dasharray: 7.4 2.267; stroke-linecap: butt; }
+.r-flow.r-charge { animation-name: r-cw2; }
+.r-flow.r-draw { animation-name: r-ccw2; }
+@keyframes r-cw2 { to { stroke-dashoffset: -96.67; } }
+@keyframes r-ccw2 { to { stroke-dashoffset: 96.67; } }
