@@ -41,11 +41,22 @@
     log('This browser has no Bluetooth for web pages. Use Chrome on the Chromebook.', 'bad');
   }
 
+  // Dec 8: the first report came back empty. The page now writes down, from the start, whether
+  // Chrome's Bluetooth is there and on, and every press of Pick a device, so a report is never blank.
+  if (navigator.bluetooth) {
+    log(`Ready · ${new Date().toLocaleString()}`, 'dim');
+    (navigator.bluetooth.getAvailability ? navigator.bluetooth.getAvailability() : Promise.resolve(null)).then((on) => {
+      if (on === false) log('Bluetooth looks OFF on this Chromebook: turn it on (clock, bottom right → Bluetooth), then reload this page.', 'bad');
+      else if (on === true) log('Bluetooth is on. Tap Pick a device.', 'dim');
+    }, () => {});
+  }
+
   $('pick').addEventListener('click', async () => {
     let device;
+    log(`${stamp()} · Pick a device pressed: opening Chrome's device list…`, 'dim');
     try {
       device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: SERVICES });
-    } catch (e) { log(`No device picked (${e.message}).`, 'dim'); return; }
+    } catch (e) { log(`No device picked: ${e.name}: ${e.message}`, 'bad'); return; }
     log('');
     log(`===== ${stamp()} · DEVICE: ${device.name || '(no name)'} · id ${device.id} =====`, 'head');
 
