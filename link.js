@@ -57,9 +57,9 @@
       dev.watchAdvertisements({ signal: ac.signal }).catch(done);
     });
   }
-  async function connect(dev) {
-    for (let t = 1; t <= 3; t++) {
-      try { return await limit(dev.gatt.connect(), 15000); } catch (e) { try { dev.gatt.disconnect(); } catch (x) {} if (t < 3) await heardNearby(dev); }
+  async function connect(dev, tries = 3) {
+    for (let t = 1; t <= tries; t++) {
+      try { return await limit(dev.gatt.connect(), 15000); } catch (e) { try { dev.gatt.disconnect(); } catch (x) {} if (t < tries) await heardNearby(dev); }
     }
     return null;
   }
@@ -99,8 +99,11 @@
       if (!rds.length) { await wait(5000); continue; }
       for (const rec of rds) {
         const dev = handles.get(rec.id); if (!dev) continue;
-        const server = await connect(dev);
-        if (!server) { emit(rec.id, { status: 'offline', note: 'Can’t reach it. Is the Redodo app holding it?' }); continue; }
+        // One try per round: a controller that's slow to answer is skipped and caught next time around,
+        // instead of holding up the others behind it for a minute.
+        const t0 = Date.now();
+        const server = await connect(dev, 1);
+        if (!server) { emit(rec.id, { status: 'offline', note: 'Missed it this round (Bluetooth busy, or the Redodo app holding it). Trying again next round.' }); continue; }
         try {
           const svc = await limit(server.getPrimaryService(P.SVC.redodo), 8000);
           const ch = await limit(svc.getCharacteristic(P.CH.rdTx), 8000);
@@ -115,6 +118,7 @@
           if (mf) data.more = P.words(mf);
           if (sf) data.stage0120 = P.words(sf);
           if (mf) { const m = P.redodoMore(data.more); data.stage = m.stage; if (data.live) { data.live.pvW = m.pvW; data.live.pvA = m.pvA; } }
+          data.visitMs = Date.now() - t0;
           if (data.live) emit(rec.id, { status: 'live', data, at: Date.now() });
           else emit(rec.id, { status: 'offline', note: 'It connected but didn’t answer this time.' });
         } catch (e) { emit(rec.id, { status: 'offline', note: 'Read failed; trying again next round.' }); }
