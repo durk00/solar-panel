@@ -128,3 +128,9 @@ body.radar .lamp.ondemand i { background: transparent; box-shadow: inset 0 0 0 1
 body.radar .railinfo a { color: var(--amber); }
 .rface { transition: opacity 2.8s ease-in-out; }   /* 10:36: fade out a second longer */
 .rface.front.lit { transition: opacity 4s ease-in-out; }
+/* 11:04: lighter for the 4 GB Chromebook. Glow (a blur redrawn every frame) comes off everything that moves:
+   the spinning rings, and the needle, numbers and arc on dials riding the wheel. Still things keep theirs. */
+.r-flow, .r-flow.r-charge, .r-flow.r-draw, .r-dots { filter: none; }
+.rface .r-big, .rface .r-needle, .rface .r-arc { filter: none; }
+.rface .r-big { text-shadow: none; }
+.rwheel.held .rface.front .rg-svg { filter: none; }

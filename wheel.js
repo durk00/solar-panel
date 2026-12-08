@@ -10,7 +10,7 @@
 // Bluetooth: crossing CONNECT_AT on the way up it is handed to link.js (onApproach), crossing LEAVE_AT
 // past the top it is let go (onLeave) and fades. The two windows never overlap. While moving, each dial
 // is foreshortened around the wheel with a slight lean (a mild Dali melt); on top it reads flat.
-// Light on a 4 GB Chromebook: about 30 frames a second, four transforms a frame. Hover holds the wheel.
+// Light on a 4 GB Chromebook: about 20 frames a second, four transforms a frame. Hover holds the wheel.
 (() => {
   const TURN = 16000;          // ms per quarter turn (about a minute all the way around)
   // 9:27: "that last 2 seconds can be fake, just like eye candy. So the other one gets 2 more seconds to connect."
@@ -58,7 +58,7 @@
     function frame(now) {
       raf = requestAnimationFrame(frame);
       const dt = last ? Math.min(now - last, 100) : 0;
-      if (dt && dt < 30) return;            // ~30 frames a second is plenty
+      if (dt && dt < 48) return;            // ~20 frames a second: smooth at this slow speed, lighter on a 4 GB Chromebook
       last = now;
       if (jumpTo != null) {                 // a tapped mark: hurry there, then carry on rolling
         const d = jumpTo - phi;
