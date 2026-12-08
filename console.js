@@ -160,6 +160,8 @@
     orionStrip(); hero(); rail();
     if (openBank != null && $('detail').open) detail(openBank, null, true);
     const live = SLOTS.filter((x) => state[x.slot]?.status === 'live').length, total = L.records().length;
+    const rn = $('rcnext');
+    if (rn) { rn.hidden = DEMO || !missing.length; if (missing.length) rn.textContent = `RECONNECT ${(SLOTS.find((x) => x.slot === missing[0]) || {}).label || ''}`.toUpperCase() + (missing.length > 1 ? ` (1 OF ${missing.length})` : ''); }
     $('status').innerHTML = DEMO ? '<b>DEMO</b> · MADE-UP NUMBERS' : `${live} OF ${total} DEVICES ANSWERING · READ ONLY${missing.length ? ` · <b>${missing.length} TO RECONNECT</b>` : ''}`;
   }
 
@@ -243,6 +245,7 @@
     const box = $('setupBox'), recs = L.records();
     box.innerHTML = `<h3>SET UP DEVICES</h3>
       <p class="help">One at a time: tap PICK, choose the device in Chrome’s list, and it’s remembered for next time. WattCycles show up as WTDH… / WTaH…; Redodo controllers as BT1–BT5. Close the phone apps first. Victron needs its Instant Readout key (VictronConnect → the device → ⚙ → Product info → Instant readout details → Show) and chrome://flags “Experimental Web Platform features” turned on.</p>
+      ${L.handedBack() ? `<p class="help">When this page opened, Chrome handed back ${L.handedBack().length} of ${recs.length}: ${esc(L.handedBack().join(', ') || 'none')}. If that keeps coming up short, turn on chrome://flags/#enable-web-bluetooth-new-permissions-backend.</p>` : ''}
       <div class="slots">${SLOTS.map((x) => {
         const r = recs.find((q) => q.slot === x.slot);
         return `<div class="slot"><div><b>${esc(x.label)}</b><div class="who">${r ? `${esc(r.name || 'unnamed device')} · ${r.family}` : 'not set up'}</div></div>
@@ -276,6 +279,13 @@
 
   // ---- wiring ----
   $('setup').addEventListener('click', setup);
+  // One button walks through whatever Chrome didn't hand back: each tap opens Chrome's list for the next one.
+  $('rcnext').addEventListener('click', async () => {
+    const sl = missing[0]; if (!sl) return;
+    try { await L.reconnect(sl); missing = missing.filter((m) => m !== sl); }
+    catch (err) { if (!/cancel/i.test(err.message)) missing = [...missing.filter((m) => m !== sl), sl]; }   // skipped: move it to the back
+    draw();
+  });
   $('ding').addEventListener('click', ding);
   const soundBtn = () => { $('sound').textContent = soundOn ? 'SOUND ON' : 'SOUND OFF'; };
   $('sound').addEventListener('click', () => { soundOn = !soundOn; try { localStorage.setItem('solarpanel_sound', soundOn ? 'on' : 'off'); } catch (e) {} soundBtn(); if (soundOn) ding(); });
