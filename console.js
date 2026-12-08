@@ -171,6 +171,7 @@
       if (!set) return '';
       const w = s && s.data && ((s.data.info && batteryWarnings(s.data).length) || s.data.error);
       const short = x.bank === 'V' ? 'VIC' : x.bank === 'O' ? 'DCDC' : `B${x.bank}${x.family === 'wattcycle' ? ' BAT' : ' CTL'}`;
+      if (!w && (x.slot === 'b1-rd' || x.slot === 'b5-rd')) return `<div class="lamp ondemand" title="${esc(x.label)}: on demand (tap the bank, then CONTROLLER)"><i></i>${short}</div>`;
       return `<div class="lamp${w ? ' warn' : s && s.at && Date.now() - s.at < (s.staleAfter || 120000) ? ' on' : ''}" title="${esc(x.label)}"><i></i>${short}</div>`;
     }).join('');
   }
@@ -179,7 +180,9 @@
     victronCard(); orionStrip(); hero(); rail();
     if (window.Radar) window.Radar.draw(api);
     if (openBank != null && $('detail').open) detail(openBank, null, true);
-    const live = SLOTS.filter((x) => state[x.slot]?.at && Date.now() - state[x.slot].at < (state[x.slot].staleAfter || 120000)).length, total = L.records().length;
+    const ONDEMAND = ['b1-rd', 'b5-rd'];   // read only while their CONTROLLER view is open, so not counted
+    const counted = L.records().filter((r) => !ONDEMAND.includes(r.slot));
+    const live = counted.filter((r) => state[r.slot]?.at && Date.now() - state[r.slot].at < (state[r.slot].staleAfter || 120000)).length, total = counted.length;
     const rn = $('rcnext');
     if (rn) { rn.hidden = DEMO || !missing.length; if (missing.length) rn.textContent = `RECONNECT ${(SLOTS.find((x) => x.slot === missing[0]) || {}).label || ''}`.toUpperCase() + (missing.length > 1 ? ` (1 OF ${missing.length})` : ''); }
     $('status').innerHTML = DEMO ? '<b>DEMO</b> · MADE-UP NUMBERS' : !total ? 'NOTHING SET UP YET · TAP <b>SET UP DEVICES</b>' : `${live} OF ${total} ANSWERING${missing.length ? ` · <b>${missing.length} TO RECONNECT</b>` : ''}`;
