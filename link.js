@@ -69,9 +69,9 @@
       dev.watchAdvertisements({ signal: ac.signal }).catch(done);
     });
   }
-  async function connect(dev, tries = 3) {
+  async function connect(dev, tries = 3, ms = 15000, listenMs = 10000) {
     for (let t = 1; t <= tries; t++) {
-      try { return await limit(dev.gatt.connect(), 15000); } catch (e) { try { dev.gatt.disconnect(); } catch (x) {} if (t < tries) await heardNearby(dev); }
+      try { return await limit(dev.gatt.connect(), ms); } catch (e) { try { dev.gatt.disconnect(); } catch (x) {} if (t < tries) await heardNearby(dev, listenMs); }
     }
     return null;
   }
@@ -111,10 +111,12 @@
       if (!rds.length) { await wait(5000); continue; }
       for (const rec of rds) {
         const dev = handles.get(rec.id); if (!dev) continue;
-        // One try per round: a controller that's slow to answer is skipped and caught next time around,
-        // instead of holding up the others behind it for a minute.
+        // Listen for it first (Chrome often won't connect to a controller until it has just heard it), then
+        // up to two quick tries. A controller that still won't answer is skipped and caught next round,
+        // so it can't hold up the others for a minute.
         const t0 = Date.now();
-        const server = await connect(dev, 1);
+        await heardNearby(dev, 6000);
+        const server = await connect(dev, 2, 10000, 6000);
         if (!server) { emit(rec.id, { status: 'offline', note: 'Missed it this round (Bluetooth busy, or the Redodo app holding it). Trying again next round.' }); continue; }
         try {
           const svc = await limit(server.getPrimaryService(P.SVC.redodo), 8000);
