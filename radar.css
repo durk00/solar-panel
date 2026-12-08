@@ -166,3 +166,7 @@ body.radar #ticker { margin-top: 6px; }
 /* 14:27: the marks under the wheel a bit brighter, same color */
 .rdots span, .rdots span.on { color: var(--amber-dim); }
 .rdots span:hover { color: var(--amber); border-color: var(--amber-dim); }
+/* 14:32: the spinning blue a bit brighter, same color */
+.r-flow.r-charge { stroke: #6cc2ff; }
+.r-flow.r-charge, .r-flow.r-draw { opacity: 1; }
+.r-flow { stroke-width: 4.5; }
