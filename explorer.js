@@ -110,8 +110,16 @@
 
     // 2. Connect and list what it offers. Read what it lets anyone read; listen to what it sends.
     let server;
-    try { server = await device.gatt.connect(); }
-    catch (e) { log(`  Could not connect: ${e.message}`, 'bad'); return; }
+    // Dec 8: "Unknown error when connecting" is often a passing hiccup, especially right after
+    // another device let go; try up to three times, a couple of seconds apart.
+    for (let tries = 1; tries <= 3 && !server; tries++) {
+      try { server = await device.gatt.connect(); }
+      catch (e) {
+        log(`  Could not connect (try ${tries} of 3): ${e.message}`, tries === 3 ? 'bad' : 'dim');
+        if (tries < 3) await new Promise((r) => setTimeout(r, 2500));
+      }
+    }
+    if (!server) { log('  Gave up on this one. Turn the Chromebook\'s Bluetooth off and on, make sure the phone apps have let go, and try it again.', 'bad'); return; }
     log('  Connected.', 'dim');
     try {
       const services = await server.getPrimaryServices();
