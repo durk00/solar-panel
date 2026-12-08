@@ -48,7 +48,11 @@
         const shown = a <= CONNECT_AT && a > FADE_AT;
         if (L.front !== shown) { if (shown) f.dataset.since = String(Date.now()); f.classList.toggle('front', shown); L.front = shown; }   // readings from this pass light it
         if (vis === 'hidden') return;
-        const tf = `translate3d(${Math.round((W - FW) / 2)}px, ${((H - FH) / 2 + R * sn).toFixed(1)}px, ${(R * (c - 1)).toFixed(1)}px) rotateX(${(-a).toFixed(2)}deg) skewX(${(sn * 9).toFixed(2)}deg) scaleX(${(1 + Math.abs(sn) * 0.12).toFixed(3)})`;
+        // 14:49: flat 2D instead of real 3D perspective (12-29% CPU on the Chromebook): the dial slides along the
+        // wheel and squashes by cos(angle) as it comes up and goes over, with the same gentle lean; to the eye it
+        // reads as the same roll, and a 2D move is far cheaper without a strong graphics chip.
+        const sq = Math.max(0.05, c), shrink = 0.86 + 0.14 * c;
+        const tf = `translate(${Math.round((W - FW) / 2)}px, ${((H - FH) / 2 + R * 0.92 * sn).toFixed(1)}px) scale(${(shrink * (1 + Math.abs(sn) * 0.12)).toFixed(3)}, ${(shrink * sq).toFixed(3)}) skewX(${(sn * 9).toFixed(2)}deg)`;
         if (L.tf !== tf) { f.style.transform = tf; L.tf = tf; }
         const z = String(Math.round(c * 100));
         if (L.z !== z) { f.style.zIndex = z; L.z = z; }
