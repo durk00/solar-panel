@@ -80,7 +80,8 @@
   // controllers are left alone until they're back.
   const batOk = new Map();
   function batteriesQuiet() {
-    const bats = records.filter((r) => r.family === 'wattcycle' && handles.get(r.id));
+    // only batteries that have answered at least once count (one out of range never blocks the controllers)
+    const bats = records.filter((r) => r.family === 'wattcycle' && handles.get(r.id) && batOk.has(r.id));
     if (!bats.length) return false;
     return bats.every((r) => Date.now() - (batOk.get(r.id) || 0) > 40000);
   }
