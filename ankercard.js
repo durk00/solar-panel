@@ -49,32 +49,32 @@
     </svg>`;
   }
 
-  // 18:04, William: in the radar look the floor rises to just under the BANK 1…VICTRON marks, and
-  // the drawing gets big: closer to the real C1000 (a carry handle at each end of the top) with the
-  // expansion battery beside it, amber trim, and the face blacked out like its screen with the
-  // numbers glowing in it.
+  // 18:08, William sent a photo of his: charcoal bodies with rounded corners, a warm yellow light bar
+  // across the top of the C1000, a small black screen in the middle, teal lights in the side vents
+  // and a teal-ringed button on the expansion. No logo needed, and the expansion can be slimmer than
+  // the real one. The numbers glow on the screens; the face is otherwise plain.
   function drawBig(r) {
     const b = r && r.battery, x = r && r.expansion, hasExp = !r || r.expansions === null || r.expansions > 0;
     const inW = r && r.inW !== null && r.inW !== undefined ? r.inW : '--';
-    const bar = (x0, w, v) => v === null || v === undefined ? '' : `<rect x="${x0}" y="138" width="${Math.max(0, Math.min(100, v)) / 100 * w}" height="7" rx="3.5" fill="${socColor(v)}"/>`;
-    const handle = (a, z, top, low) => `<path class="akb-handle" d="M${a} ${low} V${top + 4} Q${a} ${top} ${a + 4} ${top} H${z - 4} Q${z} ${top} ${z} ${top + 4} V${low}"/>`;
+    const bar = (x0, y, w, v) => v === null || v === undefined ? '' : `<rect x="${x0}" y="${y}" width="${Math.max(0, Math.min(100, v)) / 100 * w}" height="6" rx="3" fill="${socColor(v)}"/>`;
+    const vents = (x0, y0, y1) => [0, 5].map((d) => `<line class="akb-vent" x1="${x0 + d}" y1="${y0}" x2="${x0 + d}" y2="${y1}"/>`).join('');
     return `<svg class="ak-draw ak-big-draw" viewBox="0 0 340 160" width="340" height="160" aria-hidden="true">
-      ${handle(16, 66, 6, 22)}${handle(142, 192, 6, 22)}
-      <rect class="akb-body" x="4" y="22" width="200" height="134" rx="12"/>
-      <rect class="akb-face" x="16" y="34" width="176" height="82" rx="8"/>
-      <text class="akb-pct" x="26" y="88">${pct(b)}</text>
-      <text class="akb-lbl" x="128" y="56">WATTS</text>
-      <text class="akb-lbl" x="128" y="68">IN</text>
-      <text class="akb-in" x="128" y="100">${inW}</text>
-      <rect class="akb-trim" x="16" y="124" width="176" height="3" rx="1.5"/>
-      <rect class="akb-track" x="16" y="138" width="176" height="7" rx="3.5"/>${bar(16, 176, b)}
-      ${hasExp ? `${handle(224, 252, 50, 62)}${handle(298, 326, 50, 62)}
-      <rect class="akb-body" x="214" y="62" width="122" height="94" rx="12"/>
-      <rect class="akb-face" x="224" y="72" width="102" height="48" rx="7"/>
-      <text class="akb-lbl" x="234" y="89">EXPANSION</text>
-      <text class="akb-xp" x="234" y="113">${pct(x)}</text>
-      <rect class="akb-trim" x="224" y="126" width="102" height="3" rx="1.5"/>
-      <rect class="akb-track" x="224" y="138" width="102" height="7" rx="3.5"/>${bar(224, 102, x)}` : ''}
+      <rect class="akb-body" x="4" y="10" width="200" height="146" rx="14"/>
+      <rect class="akb-light" x="18" y="22" width="166" height="7" rx="3.5"/>
+      <rect class="akb-face" x="34" y="40" width="140" height="74" rx="6"/>
+      <text class="akb-pct" x="42" y="86">${pct(b)}</text>
+      <text class="akb-lbl" x="124" y="58">WATTS</text>
+      <text class="akb-lbl" x="124" y="69">IN</text>
+      <text class="akb-in" x="124" y="98">${inW}</text>
+      <rect class="akb-track" x="34" y="124" width="140" height="6" rx="3"/>${bar(34, 124, 140, b)}
+      ${vents(188, 50, 140)}
+      ${hasExp ? `<rect class="akb-body" x="214" y="78" width="122" height="78" rx="14"/>
+      <rect class="akb-face" x="224" y="90" width="76" height="42" rx="6"/>
+      <text class="akb-lbl" x="231" y="104">EXPANSION</text>
+      <text class="akb-xp" x="231" y="126">${pct(x)}</text>
+      <circle class="akb-ring" cx="316" cy="104" r="8"/><circle class="akb-dot" cx="316" cy="104" r="2.5"/>
+      <rect class="akb-track" x="224" y="140" width="96" height="6" rx="3"/>${bar(224, 140, 96, x)}
+      ${vents(325, 122, 146)}` : ''}
     </svg>`;
   }
 
