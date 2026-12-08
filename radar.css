@@ -170,3 +170,6 @@ body.radar #ticker { margin-top: 6px; }
 .r-flow.r-charge { stroke: #6cc2ff; }
 .r-flow.r-charge, .r-flow.r-draw { opacity: 1; }
 .r-flow { stroke-width: 4.5; }
+/* 14:49: the wheel is drawn flat (2D), so no perspective stage is needed */
+.rwheel { perspective: none; transform-style: flat; }
+.rface { backface-visibility: visible; }
