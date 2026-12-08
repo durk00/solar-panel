@@ -66,7 +66,7 @@
       } else if (!held) phi += speed * dt;
       draw();
     }
-    dots.innerHTML = labels.map((l) => `<span role="button" data-go="${l}">${l === 6 ? 'B6 VICTRON' : 'BANK ' + l}</span>`).join('');
+    dots.innerHTML = labels.map((l) => `<span role="button" data-go="${l}">${l === 6 ? 'VICTRON' : 'BANK ' + l}</span>`).join('');
     dots.addEventListener('click', (e) => {
       const d = e.target.closest('[data-go]'); if (!d) return;
       const i = labels.indexOf(+d.dataset.go);
