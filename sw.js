@@ -2,9 +2,9 @@
 // The readings are all Bluetooth; only the page itself comes from GitHub. This keeps a copy of the
 // page on the Chromebook: with internet it fetches the newest version (and saves it), without
 // internet it opens the saved copy.
-const CACHE = 'solarhub-v3';
+const CACHE = 'solarhub-v4';
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', 'index.html', 'console.css', 'protocols.js', 'link.js', 'console.js', 'wheel.js', 'radar.js', 'radar.css', 'manifest.json', 'icon-192.png', 'icon-512.png'])).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', 'index.html', 'console.css', 'protocols.js', 'link.js', 'console.js', 'wheel.js', 'ticker.js', 'radar.js', 'radar.css', 'manifest.json', 'icon-192.png', 'icon-512.png'])).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', (e) => {

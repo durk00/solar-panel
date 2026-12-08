@@ -332,6 +332,7 @@
     const keep = prev && prev.data && !s.data ? { data: prev.data, at: prev.at } : {};   // a message without numbers keeps the last ones
     state[sl] = { ...keep, ...s };
     if (s.status === 'live' && soundOn && isAbsorb(state[sl]) && prev && prev.data && !isAbsorb(prev)) ding();
+    if (window.Ticker) window.Ticker.observe(sl, state[sl], api);   // the ticker along the bottom
     draw();
   });
   setInterval(draw, 10000);   // keeps the "seconds ago" honest
