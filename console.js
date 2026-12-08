@@ -341,7 +341,12 @@
     const prev = state[sl];
     const keep = prev && prev.data && !s.data ? { data: prev.data, at: prev.at } : {};   // a message without numbers keeps the last ones
     state[sl] = { ...keep, ...s };
-    if (s.status === 'live' && soundOn && isAbsorb(state[sl]) && prev && prev.data && !isAbsorb(prev)) ding();
+    // 12:58: Bank 4 went Boost -> Float between two visits and no ding. Float only comes after Boost, so a
+    // controller seen going from charging straight to Float counts as reaching absorption too.
+    const code = (x) => x && x.data && x.data.stage ? x.data.stage.code : x && x.data && x.data.state === 'Absorption' ? 4 : x && x.data && x.data.state === 'Float' ? 5 : null;
+    const was = code(prev), now = code(state[sl]);
+    const reachedTop = (now === 4 && was !== 4) || (now === 5 && was != null && was !== 4 && was !== 5);
+    if (s.status === 'live' && soundOn && prev && prev.data && reachedTop) ding();
     if (window.Ticker) window.Ticker.observe(sl, state[sl], api);   // the ticker along the bottom
     draw();
   });
