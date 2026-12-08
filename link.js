@@ -116,10 +116,15 @@
   // William: the dial at the top of the wheel connects and lights up; when the wheel turns it disconnects
   // and the next one coming up connects. So: stay connected to the controller in front and read it every
   // 10 s; let go the moment the wheel turns. Each turn, Bank 1's or Bank 5's controller gets one quick read.
-  let wheelMode = false, focused = null, focusSince = 0, sideNext = 0;
+  let wheelMode = false, focused = null, focusSince = 0, sideNext = 0, sideFor = -1;
   const WHEEL_STALE = 240000, SIDE = ['b1-rd', 'b5-rd'];
   function focus(slot) {
     wheelMode = true; focused = slot; focusSince = Date.now();
+    records.filter((r) => r.family === 'victron').forEach(applyVictronWatch);
+  }
+  function release(slot) {   // the wheel rolled it past the top: let it go
+    if (focused !== slot) return;
+    focused = null; focusSince = Date.now();
     records.filter((r) => r.family === 'victron').forEach(applyVictronWatch);
   }
   function unfocus() {
@@ -132,7 +137,7 @@
     emit(rec.id, { status: 'connecting', staleAfter: WHEEL_STALE, note: 'Connecting…' });
     let server = null;
     while (here() && !server) {
-      await heardNearby(dev, 6000);
+      await heardNearby(dev, 3000);
       if (!here()) break;
       server = await connect(dev, 1, 10000);
       if (!server && here()) { emit(rec.id, { status: 'offline', staleAfter: WHEEL_STALE, note: 'Not answering yet; still trying while it’s up top.' }); await wait(3000); }
@@ -152,7 +157,7 @@
         if (mf) { data.more = P.words(mf); const m = P.redodoMore(data.more); data.stage = m.stage; if (data.live) { data.live.pvW = m.pvW; data.live.pvA = m.pvA; } }
         data.visitMs = Date.now() - t0;
         if (data.live) emit(rec.id, { status: 'live', staleAfter: WHEEL_STALE, data, at: Date.now(), connected: true });
-        for (let i = 0; i < 10 && here(); i++) await wait(1000);   // read every 10 s, but let go as soon as the wheel turns
+        for (let i = 0; i < 8 && here(); i++) await wait(500);   // read again every 4 s; let go the moment it rolls past
       }
     } catch (e) {}
     try { dev.gatt.disconnect(); } catch (e) {}
@@ -161,7 +166,7 @@
   }
   async function sideVisit() {
     const slot = SIDE[sideNext++ % 2], rec = records.find((r) => r.slot === slot && handles.get(r.id));
-    if (rec) { await visit(rec); await wait(3000); }
+    if (rec) await visit(rec);
   }
   async function visitRedodos() {
     if (visiting) return; visiting = true;
@@ -170,10 +175,11 @@
       if (!rds.length) { await wait(5000); continue; }
       if (wheelMode) {
         const rec = rds.find((r) => r.slot === focused);
-        const since = focusSince;
-        if (rec) await dwell(rec);
-        await sideVisit();
-        while (since === focusSince) await wait(1000);   // wait for the wheel to turn
+        if (rec) { await dwell(rec); continue; }
+        // B6 (the Victron) needs no connection, so its turn on top is when Bank 1's or Bank 5's controller
+        // gets its quick read: one of them per turn of the wheel, about every 80 s each.
+        if (focused === 'vic-solar' && sideFor !== focusSince) { sideFor = focusSince; await sideVisit(); continue; }
+        await wait(300);
         continue;
       }
       const now = Date.now();
@@ -303,5 +309,5 @@
     start(rec, dev);
   }
 
-  window.Link = { focus, unfocus, since: () => focusSince, on: (f) => listeners.push(f), pick, remember, forget, resume, reconnect, records: () => records, handedBack: () => handedBack };
+  window.Link = { focus, release, unfocus, since: () => focusSince, on: (f) => listeners.push(f), pick, remember, forget, resume, reconnect, records: () => records, handedBack: () => handedBack };
 })();
