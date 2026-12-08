@@ -156,12 +156,16 @@
   function draw() {
     $('grid').innerHTML = [1, 2, 3, 4, 5].map(bankCard).join('');
     victronCard(); orionStrip(); hero(); rail();
+    if (window.Radar) window.Radar.draw(api);
     if (openBank != null && $('detail').open) detail(openBank, null, true);
     const live = SLOTS.filter((x) => state[x.slot]?.status === 'live').length, total = L.records().length;
     const rn = $('rcnext');
     if (rn) { rn.hidden = DEMO || !missing.length; if (missing.length) rn.textContent = `RECONNECT ${(SLOTS.find((x) => x.slot === missing[0]) || {}).label || ''}`.toUpperCase() + (missing.length > 1 ? ` (1 OF ${missing.length})` : ''); }
     $('status').innerHTML = DEMO ? '<b>DEMO</b> · MADE-UP NUMBERS' : !total ? 'NOTHING SET UP YET · TAP <b>SET UP DEVICES</b>' : `${live} OF ${total} DEVICES ANSWERING · READ ONLY${missing.length ? ` · <b>${missing.length} TO RECONNECT</b>` : ''}`;
   }
+
+  // What the radar look (radar.js) reads to draw its instruments.
+  const api = { state, SLOTS, DEMO, missing: () => missing, records: () => L.records(), detail: (b, t) => detail(b, t), batteryWarnings, runway, f1, f2 };
 
   // ---- detail (tap a bank) ----
   // Banks 1 and 5 have a battery and a controller: two buttons at the top switch between them, and the
