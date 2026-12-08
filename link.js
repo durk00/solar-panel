@@ -81,7 +81,7 @@
   const batOk = new Map();
   function batteriesQuiet() {
     // only batteries that have answered at least once count (one out of range never blocks the controllers)
-    const bats = records.filter((r) => r.family === 'wattcycle' && handles.get(r.id) && batOk.has(r.id));
+    const bats = records.filter((r) => r.family === 'wattcycle' && !r.paused && handles.get(r.id) && batOk.has(r.id));
     if (!bats.length) return false;
     return bats.every((r) => Date.now() - (batOk.get(r.id) || 0) > 40000);
   }
@@ -89,6 +89,14 @@
   async function runWattCycle(rec, dev) {
     let tick = 0, last = {}, misses = 0;
     while (handles.get(rec.id) === dev) {
+      // 12:47, William: a double-click on Battery 1 / 5 turns it off for a while (full, sunny, not watching it).
+      // Paused: disconnected and left alone, across reloads, until it's double-clicked again.
+      if (rec.paused) {
+        try { dev.gatt.disconnect(); } catch (e) {}
+        emit(rec.id, { status: 'paused', note: 'Paused · double-click to wake' });
+        while (rec.paused && handles.get(rec.id) === dev) await wait(1000);
+        continue;
+      }
       emit(rec.id, { status: 'connecting' });
       const server = await connect(dev);
       if (!server) { emit(rec.id, { status: 'offline', note: 'Can’t reach it. Is the phone app holding it?' }); await wait(15000); continue; }
@@ -96,7 +104,7 @@
         const svc = await limit(server.getPrimaryService(P.SVC.jbd), 8000);
         const tx = await limit(svc.getCharacteristic(P.CH.jbdTx), 8000), rx = await limit(svc.getCharacteristic(P.CH.jbdRx), 8000);
         await limit(rx.startNotifications(), 8000);
-        while (dev.gatt.connected && handles.get(rec.id) === dev) {
+        while (dev.gatt.connected && handles.get(rec.id) === dev && !rec.paused) {
           const f = await ask(tx, rx, P.JBD_INFO, P.jbdFrame);
           const info = f && P.jbdInfo(f);
           if (info) { last.info = info; misses = 0; batOk.set(rec.id, Date.now()); } else if (++misses >= 4) break;
@@ -315,6 +323,12 @@
     const rec = { id: dev.id, name: dev.name || '', family, slot, key: key || '' };
     records.push(rec); save(); start(rec, dev); return rec;
   }
+  /** Turn a battery off (true) or back on (false). Remembered with the device. */
+  function pause(slot, on) {
+    const r = records.find((x) => x.slot === slot); if (!r) return;
+    r.paused = !!on; save();
+    if (!on) emit(r.id, { status: 'connecting', note: 'Waking up…' });
+  }
   function forget(slot) {
     const r = records.find((x) => x.slot === slot); if (!r) return;
     const dev = handles.get(r.id); handles.delete(r.id);
@@ -344,5 +358,5 @@
     start(rec, dev);
   }
 
-  window.Link = { focus, release, unfocus, peek, unpeek, since: () => focusSince, on: (f) => listeners.push(f), pick, remember, forget, resume, reconnect, records: () => records, handedBack: () => handedBack };
+  window.Link = { pause, focus, release, unfocus, peek, unpeek, since: () => focusSince, on: (f) => listeners.push(f), pick, remember, forget, resume, reconnect, records: () => records, handedBack: () => handedBack };
 })();
