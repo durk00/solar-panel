@@ -23,11 +23,11 @@ body.radar .ak-big, body.radar .ak-mid { fill: var(--amber); }
 .ak-in { font-size: 17px; }
 /* 18:04, William: radar look — the floor rises to just under the BANK 1…VICTRON marks (they end at 520px)
    and the C1000 drawing gets big. Capped so a tall screen doesn't get a giant floor. */
-body.radar.has-anker .strips.floor { height: clamp(77px, calc(100vh - 536px), 200px); }
+body.radar.has-anker .strips.floor { height: clamp(77px, calc(100vh - 530px), 238px); }
 body.radar.has-anker .strips.floor .strip { height: 100%; align-content: start; }
-body.radar.has-anker .wrap { padding-bottom: clamp(80px, calc(100vh - 520px), 204px); }
+body.radar.has-anker .wrap { padding-bottom: clamp(80px, calc(100vh - 520px), 242px); }
 body.radar .strips.floor .strip.anker { padding-top: 10px; padding-bottom: 6px; column-gap: 24px; }
-body.radar .strip.anker .ak-big-draw { width: auto; height: calc(100% - 4px); max-height: 172px; min-height: 60px; }
+body.radar .strip.anker .ak-big-draw { width: auto; height: calc(100% - 4px); max-height: 220px; min-height: 60px; }
 body.radar .strip.anker > h2 { margin-top: 14px; font-size: 15px; }
 body.radar .strip.anker > .stag { font-size: 12px; }
 body.radar .strip.anker > .sv b { font-size: 22px; }
@@ -45,3 +45,4 @@ body.radar .strip.anker > .sv b { font-size: 22px; }
 .akb-cable { fill: none; stroke: #050607; stroke-width: 7; stroke-linecap: round; }
 .akb-cable-edge { fill: none; stroke: #4a5560; stroke-width: 10; stroke-linecap: round; }
 .akb-plug { fill: #0a0c0f; stroke: #4a5560; stroke-width: 1.5; }
+/* 18:17, William: a little bigger, so the numbers on the screens are easier to see */
