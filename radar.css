@@ -163,3 +163,6 @@ body.radar #ticker { margin-top: 6px; }
 /* 14:24: only the dial on top of the wheel spins its ring; the dimmed ones hold still until their turn
    (each spinning ring repaints its dial, and on the wheel that dial is a 3D layer) */
 .rface:not(.front) .r-flow, .rface:not(.front) .r-dots { animation-play-state: paused; }
+/* 14:27: the marks under the wheel a bit brighter, same color */
+.rdots span, .rdots span.on { color: var(--amber-dim); }
+.rdots span:hover { color: var(--amber); border-color: var(--amber-dim); }
