@@ -202,3 +202,11 @@ body.radar #ticker { margin-top: 6px; }
   -webkit-mask-image: radial-gradient(closest-side, transparent 66.5%, #000 68%, #000 72%, transparent 73.5%); mask-image: radial-gradient(closest-side, transparent 66.5%, #000 68%, #000 72%, transparent 73.5%); }
 .bat-orbit.draw .trail { transform: scaleX(-1); }
 .bat-orbit i { width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; background: radial-gradient(circle at 40% 40%, #fff 0, #c8d4ff 30%, #4169e1 70%); box-shadow: 0 0 0 1px rgba(200,212,255,0.6), 0 0 8px 3px rgba(65,105,225,0.85), 0 0 16px 4px rgba(65,105,225,0.35); }
+/* 16:04: the electron's tail deep blue, and its halo flickers like a live spark (only the halo's brightness
+   changes, on its own small layer, so it's cheap); the white-hot core stays steady */
+.bat-orbit .trail { background: conic-gradient(from 300deg, rgba(20,40,170,0) 0deg, rgba(20,40,170,0.25) 25deg, rgba(25,55,210,0.95) 59deg, rgba(25,55,210,0) 60deg); }
+.bat-orbit i { box-shadow: 0 0 0 1px rgba(220,230,255,0.7); }
+.bat-orbit i::after { content: ''; position: absolute; inset: -7px; border-radius: 50%; background: radial-gradient(circle, rgba(120,160,255,0.9) 0, rgba(65,105,225,0.55) 35%, rgba(30,60,200,0) 70%); animation: spark 1.3s steps(1) infinite; }
+@keyframes spark { 0% { opacity: 1; } 9% { opacity: 0.55; } 14% { opacity: 1; } 37% { opacity: 0.8; } 41% { opacity: 0.4; } 45% { opacity: 1; } 71% { opacity: 0.7; } 76% { opacity: 1; } 90% { opacity: 0.6; } 94% { opacity: 1; } }
+.bat-orbit:not(.charge):not(.draw) i::after { animation: none; }
+@media (prefers-reduced-motion: reduce) { .bat-orbit i::after { animation: none; } }

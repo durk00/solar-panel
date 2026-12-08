@@ -138,15 +138,14 @@
     host.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const c = e.target.closest('[data-bank]'); if (c && api) api.detail(c.dataset.bank === '6' ? 'V' : +c.dataset.bank, c.dataset.tab); } });
     built = true;
   }
-  // 13:46, Chris: past 80% the battery ring turns green, a light green by ~83% deepening to grass green at
-  // full. William is a bit colorblind (amber and green can look alike), so it also darkens as it fills:
-  // brightness tells the story, not hue alone.
-  const AMBER = [255, 179, 71], LIGHT = [184, 232, 138], GRASS = [64, 160, 58];
+  // 16:04, William: no green. Amber when low; shifting from amber toward blue through the high 60s-70s;
+  // blue from 80, getting deeper as it fills (darker at 100 than at 80, so brightness tells it too).
+  const AMBER = [255, 179, 71], SKY = [120, 176, 255], DEEP = [38, 92, 232];
   function socColor(soc) {
-    if (soc <= 80) return AMBER;
-    const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
-    if (soc <= 83) return mix(AMBER, LIGHT, (soc - 80) / 3);
-    return mix(LIGHT, GRASS, Math.min(1, (soc - 83) / 15));   // light green at 83, grass green from 98
+    const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * Math.max(0, Math.min(1, t))));
+    if (soc <= 65) return AMBER;
+    if (soc < 80) return mix(AMBER, SKY, (soc - 65) / 15);
+    return mix(SKY, DEEP, (soc - 80) / 20);
   }
   const SHORT = { 0: 'OFF', 1: 'STARTING', 2: 'MPPT', 3: 'EQUALIZE', 4: 'BOOST', 5: 'FLOAT', 6: 'LIMITING' };
   // The Redodo stage spot isn't confirmed yet (it said Off while charging), so amps decide: current flowing = CHARGING.
