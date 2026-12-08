@@ -20,7 +20,7 @@
 
   let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} };
-  let busy = false, note = '', device = null;
+  let busy = false, note = '', device = null, why = '', steps = [];
 
   // Same ring colors as the batteries: amber up to 65, toward blue through the 70s, deep blue at 100.
   const AMBER = [255, 179, 71], SKY = [120, 176, 255], DEEP = [38, 92, 232];
@@ -51,9 +51,9 @@
 
   function render() {
     const r = saved.reading;
-    const tag = busy ? note || 'READING…' : note ? note : r ? `READ ${ago(r.at).toUpperCase()}` : saved.id ? 'TAP TO READ' : 'TAP TO SET UP';
+    const tag = busy ? note || 'READING…' : note ? note : r ? `NUMBERS FROM ${ago(r.at).toUpperCase()}` : saved.id ? 'TAP TO GET ITS NUMBERS' : 'TAP TO SET UP';
     host.innerHTML = `<h2>ANKER C1000</h2><span class="help stag">${tag}</span>${draw(r)}` +
-      (r ? `<span class="sv"><i>OUT</i><b>${watts(r.outW)}</b></span>` : '<span class="help snote">Tap to connect and read it.</span>');
+      (why && !busy ? `<span class="help snote ak-why">${why}</span>` : r ? `<span class="sv"><i>OUT</i><b>${watts(r.outW)}</b></span>` : '<span class="help snote">Tap to get its numbers.</span>');
     host.classList.toggle('busy', busy);
   }
 
@@ -73,19 +73,29 @@
 
   async function tap() {
     if (busy || !navigator.bluetooth) return;
-    busy = true; note = 'CONNECTING…'; render();
+    busy = true; note = 'CONNECTING…'; why = ''; steps = []; render();
     if (L && L.rest) L.rest(true);    // hold the wheel's controller visits so there's room for one more link
     try {
       const d = await findDevice();
       const reading = await A.read(d, {
-        log: (t) => { if (/handshake|sealed/i.test(t)) { note = 'SHAKING HANDS…'; render(); } },
+        log: (t) => { steps.push(t); if (/^[←→]/.test(t)) { note = `SHAKING HANDS… ${steps.filter((x) => /^[←→]/.test(x)).length}`; render(); } },
         confirm: () => { note = 'PRESS THE C1000’S IOT BUTTON'; render(); },
       });
       saved.reading = reading; save(); note = '';
     } catch (e) {
-      note = /cancel|chosen/i.test(e.message) ? '' : `NO READING · TAP TO TRY AGAIN`;
-      if (/disconnected|no answer/i.test(e.message)) note = 'NO ANSWER · IS THE ANKER APP CLOSED?';
-      host.dataset.why = e.message;
+      if (/cancel|chosen/i.test(e.message)) note = '';
+      else {
+        note = 'NO NUMBERS · TAP TO TRY AGAIN';
+        // Say in plain words how far it got, so a screenshot tells Claude where it stopped.
+        const m = e.message, last = steps.filter((x) => /^[←→]/.test(x)).slice(-2).join(' ');
+        why = /could not connect/i.test(m) ? 'Couldn’t connect. Is the Anker app closed on the phone?'
+          : /disconnected/i.test(m) ? `It hung up during the handshake.${last ? ' Last: ' + last : ''}`
+          : /no answer/i.test(m) ? 'Connected, but it never answered the handshake.'
+          : /stalled/i.test(m) ? `Handshake started, then it went quiet. Last: ${last}`
+          : /no reading came/i.test(m) ? 'Handshake worked, but no numbers came.'
+          : `${m}${last ? ' · Last: ' + last : ''}`;
+        why = why.replace(/[<>&]/g, '');
+      }
     } finally {
       if (L && L.rest) L.rest(document.hidden);
       busy = false; render();
