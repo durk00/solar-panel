@@ -1,14 +1,14 @@
-# Solar Panel
+# Solar Hub
 
 **A cockpit for a home solar system, right in Chrome. No app, no account, no server, nothing to install.**
 
-Solar Panel reads a home solar and battery system over Bluetooth, straight from Chrome on a Chromebook, and puts it all on one screen: how much is in each battery bank, what the panels are bringing in, what's moving between banks, and how long the house can run if the sun doesn't come out.
+Solar Hub reads a home solar and battery system over Bluetooth, straight from Chrome on a Chromebook, and puts it all on one screen: how much is in each battery bank, what the panels are bringing in, what's moving between banks, and how long the house can run if the sun doesn't come out.
 
 It's built for a real 12-volt system: LiFePO4 battery banks, MPPT charge controllers, and a DC-to-DC charger that moves charge between banks. That system has run for more than ten years, through central Pennsylvania winters. The gear came from different makers, each with its own phone app, and none of them talk to each other. This puts them in one place.
 
 ## Read only, by design
 
-Solar Panel **never sends a command to a device and can't change a setting.** It only listens to what the gear reports. Bluetooth reaches a few dozen feet, and Chrome makes the person at the keyboard pick each device by hand, so having the link doesn't let anyone reach anyone's equipment.
+Solar Hub **never sends a command to a device and can't change a setting.** It only listens to what the gear reports. Bluetooth reaches a few dozen feet, and Chrome makes the person at the keyboard pick each device by hand, so having the link doesn't let anyone reach anyone's equipment.
 
 ## What it reads
 

@@ -2,7 +2,7 @@
 // The readings are all Bluetooth; only the page itself comes from GitHub. This keeps a copy of the
 // page on the Chromebook: with internet it fetches the newest version (and saves it), without
 // internet it opens the saved copy.
-const CACHE = 'solarpanel-v1';
+const CACHE = 'solarhub-v1';
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', 'index.html', 'console.css', 'protocols.js', 'link.js', 'console.js', 'manifest.json', 'icon-192.png', 'icon-512.png'])).then(() => self.skipWaiting()));
 });
