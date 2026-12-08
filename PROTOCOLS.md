@@ -36,6 +36,21 @@ Found with the explorer (`explorer.html`), on William's gear. **Read requests on
   - `0x010B` min battery V today, `0x010C` max, `0x010D` max charge A, `0x010F` max charge W, `0x0113` charge Ah today, `0x0115` energy today (Wh)
   - `0x0120` low byte charging state (0 off, 1 activated, 2 MPPT, 3 equalizing, 4 boost, 5 float, 6 current limiting); `0x0121`–`0x0122` fault bits
 
+**What Redodo actually does (confirmed Dec 8, 2026, 7:56 AM, Bank 2, against the Redodo app).** The block read from `0x0100`×10 does *not* follow the Renogy map above word for word:
+
+| Word | Raw | Meaning | App showed |
+|---|---|---|---|
+| 0 | `000c` | 12, the system voltage | — |
+| 1 | `0064` | 100, the controller's own % guess (not used) | — |
+| 2 | `0084` | battery V ×0.1 = 13.2 V | 13.2 V |
+| 3 | `003c` | charge current ×0.01 = 0.60 A | 0.5 A |
+| 4 | `0007` | charge power = 7 W | 6 W |
+| 5 | `1619` | temps: controller 0x16 = 22 °C, battery sensor 0x19 = 25 °C (`ff` = no sensor) | 25 °C |
+| 6–8 | `0000` | load V / A / W (DC load off) | load off |
+| 9 | `00f9` | panel V ×0.1 = 24.9 V | 23.4 V a few minutes earlier, climbing |
+
+`0x010A`–`0x010D` read `0007 0003 0000 0002` at the same time; possibly panel W and panel A ×0.1 (7 W, 0.3 A × 24.9 V ≈ 7.5 W), not yet confirmed. **The stage is not at `0x0120` on Redodo:** it read 0 (off) while the app said MPPT. Until it's found, the console calls a controller CHARGING when current is flowing.
+
 ## Victron (Orion-Tr Smart 18 A, SmartSolar MPPT 100/30)
 
 Not explored yet. These use Victron's documented **Instant Readout** BLE advertisement (manufacturer ID 0x02E1), AES-CTR encrypted with each device's key from VictronConnect. Listening needs Chrome's "Experimental Web Platform features" flag.

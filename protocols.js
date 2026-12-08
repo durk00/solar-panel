@@ -80,12 +80,17 @@
   const words = (f) => { const w = []; for (let i = 3; i + 1 < 3 + f[2]; i += 2) w.push(u16(f, i)); return w; };
   function redodoLive(w) {
     const t = w[5] ?? 0xffff, ct = t >> 8, bt = t & 0xff;
-    return { volts: (w[2] ?? 0) / 10, controllerC: ct === 0xff ? null : (ct & 0x80 ? -(ct & 0x7f) : ct), batteryC: bt === 0xff ? null : (bt & 0x80 ? -(bt & 0x7f) : bt), raw: w };
+    // Confirmed Dec 8, 7:56 AM on Bank 2 against the Redodo app (23-25 V panels, 0.5 A, 6 W, 13.2 V, 25 C):
+    // word 3 = charge current x0.01 A, word 4 = charge power W, word 9 = panel volts x0.1.
+    return { volts: (w[2] ?? 0) / 10, chargeA: (w[3] ?? 0) / 100, chargeW: w[4] ?? 0, pvV: (w[9] ?? 0) / 10,
+      controllerC: ct === 0xff ? null : (ct & 0x80 ? -(ct & 0x7f) : ct), batteryC: bt === 0xff ? null : (bt & 0x80 ? -(bt & 0x7f) : bt), raw: w };
   }
   const RD_STAGES = ['Off', 'Starting', 'MPPT (bulk)', 'Equalizing', 'Boost (absorption)', 'Float', 'Current limiting'];
   // The fault words are not used yet: at night BT1 reported 0x0055 there with nothing wrong, so
   // their meaning on Redodo is unconfirmed, and a false alarm is worse than none.
-  const redodoStage = (w) => { const s = (w[0] ?? 0) & 0xff; return { code: s, name: RD_STAGES[s] || `stage ${s}`, raw: w }; };
+  // Dec 8, 7:56 AM: this spot read 0 (Off) while the Redodo app said MPPT, so the stage is somewhere else.
+  // Kept raw (shown in the detail) and marked unconfirmed until a reading shows where it lives.
+  const redodoStage = (w) => { const s = (w[0] ?? 0) & 0xff; return { code: s, name: RD_STAGES[s] || `stage ${s}`, raw: w, unconfirmed: true }; };
 
   // ---- Victron Instant Readout ----
   // Manufacturer data after the 0x02E1 ID: 0x10 and one more prefix byte, model (2, LE), record type
