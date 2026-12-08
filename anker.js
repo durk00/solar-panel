@@ -12,12 +12,19 @@
   const SVC = '0000ff09-0000-1000-8000-00805f9b34fb';
   const CMD = '8c850002-0302-41c5-b46e-cf057c562025';
   const TEL = '8c850003-0302-41c5-b46e-cf057c562025';
+  // Dec 8: William's C1000 showed only 1800/1801 to the page: ff09 is just what it advertises,
+  // and its characteristics sit under a 128-bit service Chrome hides unless named. SolixBLE never
+  // needs the service number (bleak goes straight to the characteristics), so these are the
+  // likely ones from the same family as the characteristic numbers.
   const TRANSPORTS = [{ svc: SVC, cmd: CMD, tel: TEL },
+    { svc: '8c850001-0302-41c5-b46e-cf057c562025', cmd: CMD, tel: TEL },
+    { svc: '8c850000-0302-41c5-b46e-cf057c562025', cmd: CMD, tel: TEL },
+    { svc: '22150001-4002-81c5-b46e-cf057c562025', cmd: '22150002-4002-81c5-b46e-cf057c562025', tel: '22150003-4002-81c5-b46e-cf057c562025' },
     { svc: '00002215-0000-1000-8000-00805f9b34fb', cmd: '22150002-4002-81c5-b46e-cf057c562025', tel: '22150003-4002-81c5-b46e-cf057c562025' }];
   // Every service Chrome should let the page see on an Anker unit, so a miss can say what IS there.
-  const SERVICES = [SVC, TRANSPORTS[1].svc, '00001780-0000-1000-8000-00805f9b34fb', 0x1800, 0x1801, 0x180a, 0x180f];
+  const SERVICES = [...TRANSPORTS.map((t) => t.svc), '00001780-0000-1000-8000-00805f9b34fb', 0x1800, 0x1801, 0x180a, 0x180f];
   for (let u = 0xfe00; u <= 0xffff; u++) SERVICES.push(u);
-  const PICK = { filters: [{ services: [SVC] }, { services: [TRANSPORTS[1].svc] }, { namePrefix: 'Anker' }, { namePrefix: 'SOLIX' }, { namePrefix: 'A17' }, { namePrefix: 'APC' }], optionalServices: [...new Set(SERVICES)] };
+  const PICK = { filters: [{ services: [SVC] }, { services: ['00002215-0000-1000-8000-00805f9b34fb'] }, { namePrefix: 'Anker' }, { namePrefix: 'SOLIX' }, { namePrefix: 'A17' }, { namePrefix: 'APC' }], optionalServices: [...new Set(SERVICES)] };
   const CLIENT_ID = 'b2dc0b17-b75d-4abf-ba6e-ec7c997c23e7';
   const NEG_KEY = 'b8ff7422955d4eb6d554a2c470280559', NEG_NONCE = '6ba3e3f2f3a60f2971ce5d1f';
   const AAD = '3322110077665544bbaa9988ffeeddcc';
@@ -275,7 +282,7 @@
         throw new Error(legacy ? `older Anker protocol (service 1780) · ${device.name || ''}`
           : `no Anker service on "${device.name || 'this device'}" · it has: ${seen.slice(0, 8).join(' ') || 'none visible'}`);
       }
-      log(`Using service ${pair.svc.slice(4, 8)}`);
+      log(`Using service ${pair.svc.slice(0, 8)}`);
       cmdCh = await svc.getCharacteristic(pair.cmd);
       tel = await svc.getCharacteristic(pair.tel);
       const write = (b) => (cmdCh.properties.write ? cmdCh.writeValueWithResponse(b) : cmdCh.writeValueWithoutResponse(b));
