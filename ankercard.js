@@ -63,10 +63,7 @@
       try { device = (await navigator.bluetooth.getDevices()).find((d) => d.id === saved.id) || null; } catch (e) {}
       if (device) return device;
     }
-    device = await navigator.bluetooth.requestDevice({
-      filters: [{ services: [A.SVC] }, { namePrefix: 'Anker' }, { namePrefix: 'SOLIX' }],
-      optionalServices: [A.SVC],
-    });
+    device = await navigator.bluetooth.requestDevice(A.PICK);
     saved.id = device.id; saved.name = device.name || 'Anker'; save();
     return device;
   }
@@ -94,6 +91,8 @@
           : /stalled/i.test(m) ? `Handshake started, then it went quiet. Last: ${last}`
           : /no reading came/i.test(m) ? 'Handshake worked, but no numbers came.'
           : `${m}${last ? ' · Last: ' + last : ''}`;
+        // Wrong device, or one Chrome hid services on: forget it so the next tap asks again.
+        if (/no Anker service|older Anker/i.test(m)) { delete saved.id; save(); device = null; why += ' · Tap to pick again.'; }
         why = why.replace(/[<>&]/g, '');
       }
     } finally {
