@@ -151,7 +151,8 @@
     if (s && s.data && s.data.kind === 'dcdc') {
       const d = s.data;
       stripRender('orion', 'VICTRON DC-DC', s, [['STATE', d.state, 10], ['IN', `${f2(d.inVolts)} V`, 7], ['OUT', `${f2(d.outVolts)} V`, 7]]);
-    } else stripRender('orion', 'VICTRON DC-DC', s, null, missing.includes('vic-dcdc') ? 'Not reconnected yet. Tap here, then RECONNECT.' : s?.note || (set ? 'Starting…' : 'Not set up yet.'));
+      $('orion').title = 'Tap to check it again';
+    } else stripRender('orion', 'VICTRON DC-DC', s, null, missing.includes('vic-dcdc') ? 'Not reconnected yet. Tap here, then RECONNECT.' : s?.note || (set ? 'Tap to check the DC-DC charger.' : 'Not set up yet.'));
   }
   function hero() {
     if (!$('hero')) return;   // the big top panel was dropped to fit the Chromebook screen
@@ -335,7 +336,8 @@
   soundBtn();
   $('grid').addEventListener('click', (e) => { const c = e.target.closest('[data-bank]'); if (c) detail(c.dataset.bank === 'V' ? 'V' : +c.dataset.bank, 'battery'); });
   $('grid').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const c = e.target.closest('[data-bank]'); if (c) detail(c.dataset.bank === 'V' ? 'V' : +c.dataset.bank); } });
-  $('orion').addEventListener('click', () => detail('O'));
+  // 13:59: the DC-DC bar is on demand: a tap listens for the Orion until it's heard once (a reconnect still opens the box)
+  $('orion').addEventListener('click', () => { if (DEMO || missing.includes('vic-dcdc') || !L.askDcdc) return detail('O'); L.askDcdc(); });
   $('vsolar').addEventListener('click', () => detail('V'));
 
   L.on((id, s) => {

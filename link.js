@@ -206,6 +206,7 @@
     while (true) {
       const rds = records.filter((r) => r.family === 'redodo' && handles.get(r.id));
       if (!rds.length) { await wait(5000); continue; }
+      if (resting) { await wait(1000); continue; }   // minimized: rest mode, batteries only
       if (peeking) {   // someone's looking at Bank 1's or Bank 5's controller: that one, and only that one
         const rec = rds.find((r) => r.slot === peeking);
         if (rec) { const slot = rec.slot; await dwell(rec, () => peeking === slot); continue; }
@@ -273,7 +274,7 @@
       try {
         const d = await P.victronDecode(new Uint8Array(md.buffer, md.byteOffset, md.byteLength), rec.key);
         if (d && d.error) emit(rec.id, { status: 'offline', note: `Key problem: ${d.error}.` });
-        else if (d && d.kind !== 'other') { emit(rec.id, { status: 'live', data: d, at: Date.now(), connected: true, staleAfter: wheelMode ? WHEEL_STALE : 120000 }); heardAt.set(rec.id, Date.now()); if (wheelMode) applyVictronWatch(rec); }
+        else if (d && d.kind !== 'other') { emit(rec.id, { status: 'live', data: d, at: Date.now(), connected: true, staleAfter: wheelMode ? WHEEL_STALE : 120000 }); heardAt.set(rec.id, Date.now()); applyVictronWatch(rec); }
         else if (d && d.kind === 'other') emit(rec.id, { status: 'offline', note: `Hearing it (record type ${d.record}), but that kind isn’t decoded yet.` });
       } catch (e) {}
     });
@@ -283,11 +284,37 @@
   // The Victron charge controller (B6 on the wheel) is listened to only while it's at the top of the
   // wheel: constant listening keeps the Chromebook's Bluetooth scanning, which can knock the batteries off.
   const vdev = new Map(), vwatch = new Map(), heardAt = new Map();
+  // 13:59, William: the DC-DC charger is on demand: never listened to unless its bar is tapped, then only
+  // until it's heard once (or 25 s). B6, the Victron charge controller, is heard like the Redodos: on its
+  // turn at the top of the wheel. And minimized is rest mode: no controllers, no Victrons, no scanning.
+  let resting = false, dcdcAsk = 0;
+  function wantVictron(rec) {
+    if (resting) return false;
+    const heardSince = (t) => (heardAt.get(rec.id) || 0) >= t;
+    if (rec.slot === 'vic-dcdc') return dcdcAsk > 0 && Date.now() - dcdcAsk < 25000 && !heardSince(dcdcAsk);
+    if (wheelMode) return focused === 'vic-solar' && !heardSince(focusSince);
+    return true;   // plain look, window up: B6 heard steadily
+  }
+  function askDcdc() {
+    const rec = records.find((r) => r.slot === 'vic-dcdc'); if (!rec) return;
+    dcdcAsk = Date.now();
+    emit(rec.id, { status: 'connecting', note: 'Listening for the DC-DC charger…' });
+    applyVictronWatch(rec);
+    const asked = dcdcAsk;
+    later(() => {
+      applyVictronWatch(rec);
+      if (asked === dcdcAsk && !((heardAt.get(rec.id) || 0) >= asked)) emit(rec.id, { status: 'offline', note: 'Didn’t hear it. Is it powered, with Instant readout on? Tap to try again.' });
+    }, 25500);
+  }
+  function rest(on) {
+    if (resting === on) return;
+    resting = on;
+    records.filter((r) => r.family === 'victron').forEach(applyVictronWatch);
+  }
+  document.addEventListener('visibilitychange', () => rest(document.hidden));
   async function applyVictronWatch(rec) {
     const dev = vdev.get(rec.id); if (!dev) return;
-    // 10:41: in the wheel look both Victrons (B6 and the DC-DC) are heard only while B6 is on top, so the
-    // Chromebook isn't scanning the rest of the time.
-    const want = !wheelMode || (focused === 'vic-solar' && !((heardAt.get(rec.id) || 0) >= focusSince));   // heard once this turn: done
+    const want = wantVictron(rec);
     const ac = vwatch.get(rec.id);
     if (want && !ac) {
       const c = new AbortController(); vwatch.set(rec.id, c);
@@ -361,5 +388,5 @@
     start(rec, dev);
   }
 
-  window.Link = { pause, focus, release, unfocus, peek, unpeek, since: () => focusSince, on: (f) => listeners.push(f), pick, remember, forget, resume, reconnect, records: () => records, handedBack: () => handedBack };
+  window.Link = { askDcdc, rest, pause, focus, release, unfocus, peek, unpeek, since: () => focusSince, on: (f) => listeners.push(f), pick, remember, forget, resume, reconnect, records: () => records, handedBack: () => handedBack };
 })();
