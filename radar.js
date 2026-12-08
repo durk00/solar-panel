@@ -18,7 +18,8 @@
   const NS = 'http://www.w3.org/2000/svg';
   const LAT = 40.85, LON = -77.69;   // Centre Hall, PA
   const KEY = 'solarhub_look';
-  let api = null, built = false;
+  let api = null, built = false, wheel = null;
+  const slotFor = (b) => (b === 6 ? 'vic-solar' : `b${b}-rd`);
   const els = {};                     // bank -> { svg parts, text parts }
   const $ = (id) => document.getElementById(id);
   const on = () => document.body.classList.contains('radar');
@@ -67,9 +68,9 @@
   function build() {
     const host = $('rbanks');
     // Bank 1 on the left, Bank 5 on the right, Banks 2-4 on the wheel in the middle (wheel.js).
-    host.innerHTML = '<div class="rside" data-side="1"></div><div class="rwheel"><div class="rdrum"></div></div><div class="rside" data-side="5"></div><div class="rdots"></div>';
-    const drum = host.querySelector('.rdrum'), faces = [];
-    [1, 2, 3, 4, 5].forEach((bank) => {
+    host.innerHTML = '<div class="rside" data-side="1"></div><div class="rwheel"></div><div class="rside" data-side="5"></div><div class="rdots"></div>';
+    const drum = host.querySelector('.rwheel'), faces = [];
+    [1, 2, 3, 4, 5, 6].forEach((bank) => {
       const battery = bank === 1 || bank === 5;
       const card = document.createElement('div'); card.className = 'rg'; card.tabIndex = 0; card.dataset.bank = bank;
       const svg = el('svg', { viewBox: '0 0 200 200', class: 'rg-svg', 'aria-hidden': 'true' });
@@ -102,9 +103,10 @@
       else { card.classList.add('rface'); drum.appendChild(card); faces.push(card); }
       els[bank] = { card, g, name: t.children[0], l1: t.children[1], l2: t.children[2], l3: t.children[3], w: t.children[4], flowKey: '' };
     });
-    if (window.Wheel) window.Wheel.mount(host.querySelector('.rwheel'), drum, host.querySelector('.rdots'), faces, [2, 3, 4]);
-    host.addEventListener('click', (e) => { const c = e.target.closest('[data-bank]'); if (c && api) api.detail(+c.dataset.bank, 'battery'); });
-    host.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const c = e.target.closest('[data-bank]'); if (c && api) api.detail(+c.dataset.bank, 'battery'); } });
+    // The dial at the top of the wheel is the one connected (Link.focus); B6 is the Victron charge controller.
+    if (window.Wheel) wheel = window.Wheel.mount(drum, faces, [2, 3, 4, 6], host.querySelector('.rdots'), (label) => { if (on() && window.Link) window.Link.focus(slotFor(label)); });
+    host.addEventListener('click', (e) => { const c = e.target.closest('[data-bank]'); if (c && api) api.detail(c.dataset.bank === '6' ? 'V' : +c.dataset.bank, 'battery'); });
+    host.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const c = e.target.closest('[data-bank]'); if (c && api) api.detail(c.dataset.bank === '6' ? 'V' : +c.dataset.bank, 'battery'); } });
     built = true;
   }
   const SHORT = { 0: 'OFF', 1: 'STARTING', 2: 'MPPT', 3: 'EQUALIZE', 4: 'BOOST', 5: 'FLOAT', 6: 'LIMITING' };
@@ -116,6 +118,7 @@
     const html = blank ? '' : `<span><i>AMPS</i> ${amps == null ? '—' : api.f1(amps)}</span><span><i>WATTS</i> ${watts == null ? '—' : Math.round(watts)}</span>`;
     if (e.l1.innerHTML !== html) { e.l1.innerHTML = html; e.l1.classList.toggle('rg-aw', !blank); }
   }
+  const put = (node, text) => set(node, text);
   const set = (node, text) => { if (node.textContent !== text) node.textContent = text; };
   function flow(e, mode, speed) {   // mode: 'charge' | 'draw' | ''
     const key = mode + ':' + speed;
@@ -124,7 +127,30 @@
     e.g.flow.setAttribute('class', 'r-flow' + (mode ? ' r-' + mode : ''));
     e.g.flow.style.animationDuration = mode ? speed + 's' : '';
   }
+  function updateVictron(e) {
+    const s = api.state['vic-solar'], d = s && s.data && s.data.kind === 'solar' ? s.data : null, set = api.records().some((r) => r.slot === 'vic-solar');
+    put(e.name, 'B6 · VICTRON SOLAR');
+    let mode = '', speed = 6;
+    if (d) {
+      e.g.needle.setAttribute('transform', `rotate(${vAngle(d.volts)} 100 100)`);
+      put(e.g.big, api.f1(d.volts) + ' V'); put(e.g.small, String(d.state).toUpperCase());
+      aw(e, d.amps, d.pvW);
+      put(e.l2, d.yieldKWh != null ? `TODAY ${api.f2(d.yieldKWh)} kWh` : '');
+      if (d.amps >= 0.05) { mode = 'charge'; speed = Math.max(1.2, Math.min(8, 30 / d.amps)); }
+    } else {
+      e.g.needle.setAttribute('transform', `rotate(${-SWEEP / 2} 100 100)`);
+      put(e.g.big, '—'); put(e.g.small, ''); aw(e, null, null, true);
+      put(e.l2, set ? (s && s.note) || 'Listens while it’s up top' : 'Not set up yet (still on its way)');
+    }
+    put(e.l3, '');
+    flow(e, mode, Math.round(speed * 10) / 10);
+    const w = d && d.error ? `ERROR ${d.error}` : '';
+    put(e.w, w); e.g.warn.setAttribute('class', 'r-warn' + (w ? ' r-on' : ''));
+    e.card.classList.toggle('lit', api.DEMO || !!(s && s.connected && s.at && Date.now() - s.at < 60000));
+    e.card.classList.toggle('rg-off', false);
+  }
   function update(bank) {
+    if (bank === 6) return updateVictron(els[6]);
     const e = els[bank], st = api.state, battery = bank === 1 || bank === 5;
     const wc = battery ? st[`b${bank}-wc`] : null, rd = st[`b${bank}-rd`];
     const miss = api.missing().filter((m) => m.startsWith(`b${bank}-`));
@@ -174,6 +200,7 @@
     e.g.warn.setAttribute('class', 'r-warn' + (w ? ' r-on' : ''));
     const live = [wc, rd].some((s) => s && s.at && Date.now() - s.at < (s.staleAfter || 120000));   // a missed round doesn't dim a fresh reading
     e.card.classList.toggle('rg-off', !live);
+    if (!battery) e.card.classList.toggle('lit', api.DEMO || !!(rd && rd.connected && rd.at && Date.now() - rd.at < 30000));
     e.card.setAttribute('aria-label', `Bank ${bank}. ${e.g.big.textContent}. ${e.l1.textContent}. ${e.l2.textContent} ${w}`);
   }
 
@@ -181,14 +208,15 @@
     api = a;
     if (!on()) return;
     if (!built) build();
-    [1, 2, 3, 4, 5].forEach(update);
+    [1, 2, 3, 4, 5, 6].forEach(update);
     drawSun();
   }
   function setLook(radar) {
     document.body.classList.toggle('radar', radar);
     try { localStorage.setItem(KEY, radar ? 'radar' : 'plain'); } catch (e) {}
     const b = $('look'); if (b) b.textContent = radar ? 'PLAIN LOOK' : 'RADAR LOOK';
-    if (radar && api) draw(api);
+    if (radar && api) { draw(api); if (wheel) { wheel.refresh(); window.Link && window.Link.focus(slotFor(wheel.front())); } }
+    else if (!radar && window.Link && window.Link.unfocus) window.Link.unfocus();
   }
   document.addEventListener('DOMContentLoaded', () => {
     let saved = 'plain'; try { saved = localStorage.getItem(KEY) || 'plain'; } catch (e) {}

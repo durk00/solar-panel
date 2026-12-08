@@ -324,7 +324,7 @@
   L.on((id, s) => {
     const sl = slotOfId(id); if (!sl) return;
     const prev = state[sl];
-    const keep = s.status !== 'live' && prev && prev.data ? { data: prev.data, at: prev.at } : {};
+    const keep = prev && prev.data && !s.data ? { data: prev.data, at: prev.at } : {};   // a message without numbers keeps the last ones
     state[sl] = { ...keep, ...s };
     if (s.status === 'live' && soundOn && isAbsorb(state[sl]) && prev && prev.data && !isAbsorb(prev)) ding();
     draw();

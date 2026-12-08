@@ -5,6 +5,8 @@ body.radar { --rbg: #0f151c; --amber: #ffb347; --amber-dim: #8a6a3c; --amber-fai
 body.radar::before { background: repeating-linear-gradient(0deg, rgba(255,179,71,0.035) 0 1px, transparent 1px 3px); }
 body.radar::after { background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.65) 100%); opacity: 1; inset: 0; }
 body.radar #grid { display: none; }
+body.radar #vsolar { display: none; }
+body.radar .strips { grid-template-columns: 1fr; }
 body.radar #radar { display: block; }
 body.radar h1 { color: var(--amber); text-shadow: 0 0 10px rgba(255,179,71,0.45); }
 body.radar header { border-color: var(--line); }
@@ -38,14 +40,19 @@ body.radar .help a { color: var(--amber) !important; }
 #rbanks { display: grid; grid-template-columns: 1fr 1.5fr 1fr; grid-template-areas: "l w r" ". d ."; align-items: center; gap: 0 12px; margin-top: 2px; }
 #rbanks .rside[data-side="1"] { grid-area: l; } #rbanks .rside[data-side="5"] { grid-area: r; }
 #rbanks .rside .rg-svg { width: min(100%, 210px); }
-.rwheel { grid-area: w; position: relative; height: 318px; perspective: 1100px; perspective-origin: 50% 50%; }
-.rdrum { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform 1.2s cubic-bezier(0.45, 0.05, 0.25, 1); will-change: transform; }
-.rface { position: absolute; inset: 0; padding-top: 6px; backface-visibility: hidden; -webkit-backface-visibility: hidden; background: radial-gradient(ellipse at 50% 42%, #18212c 0%, #121922 70%); border: 1px solid var(--line); border-radius: 18px; opacity: 0.35; transition: opacity 1.2s; }
-.rface.front { opacity: 1; }
-.rface .rg-svg { width: min(100%, 232px); }
-.rface .rg-text { font-size: 13px; }
-.rface .rg-name { font-size: 15px; }
-.rwheel.held .rface.front { box-shadow: 0 0 0 1px var(--amber-dim); }
+.rwheel { grid-area: w; position: relative; height: 330px; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14%, #000 86%, transparent 100%), linear-gradient(0deg, transparent 0, #000 10%); -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent 0, #000 14%, #000 86%, transparent 100%), linear-gradient(0deg, transparent 0, #000 10%); mask-composite: intersect; }
+.rrim { position: absolute; inset: 0; pointer-events: none; }
+.rrim-disk { fill: #121922; }
+.rrim-edge { stroke: #2b3542; stroke-width: 2; }
+.rrim-track { stroke: #1e2731; stroke-width: 1; stroke-dasharray: 2 8; }
+.rrim-spoke { stroke: #1c2530; stroke-width: 2; }
+.rface { position: absolute; left: 0; top: 0; width: 250px; padding: 4px 0 0; will-change: transform; opacity: 0.28; transition: opacity 0.9s; }
+.rface.front { opacity: 0.6; }
+.rface.front.lit { opacity: 1; }
+.rface .rg-svg { width: 200px; }
+.rface .rg-text { font-size: 12px; min-height: 0; }
+.rface .rg-name { font-size: 14px; }
+.rwheel.held .rface.front .rg-svg { filter: drop-shadow(0 0 6px rgba(255,179,71,0.25)); }
 .rdots { grid-area: d; display: flex; justify-content: center; gap: 14px; margin-top: 4px; }
 .rdots span { font-size: 10px; letter-spacing: 0.18em; color: var(--amber-faint); padding: 2px 8px; border: 1px solid transparent; border-radius: 10px; cursor: pointer; font-weight: 700; }
 .rdots span.on { color: var(--amber); border-color: var(--amber-dim); }
