@@ -141,3 +141,15 @@ body.radar .tk-item { color: var(--amber); }
 body.radar .odo-col b { color: var(--amber); }
 body.radar .odo-fill, body.radar .odo-notch { stroke: var(--amber); }
 body.radar .odo-cap { fill: #18202a; stroke: var(--amber-dim); }
+/* 12:34, William: the dials on the wheel a bit brighter and clearer (not as bright as Battery 1 / 5).
+   Same colors; brighter resting levels and crisper text, with no blur (glow stays off moving parts). */
+.rface { opacity: 0.45; }
+.rface.front { opacity: 0.78; }
+.rface.front.lit { opacity: 1; }
+.rface .r-big { fill: #ffe3b3; font-weight: 800; }
+.rface .r-lab { fill: #d4b07c; }
+.rface .r-tick { stroke: #a8834c; }
+.rface .r-tick.r-faint { stroke: #5a4a30; }
+.rface .r-needle { stroke: #ffe3b3; stroke-width: 3.4; }
+.rface .rg-text { color: #c9ab80; }
+.rface .rg-l1, .rface .rg-name { color: #ffd59a; }
