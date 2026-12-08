@@ -1,0 +1,182 @@
+// SOLAR PANEL · KEEPING IN TOUCH WITH THE GEAR (Dec 8, 2026).
+//
+// William: the two WattCycles "just keep them live ... when I open the app up, that they're
+// connected", every bank on one screen "instead of having to constantly scroll through the
+// different ones as to connect and reconnect."
+//
+//   WattCycle  stays connected; asks for its numbers every 5 s, its cells every 15 s.
+//   Redodo     visited in turn: connect, ask, let go, next one. A Chromebook holds only a handful
+//              of connections, and with two batteries live there isn't room for five controllers
+//              too, so each controller is read about every half minute. Solar numbers don't move
+//              faster than that.
+//   Victron    never connected: its encrypted broadcast is heard and decoded with its key.
+//
+// Each device is picked in Chrome's list once; the page remembers it (device id -> family, slot,
+// key) and finds it again on the next visit when Chrome allows (navigator.bluetooth.getDevices).
+// Every message sent goes through Protocols.isReadOnly first.
+(() => {
+  const P = window.Protocols;
+  const KEY = 'solarpanel_devices';
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  let listeners = [], records = [], handles = new Map();   // id -> BluetoothDevice
+
+  const load = () => { try { records = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { records = []; } return records; };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(records)); } catch (e) {} };
+  const emit = (id, state) => listeners.forEach((f) => f(id, state));
+  const nonBlank = (dv) => new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength).some((b) => b);
+
+  async function send(ch, msg) {
+    if (!P.isReadOnly(msg)) throw new Error('refused: not a read request');
+    if (ch.properties.writeWithoutResponse) await ch.writeValueWithoutResponse(msg); else await ch.writeValue(msg);
+  }
+  /** Sends a read request and gathers notifications until `frame(buf)` returns a whole answer. */
+  function ask(tx, rx, msg, frame, ms = 4000) {
+    return new Promise(async (resolve) => {
+      let buf = [], done = false;
+      const on = (ev) => {
+        if (!nonBlank(ev.target.value)) return;   // the Redodo bridge sends a blank 128-byte buffer
+        buf.push(...new Uint8Array(ev.target.value.buffer, ev.target.value.byteOffset, ev.target.value.byteLength));
+        const f = frame(Uint8Array.from(buf)); if (f && !done) { done = true; rx.removeEventListener('characteristicvaluechanged', on); resolve(f); }
+      };
+      rx.addEventListener('characteristicvaluechanged', on);
+      try { await send(tx, msg); } catch (e) { rx.removeEventListener('characteristicvaluechanged', on); return resolve(null); }
+      setTimeout(() => { if (!done) { done = true; rx.removeEventListener('characteristicvaluechanged', on); resolve(null); } }, ms);
+    });
+  }
+  async function connect(dev) {
+    for (let t = 1; t <= 3; t++) {
+      try { return await dev.gatt.connect(); } catch (e) { if (t < 3) await wait(2500); }
+    }
+    return null;
+  }
+
+  // ---- WattCycle: live ----
+  async function runWattCycle(rec, dev) {
+    let tick = 0, last = {};
+    while (handles.get(rec.id) === dev) {
+      emit(rec.id, { status: 'connecting' });
+      const server = await connect(dev);
+      if (!server) { emit(rec.id, { status: 'offline', note: 'Can’t reach it. Is the phone app holding it?' }); await wait(15000); continue; }
+      try {
+        const svc = await server.getPrimaryService(P.SVC.jbd);
+        const tx = await svc.getCharacteristic(P.CH.jbdTx), rx = await svc.getCharacteristic(P.CH.jbdRx);
+        await rx.startNotifications();
+        while (dev.gatt.connected && handles.get(rec.id) === dev) {
+          const f = await ask(tx, rx, P.JBD_INFO, P.jbdFrame);
+          const info = f && P.jbdInfo(f);
+          if (info) last.info = info;
+          if (tick++ % 3 === 0) { const c = await ask(tx, rx, P.JBD_CELLS, P.jbdFrame); const cells = c && P.jbdCells(c); if (cells) last.cells = cells; }
+          if (last.info) emit(rec.id, { status: 'live', data: { ...last }, at: Date.now() });
+          await wait(5000);
+        }
+      } catch (e) { /* dropped: loop and reconnect */ }
+      try { dev.gatt.disconnect(); } catch (e) {}
+      emit(rec.id, { status: 'offline', note: 'Lost the connection; trying again.' });
+      await wait(5000);
+    }
+  }
+
+  // ---- Redodo: visited in turn ----
+  let visiting = false;
+  async function visitRedodos() {
+    if (visiting) return; visiting = true;
+    while (true) {
+      const rds = records.filter((r) => r.family === 'redodo' && handles.get(r.id));
+      if (!rds.length) { await wait(5000); continue; }
+      for (const rec of rds) {
+        const dev = handles.get(rec.id); if (!dev) continue;
+        const server = await connect(dev);
+        if (!server) { emit(rec.id, { status: 'offline', note: 'Can’t reach it. Is the Redodo app holding it?' }); continue; }
+        try {
+          const svc = await server.getPrimaryService(P.SVC.redodo);
+          const ch = await svc.getCharacteristic(P.CH.rdTx);
+          await ch.startNotifications();
+          const lf = await ask(ch, ch, P.RD_LIVE, P.modbusFrame);
+          await wait(800);
+          const sf = await ask(ch, ch, P.RD_STAGE, P.modbusFrame);
+          const data = {};
+          if (lf) data.live = P.redodoLive(P.words(lf));
+          if (sf) data.stage = P.redodoStage(P.words(sf));
+          if (data.live) emit(rec.id, { status: 'live', data, at: Date.now() });
+          else emit(rec.id, { status: 'offline', note: 'It connected but didn’t answer this time.' });
+        } catch (e) { emit(rec.id, { status: 'offline', note: 'Read failed; trying again next round.' }); }
+        try { dev.gatt.disconnect(); } catch (e) {}
+        await wait(1500);
+      }
+      await wait(Math.max(2000, 30000 - rds.length * 7000));
+    }
+  }
+
+  // ---- Victron: heard, not connected ----
+  async function listenVictron(rec, dev) {
+    if (!dev.watchAdvertisements) { emit(rec.id, { status: 'offline', note: 'Turn on chrome://flags “Experimental Web Platform features” to hear Victron.' }); return; }
+    if (!rec.key) { emit(rec.id, { status: 'offline', note: 'Needs its Instant Readout key (VictronConnect → Product info).' }); return; }
+    dev.addEventListener('advertisementreceived', async (ev) => {
+      const md = ev.manufacturerData.get(P.VICTRON_ID); if (!md) return;
+      try {
+        const d = await P.victronDecode(new Uint8Array(md.buffer, md.byteOffset, md.byteLength), rec.key);
+        if (d && d.error) emit(rec.id, { status: 'offline', note: `Key problem: ${d.error}.` });
+        else if (d && d.kind !== 'other') emit(rec.id, { status: 'live', data: d, at: Date.now() });
+      } catch (e) {}
+    });
+    try { await dev.watchAdvertisements(); emit(rec.id, { status: 'connecting', note: 'Listening for its broadcast…' }); }
+    catch (e) { emit(rec.id, { status: 'offline', note: `Can’t listen: ${e.message}` }); }
+  }
+
+  function start(rec, dev) {
+    handles.set(rec.id, dev);
+    dev.addEventListener('gattserverdisconnected', () => {});
+    if (rec.family === 'wattcycle') runWattCycle(rec, dev);
+    else if (rec.family === 'redodo') visitRedodos();
+    else if (rec.family === 'victron') listenVictron(rec, dev);
+  }
+
+  /** Chrome's list: pick one device. Returns { dev, family } for the page to place in a slot. */
+  async function pick() {
+    const dev = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: [P.SVC.jbd, P.SVC.redodo], optionalManufacturerData: [P.VICTRON_ID] });
+    let family = /orion|smartsolar|victron|mppt/i.test(dev.name || '') ? 'victron' : null;
+    if (!family) {
+      const server = await connect(dev);
+      if (server) {
+        try { await server.getPrimaryService(P.SVC.jbd); family = 'wattcycle'; } catch (e) {}
+        if (!family) { try { await server.getPrimaryService(P.SVC.redodo); family = 'redodo'; } catch (e) {} }
+        try { dev.gatt.disconnect(); } catch (e) {}
+      }
+    }
+    return { dev, family };
+  }
+  function remember(dev, family, slot, key) {
+    records = records.filter((r) => r.id !== dev.id && r.slot !== slot);
+    const rec = { id: dev.id, name: dev.name || '', family, slot, key: key || '' };
+    records.push(rec); save(); start(rec, dev); return rec;
+  }
+  function forget(slot) {
+    const r = records.find((x) => x.slot === slot); if (!r) return;
+    const dev = handles.get(r.id); handles.delete(r.id);
+    try { dev && dev.gatt.connected && dev.gatt.disconnect(); } catch (e) {}
+    records = records.filter((x) => x !== r); save();
+  }
+  /** On opening: find the devices Chrome already allowed, and start them. Returns the slots still to reconnect by hand. */
+  async function resume() {
+    load();
+    let known = [];
+    try { known = navigator.bluetooth.getDevices ? await navigator.bluetooth.getDevices() : []; } catch (e) {}
+    const missing = [];
+    for (const rec of records) {
+      const dev = known.find((d) => d.id === rec.id);
+      if (dev) start(rec, dev); else missing.push(rec.slot);
+    }
+    return missing;
+  }
+  /** One tap to bring back a remembered device when Chrome didn't hand it over by itself. */
+  async function reconnect(slot) {
+    const rec = records.find((r) => r.slot === slot); if (!rec) return;
+    const more = { optionalServices: [P.SVC.jbd, P.SVC.redodo], optionalManufacturerData: [P.VICTRON_ID] };
+    const opts = rec.name ? { filters: [{ name: rec.name }], ...more } : { acceptAllDevices: true, ...more };
+    const dev = await navigator.bluetooth.requestDevice(opts);
+    if (dev.id !== rec.id) { rec.id = dev.id; save(); }
+    start(rec, dev);
+  }
+
+  window.Link = { on: (f) => listeners.push(f), pick, remember, forget, resume, reconnect, records: () => records };
+})();

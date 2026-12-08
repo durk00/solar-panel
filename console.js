@@ -1,0 +1,293 @@
+// SOLAR PANEL · THE CONSOLE (Dec 8, 2026).
+//
+// William's layout:
+//   Bank 1  Redodo controller + WattCycle battery      Bank 4  Redodo (solar room)
+//   Bank 2  Redodo (out back)                          Bank 5  Redodo + WattCycle battery
+//   Bank 3  Redodo (solar room)                        Victron Charge Controller (SmartSolar 30 A)
+//   Victron DC-DC Charger (Orion-Tr Smart 12/12-18), shown as a strip along the bottom
+//
+// Banks don't pool, so nothing here adds them together. Alerts are words plus a pulsing border,
+// never color alone, and only for things the gear itself reports; a false alarm is worse than none.
+// Add ?demo=1 to the address to see the layout with made-up numbers (every card says DEMO).
+(() => {
+  const P = window.Protocols, L = window.Link;
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const DEMO = /[?&]demo=1/.test(location.search);
+
+  const SLOTS = [
+    { slot: 'b1-wc', bank: 1, family: 'wattcycle', label: 'Bank 1 battery' },
+    { slot: 'b1-rd', bank: 1, family: 'redodo', label: 'Bank 1 controller' },
+    { slot: 'b2-rd', bank: 2, family: 'redodo', label: 'Bank 2 controller (out back)' },
+    { slot: 'b3-rd', bank: 3, family: 'redodo', label: 'Bank 3 controller' },
+    { slot: 'b4-rd', bank: 4, family: 'redodo', label: 'Bank 4 controller' },
+    { slot: 'b5-wc', bank: 5, family: 'wattcycle', label: 'Bank 5 battery' },
+    { slot: 'b5-rd', bank: 5, family: 'redodo', label: 'Bank 5 controller' },
+    { slot: 'vic-solar', bank: 'V', family: 'victron', label: 'Victron Charge Controller' },
+    { slot: 'vic-dcdc', bank: 'O', family: 'victron', label: 'Victron DC-DC Charger' },
+  ];
+  const state = {};          // slot -> { status, data, at, note }
+  let missing = [], soundOn = false;
+  try { soundOn = localStorage.getItem('solarpanel_sound') === 'on'; } catch (e) {}
+
+  // ---- the ding (absorption reached) ----
+  let ac;
+  function ding() {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      [0, 0.28].forEach((t, i) => {
+        const o = ac.createOscillator(), g = ac.createGain();
+        o.frequency.value = i ? 1320 : 880; o.type = 'sine';
+        g.gain.setValueAtTime(0.0001, ac.currentTime + t);
+        g.gain.exponentialRampToValueAtTime(0.25, ac.currentTime + t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + t + 0.6);
+        o.connect(g).connect(ac.destination); o.start(ac.currentTime + t); o.stop(ac.currentTime + t + 0.65);
+      });
+    } catch (e) {}
+  }
+  const isAbsorb = (s) => s && ((s.data?.stage && s.data.stage.code === 4) || s.data?.state === 'Absorption');
+
+  // ---- reading the numbers ----
+  const slotOfId = (id) => (L.records().find((r) => r.id === id) || {}).slot;
+  const f1 = (n) => (n == null || isNaN(n) ? '—' : (Math.round(n * 10) / 10).toFixed(1));
+  const f2 = (n) => (n == null || isNaN(n) ? '—' : n.toFixed(2));
+  const ago = (t) => { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? `${s}s ago` : `${Math.round(s / 60)} min ago`; };
+  function runway(i) {
+    if (!i || Math.abs(i.amps) < 0.5) return 'Resting';
+    if (i.amps < 0) { const h = i.remainAh / -i.amps; return `About ${h >= 48 ? Math.round(h / 24) + ' days' : Math.round(h) + ' h'} to empty at this draw`; }
+    const h = (i.fullAh - i.remainAh) / i.amps; return `About ${h >= 48 ? Math.round(h / 24) + ' days' : (h < 1 ? Math.round(h * 60) + ' min' : Math.round(h * 10) / 10 + ' h')} to full at this rate`;
+  }
+  function batteryWarnings(d) {
+    const w = [], i = d.info; if (!i) return w;
+    protectWordsOf(i).forEach((x) => w.push(x.toUpperCase()));
+    if (!i.chargeOn) w.push('CHARGING SWITCHED OFF BY BATTERY');
+    if (!i.dischargeOn) w.push('OUTPUT SWITCHED OFF BY BATTERY');
+    if (i.soc <= 15) w.push(`LOW · ${i.soc}%`);
+    if (d.cells && d.cells.length > 1) { const sp = Math.max(...d.cells) - Math.min(...d.cells); if (sp >= 0.15) w.push(`CELLS ${Math.round(sp * 1000)} mV APART`); }
+    return w;
+  }
+  const protectWordsOf = (i) => (i.protection ? P.protectWords(i.protection) : []);
+
+  // ---- drawing ----
+  function ring(pct) {
+    const r = 46, c = 2 * Math.PI * r, p = Math.max(0, Math.min(100, pct || 0));
+    return `<svg width="120" height="120" viewBox="0 0 120 120" aria-hidden="true">
+      <circle cx="60" cy="60" r="${r}" fill="none" stroke="#16232e" stroke-width="10"/>
+      <circle cx="60" cy="60" r="${r}" fill="none" stroke="#cfe8ee" stroke-width="10" stroke-linecap="round"
+        stroke-dasharray="${(c * p) / 100} ${c}" transform="rotate(-90 60 60)"/>
+      <text x="60" y="66" text-anchor="middle" fill="#f3fbff" font-size="24" font-weight="800" font-family="ui-monospace,monospace">${pct == null ? '—' : pct + '%'}</text></svg>`;
+  }
+  const numCell = (k, v) => `<div><span>${k}</span><b>${v}</b></div>`;
+  const tagFor = (s) => !s ? '' : s.status === 'live' ? (Date.now() - s.at > 120000 ? `STALE · ${ago(s.at)}` : `LIVE · ${ago(s.at)}`) : s.status === 'connecting' ? 'CONNECTING…' : 'OFFLINE';
+
+  function bankCard(bank) {
+    const wcS = SLOTS.find((x) => x.bank === bank && x.family === 'wattcycle');
+    const rdS = SLOTS.find((x) => x.bank === bank && x.family === 'redodo');
+    const wc = wcS && state[wcS.slot], rd = state[rdS.slot];
+    const have = (sl) => sl && L.records().some((r) => r.slot === sl.slot);
+    const where = bank === 2 ? 'out back' : bank === 3 || bank === 4 ? 'solar room' : '';
+    let body = '', warn = [], notes = [];
+    if (wcS) {
+      if (wc && wc.data && wc.data.info) {
+        const i = wc.data.info;
+        warn = batteryWarnings(wc.data);
+        body += ring(i.soc) + `<div class="nums">${numCell('AMPS', (i.amps > 0 ? '+' : '') + f2(i.amps))}${numCell('WATTS', Math.round(i.volts * i.amps))}${numCell('VOLTS', f2(i.volts))}${numCell('TEMP', i.tempsC.length ? f1(Math.max(...i.tempsC)) + '°C' : '—')}</div>`;
+        notes.push(runway(i));
+      } else if (have(wcS)) { body += ring(null); notes.push(wc?.note || 'Waiting for the battery…'); }
+      else notes.push('Battery not set up yet.');
+    }
+    if (rd && rd.data && rd.data.live) {
+      const l = rd.data.live, st = rd.data.stage;
+      body += `<div class="nums" style="margin-top:8px">${numCell('CONTROLLER', st ? esc(st.name) : '—')}${numCell('BATTERY V', f1(l.volts))}${numCell('PANEL', '—')}${numCell('CTRL TEMP', l.controllerC == null ? '—' : l.controllerC + '°C')}</div>`;
+    } else if (have(rdS)) notes.push(rd?.note || 'Waiting for the controller…');
+    else notes.push('Controller not set up yet.');
+    const anyMissing = SLOTS.some((x) => x.bank === bank && missing.includes(x.slot));
+    if (anyMissing) notes.push('Tap to reconnect.');
+    const live = [wc, rd].some((s) => s && s.status === 'live');
+    const tag = tagFor(wc && wc.status === 'live' ? wc : rd);
+    return `<article class="card${warn.length ? ' warn' : ''}${live ? '' : ' offline'}" data-bank="${bank}" tabindex="0">
+      <h2>BANK ${bank}<small>${where ? where.toUpperCase() : ''}${DEMO ? '<span class="demo">DEMO</span>' : ''}</small></h2>
+      <div class="what">${wcS ? 'Battery + controller' : 'Controller'}</div>${body}
+      ${warn.map((w) => `<div class="warnword">${esc(w)}</div>`).join('')}
+      ${notes.map((n) => `<div class="note">${esc(n)}</div>`).join('')}
+      <div class="tag">${tag}</div></article>`;
+  }
+  function victronCard() {
+    const s = state['vic-solar'], set = L.records().some((r) => r.slot === 'vic-solar');
+    let body = '', warn = [];
+    if (s && s.data && s.data.kind === 'solar') {
+      const d = s.data;
+      if (d.error) warn.push(`CONTROLLER REPORTS ERROR ${d.error}`);
+      body = `<div class="nums" style="margin-top:6px">${numCell('STAGE', esc(d.state))}${numCell('PANEL W', d.pvW)}${numCell('CHARGE A', f1(d.amps))}${numCell('BATTERY V', f2(d.volts))}${numCell('TODAY', f2(d.yieldKWh) + ' kWh')}</div>`;
+    } else body = `<div class="note">${esc(s?.note || (set ? 'Listening…' : 'Not set up yet (still on its way).'))}</div>`;
+    return `<article class="card${warn.length ? ' warn' : ''}${s?.status === 'live' ? '' : ' offline'}" data-bank="V" tabindex="0">
+      <h2>VICTRON<small>CHARGE CONTROLLER${DEMO ? '<span class="demo">DEMO</span>' : ''}</small></h2>
+      <div class="what">SmartSolar 30 A · heard by broadcast</div>${body}
+      ${warn.map((w) => `<div class="warnword">${esc(w)}</div>`).join('')}<div class="tag">${tagFor(s)}</div></article>`;
+  }
+  function orionStrip() {
+    const s = state['vic-dcdc'], set = L.records().some((r) => r.slot === 'vic-dcdc');
+    let inner;
+    if (s && s.data && s.data.kind === 'dcdc') {
+      const d = s.data;
+      inner = `<span>STATE <b>${esc(d.state)}</b></span><span>IN <b>${f2(d.inVolts)} V</b></span><span>OUT <b>${f2(d.outVolts)} V</b></span>${d.error ? `<span class="warnword">ERROR ${d.error}</span>` : ''}`;
+    } else inner = `<span class="help">${esc(s?.note || (set ? 'Listening…' : 'Not set up yet.'))}</span>`;
+    $('orion').className = 'strip' + (s?.data?.error ? ' warn' : '');
+    $('orion').innerHTML = `<h2>VICTRON DC-DC</h2><span class="help">Orion-Tr Smart 12/12-18</span>${inner}<span class="help" style="margin-left:auto">${tagFor(s)}${DEMO ? ' <span class="demo" style="position:static">DEMO</span>' : ''}</span>`;
+  }
+  function hero() {
+    const bats = ['b1-wc', 'b5-wc'].map((sl) => [sl, state[sl]]).filter(([, s]) => s && s.data && s.data.info);
+    if (!bats.length) {
+      $('hero').innerHTML = `<div class="label">SOLAR PANEL</div><div class="big" style="font-size:28px">${L.records().length ? 'Connecting to your gear…' : 'Nothing set up yet'}</div><div class="sub">${L.records().length ? 'Banks fill in as each device answers.' : 'Tap SET UP DEVICES and pick each one from Chrome’s list.'}</div>`;
+      return;
+    }
+    const [lowSl, low] = bats.sort((a, b) => a[1].data.info.soc - b[1].data.info.soc)[0];
+    const others = bats.filter(([sl]) => sl !== lowSl).map(([sl, s]) => `BANK ${sl[1]} <b>${s.data.info.soc}%</b>`).join(' · ');
+    $('hero').innerHTML = `<div class="label">LOWEST BATTERY · BANK ${lowSl[1]}</div><div class="big">${low.data.info.soc}%</div>
+      <div class="sub">${esc(runway(low.data.info))} · ${f2(low.data.info.volts)} V · ${low.data.info.amps > 0 ? '+' : ''}${f2(low.data.info.amps)} A</div>${others ? `<div class="soc">${others}</div>` : ''}`;
+  }
+  function rail() {
+    $('rail').innerHTML = SLOTS.map((x) => {
+      const s = state[x.slot], set = L.records().some((r) => r.slot === x.slot) || DEMO;
+      if (!set) return '';
+      const w = s && s.data && ((s.data.info && batteryWarnings(s.data).length) || s.data.error);
+      const short = x.bank === 'V' ? 'VIC' : x.bank === 'O' ? 'DCDC' : `B${x.bank}${x.family === 'wattcycle' ? ' BAT' : ' CTL'}`;
+      return `<div class="lamp${w ? ' warn' : s?.status === 'live' ? ' on' : ''}" title="${esc(x.label)}"><i></i>${short}</div>`;
+    }).join('');
+  }
+  function draw() {
+    $('grid').innerHTML = [1, 2, 3, 4, 5].map(bankCard).join('') + victronCard();
+    orionStrip(); hero(); rail();
+    const live = SLOTS.filter((x) => state[x.slot]?.status === 'live').length, total = L.records().length;
+    $('status').innerHTML = DEMO ? '<b>DEMO</b> · MADE-UP NUMBERS' : `${live} OF ${total} DEVICES ANSWERING · READ ONLY${missing.length ? ` · <b>${missing.length} TO RECONNECT</b>` : ''}`;
+  }
+
+  // ---- detail (tap a bank) ----
+  function detail(bank) {
+    const box = $('detail');
+    const rows = (pairs) => `<dl class="rows">${pairs.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
+    let html = '';
+    const missHere = SLOTS.filter((x) => String(x.bank) === String(bank) && missing.includes(x.slot));
+    if (missHere.length) html += `<p class="help">Chrome didn’t hand these back on its own: ${missHere.map((x) => `<button type="button" data-rc="${x.slot}">RECONNECT ${esc(x.label.toUpperCase())}</button>`).join(' ')}</p>`;
+    if (bank === 'V' || bank === 'O') {
+      const s = state[bank === 'V' ? 'vic-solar' : 'vic-dcdc'];
+      html = `<h3>${bank === 'V' ? 'VICTRON CHARGE CONTROLLER' : 'VICTRON DC-DC CHARGER'}</h3>` + html +
+        (s && s.data ? rows(Object.entries(s.data).filter(([k]) => k !== 'kind').map(([k, v]) => [esc(k), esc(v)])) : `<p class="help">${esc(s?.note || 'No broadcast heard yet.')}</p>`);
+    } else {
+      html = `<h3>BANK ${bank}</h3>` + html;
+      const wc = state[`b${bank}-wc`];
+      if (wc && wc.data && wc.data.info) {
+        const i = wc.data.info, cells = wc.data.cells || [];
+        const hi = Math.max(...cells), lo = Math.min(...cells);
+        html += `<h3 style="font-size:12px;color:var(--dim)">BATTERY · ${cells.length || i.cellCount} CELLS</h3><div class="cells">` +
+          cells.map((v, n) => `<div class="cell${cells.length > 1 && v === hi ? ' hi' : ''}${cells.length > 1 && v === lo && hi !== lo ? ' lo' : ''}"><div class="bar"><i style="height:${Math.max(4, Math.min(100, ((v - 2.8) / 0.85) * 100))}%"></i></div>CELL ${n + 1}<br><b>${v.toFixed(3)} V</b>${cells.length > 1 && v === hi ? ' · HIGH' : ''}${cells.length > 1 && v === lo && hi !== lo ? ' · LOW' : ''}</div>`).join('') + '</div>';
+        const balancingCells = []; for (let b = 0; b < 32; b++) if (i.balancing & (1 << b)) balancingCells.push(b + 1);
+        const pw = protectWordsOf(i);
+        html += rows([
+          ['Charge', `${i.soc}% · ${f2(i.remainAh)} of ${f2(i.fullAh)} Ah`],
+          ['Now', `${f2(i.volts)} V · ${i.amps > 0 ? '+' : ''}${f2(i.amps)} A · ${Math.round(i.volts * i.amps)} W`],
+          ['Runway', esc(runway(i))],
+          ['Cell spread', cells.length > 1 ? `${Math.round((hi - lo) * 1000)} mV (highest ${hi.toFixed(3)}, lowest ${lo.toFixed(3)})` : '—'],
+          ['Balancing', balancingCells.length ? `Yes · cell ${balancingCells.join(', ')}` : 'Not right now'],
+          ['Temperatures', i.tempsC.map((t) => f1(t) + '°C').join(' · ') || '—'],
+          ['Cycles', i.cycles],
+          ['Charge switch (MOS)', i.chargeOn ? 'On' : '<span class="warnword">OFF</span>'],
+          ['Discharge switch (MOS)', i.dischargeOn ? 'On' : '<span class="warnword">OFF</span>'],
+          ['Protection', pw.length ? pw.map((x) => `<span class="warnword">${esc(x.toUpperCase())}</span>`).join(' ') : 'Nothing tripped'],
+        ]);
+      }
+      const rd = state[`b${bank}-rd`];
+      if (rd && rd.data && rd.data.live) {
+        const l = rd.data.live;
+        html += `<h3 style="font-size:12px;color:var(--dim);margin-top:14px">CONTROLLER</h3>` + rows([
+          ['Stage', esc(rd.data.stage ? rd.data.stage.name : '—')],
+          ['Battery', `${f1(l.volts)} V`],
+          ['Controller temp', l.controllerC == null ? '—' : l.controllerC + '°C'],
+          ['Battery sensor', l.batteryC == null ? 'None fitted' : l.batteryC + '°C'],
+          ['Panel volts / amps / watts', 'Shown once a sunny run confirms where the controller keeps them'],
+          ['Raw words (0x0100…)', `<span style="font-weight:500">${l.raw.map((w) => w.toString(16).padStart(4, '0')).join(' ')}</span>`],
+        ]);
+      }
+      if (!(wc && wc.data) && !(rd && rd.data)) html += `<p class="help">${esc((wc && wc.note) || (rd && rd.note) || 'No readings yet.')}</p>`;
+    }
+    box.innerHTML = html + '<p style="margin-top:14px"><button type="button" data-close>CLOSE</button></p>';
+    box.showModal();
+  }
+  $('detail').addEventListener('click', async (e) => {
+    if (e.target === $('detail') || e.target.closest('[data-close]')) return $('detail').close();
+    const rc = e.target.closest('[data-rc]');
+    if (rc) { try { await L.reconnect(rc.dataset.rc); missing = missing.filter((m) => m !== rc.dataset.rc); $('detail').close(); draw(); } catch (err) { rc.textContent = 'NOT PICKED'; } }
+  });
+
+  // ---- setup ----
+  function setup() {
+    const box = $('setupBox'), recs = L.records();
+    box.innerHTML = `<h3>SET UP DEVICES</h3>
+      <p class="help">One at a time: tap PICK, choose the device in Chrome’s list, and it’s remembered for next time. WattCycles show up as WTDH… / WTaH…; Redodo controllers as BT1–BT5. Close the phone apps first. Victron needs its Instant Readout key (VictronConnect → the device → ⚙ → Product info → Instant readout details → Show) and chrome://flags “Experimental Web Platform features” turned on.</p>
+      <div class="slots">${SLOTS.map((x) => {
+        const r = recs.find((q) => q.slot === x.slot);
+        return `<div class="slot"><div><b>${esc(x.label)}</b><div class="who">${r ? `${esc(r.name || 'unnamed device')} · ${r.family}` : 'not set up'}</div></div>
+          <div class="btns"><button type="button" data-pick="${x.slot}">${r ? 'CHANGE' : 'PICK'}</button>${r ? `<button type="button" data-forget="${x.slot}">FORGET</button>` : ''}</div>
+          ${x.family === 'victron' ? `<div class="keyrow"><input type="password" autocomplete="off" spellcheck="false" placeholder="Instant Readout key (32 characters)" data-key="${x.slot}" aria-label="Victron key"></div>` : ''}</div>`;
+      }).join('')}</div><p class="help" id="setupMsg"></p><p><button type="button" data-close>DONE</button></p>`;
+    box.showModal();
+  }
+  $('setupBox').addEventListener('click', async (e) => {
+    const box = $('setupBox'), msg = () => $('setupMsg');
+    if (e.target === box || e.target.closest('[data-close]')) { box.close(); return draw(); }
+    const fg = e.target.closest('[data-forget]');
+    if (fg) { L.forget(fg.dataset.forget); delete state[fg.dataset.forget]; return setup(); }
+    const pk = e.target.closest('[data-pick]'); if (!pk) return;
+    const sl = SLOTS.find((x) => x.slot === pk.dataset.pick);
+    if (!navigator.bluetooth) { msg().textContent = 'This browser has no Bluetooth. Use Chrome on the Chromebook.'; return; }
+    let key = '';
+    if (sl.family === 'victron') {
+      key = (box.querySelector(`[data-key="${sl.slot}"]`)?.value || '').replace(/[^0-9a-f]/gi, '');
+      if (key.length !== 32) { msg().textContent = 'Paste the 32-character key first, then PICK.'; return; }
+    }
+    try {
+      msg().textContent = 'Choose it in Chrome’s list…';
+      const { dev, family } = await L.pick();
+      if (family && family !== sl.family) { msg().textContent = `That looks like a ${family}, not a ${sl.family}. Pick again.`; return; }
+      L.remember(dev, sl.family, sl.slot, key);
+      missing = missing.filter((m) => m !== sl.slot);
+      setup(); $('setupMsg').textContent = `Saved ${dev.name || 'the device'} as ${sl.label}.`;
+    } catch (err) { msg().textContent = /cancel/i.test(err.message) ? 'Nothing picked.' : `Didn’t work: ${err.message}`; }
+  });
+
+  // ---- wiring ----
+  $('setup').addEventListener('click', setup);
+  $('ding').addEventListener('click', ding);
+  const soundBtn = () => { $('sound').textContent = soundOn ? 'SOUND ON' : 'SOUND OFF'; };
+  $('sound').addEventListener('click', () => { soundOn = !soundOn; try { localStorage.setItem('solarpanel_sound', soundOn ? 'on' : 'off'); } catch (e) {} soundBtn(); if (soundOn) ding(); });
+  soundBtn();
+  $('grid').addEventListener('click', (e) => { const c = e.target.closest('[data-bank]'); if (c) detail(c.dataset.bank === 'V' ? 'V' : +c.dataset.bank); });
+  $('grid').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const c = e.target.closest('[data-bank]'); if (c) detail(c.dataset.bank === 'V' ? 'V' : +c.dataset.bank); } });
+  $('orion').addEventListener('click', () => detail('O'));
+
+  L.on((id, s) => {
+    const sl = slotOfId(id); if (!sl) return;
+    const prev = state[sl];
+    const keep = s.status !== 'live' && prev && prev.data ? { data: prev.data, at: prev.at } : {};
+    state[sl] = { ...keep, ...s };
+    if (s.status === 'live' && soundOn && isAbsorb(state[sl]) && prev && prev.data && !isAbsorb(prev)) ding();
+    draw();
+  });
+  setInterval(draw, 10000);   // keeps the "seconds ago" honest
+
+  if (DEMO) {
+    const info = (soc, amps, volts) => ({ volts, amps, remainAh: 314 * soc / 100, fullAh: 314, cycles: 16, balancing: 0, protection: 0, soc, chargeOn: true, dischargeOn: true, cellCount: 4, tempsC: [16.5, 16.5, 16.4, 16.6] });
+    const now = Date.now();
+    state['b1-wc'] = { status: 'live', at: now, data: { info: info(69, 8.4, 13.31), cells: [3.317, 3.32, 3.32, 3.321] } };
+    state['b5-wc'] = { status: 'live', at: now, data: { info: info(54, -3.2, 13.18), cells: [3.29, 3.296, 3.301, 3.294] } };
+    ['b1-rd', 'b2-rd', 'b3-rd', 'b4-rd', 'b5-rd'].forEach((sl, n) => { state[sl] = { status: 'live', at: now, data: { live: { volts: 13.2 + n / 10, controllerC: 21, batteryC: null, raw: [0, 0, 132 + n, 0, 0, 0x15ff, 0, 0, 0, 0] }, stage: { code: 2, name: 'MPPT (bulk)' } } }; });
+    state['vic-solar'] = { status: 'live', at: now, data: { kind: 'solar', state: 'Bulk', stateCode: 3, error: 0, volts: 13.34, amps: 11.2, yieldKWh: 0.42, pvW: 152 } };
+    state['vic-dcdc'] = { status: 'live', at: now, data: { kind: 'dcdc', state: 'Off', stateCode: 0, error: 0, inVolts: 12.61, outVolts: 13.3, offReason: 0 } };
+    L.records = () => SLOTS.map((x) => ({ slot: x.slot, family: x.family, name: 'demo', id: x.slot }));
+    draw();
+  } else {
+    draw();
+    if (navigator.bluetooth) L.resume().then((m) => { missing = m; draw(); });
+    else $('status').innerHTML = '<b>NO BLUETOOTH IN THIS BROWSER</b> · USE CHROME ON THE CHROMEBOOK';
+  }
+})();

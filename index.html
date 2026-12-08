@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solar Panel</title>
+<link rel="stylesheet" href="console.css?v=1">
+</head>
+<body>
+<div class="rail" id="rail" aria-label="Status lamps"></div>
+<div class="wrap">
+  <header>
+    <div><h1>SOLAR PANEL</h1><div class="status" id="status">STARTING…</div></div>
+    <div class="btns">
+      <button type="button" id="setup">SET UP DEVICES</button>
+      <button type="button" id="ding" class="amber">TEST DING</button>
+      <button type="button" id="sound">SOUND OFF</button>
+    </div>
+  </header>
+  <section class="hero" id="hero" aria-live="polite"></section>
+  <section class="grid" id="grid"></section>
+  <section class="strip" id="orion"></section>
+  <p class="help" style="margin-top:18px">Read only: this page only asks the gear for its numbers and never sends a command that changes a setting. Chrome on a Chromebook. Close the WattCycle, Redodo and VictronConnect phone apps first; most of this gear takes one connection at a time. Device layouts: <a href="PROTOCOLS.md" style="color:var(--teal)">PROTOCOLS.md</a> · <a href="explorer.html" style="color:var(--teal)">explorer</a></p>
+</div>
+<dialog id="detail"></dialog>
+<dialog id="setupBox"></dialog>
+<script src="protocols.js?v=1"></script>
+<script src="link.js?v=1"></script>
+<script src="console.js?v=1"></script>
+</body>
+</html>
