@@ -71,7 +71,7 @@
   // ---- drawing ----
   function ring(pct) {
     const r = 46, c = 2 * Math.PI * r, p = Math.max(0, Math.min(100, pct || 0));
-    return `<svg width="120" height="120" viewBox="0 0 120 120" aria-hidden="true">
+    return `<svg width="96" height="96" viewBox="0 0 120 120" aria-hidden="true">
       <circle cx="60" cy="60" r="${r}" fill="none" stroke="#16232e" stroke-width="10"/>
       <circle cx="60" cy="60" r="${r}" fill="none" stroke="#cfe8ee" stroke-width="10" stroke-linecap="round"
         stroke-dasharray="${(c * p) / 100} ${c}" transform="rotate(-90 60 60)"/>
@@ -114,16 +114,13 @@
   }
   function victronCard() {
     const s = state['vic-solar'], set = L.records().some((r) => r.slot === 'vic-solar');
-    let body = '', warn = [];
+    let inner;
     if (s && s.data && s.data.kind === 'solar') {
       const d = s.data;
-      if (d.error) warn.push(`CONTROLLER REPORTS ERROR ${d.error}`);
-      body = `<div class="nums" style="margin-top:6px">${numCell('STAGE', esc(d.state))}${numCell('PANEL W', d.pvW)}${numCell('CHARGE A', f1(d.amps))}${numCell('BATTERY V', f2(d.volts))}${numCell('TODAY', f2(d.yieldKWh) + ' kWh')}</div>`;
-    } else body = `<div class="note">${esc(missing.includes('vic-solar') ? 'Not reconnected yet. Tap here, then RECONNECT.' : s?.note || (set ? 'Starting…' : 'Not set up yet (still on its way).'))}</div>`;
-    return `<article class="card${warn.length ? ' warn' : ''}${s?.status === 'live' ? '' : ' offline'}" data-bank="V" tabindex="0">
-      <h2>VICTRON<small>CHARGE CONTROLLER${DEMO ? '<span class="demo">DEMO</span>' : ''}</small></h2>
-      <div class="what">SmartSolar 30 A · heard by broadcast</div>${body}
-      ${warn.map((w) => `<div class="warnword">${esc(w)}</div>`).join('')}<div class="tag">${tagFor(s)}</div></article>`;
+      inner = `<span>STAGE <b>${esc(d.state)}</b></span><span>PANEL <b>${d.pvW} W</b></span><span>CHARGE <b>${f1(d.amps)} A</b></span><span>BATT <b>${f2(d.volts)} V</b></span><span>TODAY <b>${f2(d.yieldKWh)} kWh</b></span>${d.error ? `<span class="warnword">ERROR ${d.error}</span>` : ''}`;
+    } else inner = `<span class="help">${esc(missing.includes('vic-solar') ? 'Not reconnected yet. Tap here, then RECONNECT.' : s?.note || (set ? 'Starting…' : 'Not set up yet (still on its way).'))}</span>`;
+    $('vsolar').className = 'strip' + (s?.data?.error ? ' warn' : '');
+    $('vsolar').innerHTML = `<h2>VICTRON SOLAR</h2>${inner}<span class="help" style="margin-left:auto">${tagFor(s)}${DEMO ? ' <span class="demo" style="position:static">DEMO</span>' : ''}</span>`;
   }
   function orionStrip() {
     const s = state['vic-dcdc'], set = L.records().some((r) => r.slot === 'vic-dcdc');
@@ -133,9 +130,10 @@
       inner = `<span>STATE <b>${esc(d.state)}</b></span><span>IN <b>${f2(d.inVolts)} V</b></span><span>OUT <b>${f2(d.outVolts)} V</b></span>${d.error ? `<span class="warnword">ERROR ${d.error}</span>` : ''}`;
     } else inner = `<span class="help">${esc(missing.includes('vic-dcdc') ? 'Not reconnected yet. Tap here, then RECONNECT.' : s?.note || (set ? 'Starting…' : 'Not set up yet.'))}</span>`;
     $('orion').className = 'strip' + (s?.data?.error ? ' warn' : '');
-    $('orion').innerHTML = `<h2>VICTRON DC-DC</h2><span class="help">Orion-Tr Smart 12/12-18</span>${inner}<span class="help" style="margin-left:auto">${tagFor(s)}${DEMO ? ' <span class="demo" style="position:static">DEMO</span>' : ''}</span>`;
+    $('orion').innerHTML = `<h2>VICTRON DC-DC</h2>${inner}<span class="help" style="margin-left:auto">${tagFor(s)}${DEMO ? ' <span class="demo" style="position:static">DEMO</span>' : ''}</span>`;
   }
   function hero() {
+    if (!$('hero')) return;   // the big top panel was dropped to fit the Chromebook screen
     const bats = ['b1-wc', 'b5-wc'].map((sl) => [sl, state[sl]]).filter(([, s]) => s && s.data && s.data.info);
     if (!bats.length) {
       $('hero').innerHTML = `<div class="label">SOLAR HUB</div><div class="big" style="font-size:28px">${L.records().length ? 'Connecting to your gear…' : 'Nothing set up yet'}</div><div class="sub">${L.records().length ? 'Banks fill in as each device answers.' : 'Tap SET UP DEVICES and pick each one from Chrome’s list.'}</div>`;
@@ -156,13 +154,13 @@
     }).join('');
   }
   function draw() {
-    $('grid').innerHTML = [1, 2, 3, 4, 5].map(bankCard).join('') + victronCard();
-    orionStrip(); hero(); rail();
+    $('grid').innerHTML = [1, 2, 3, 4, 5].map(bankCard).join('');
+    victronCard(); orionStrip(); hero(); rail();
     if (openBank != null && $('detail').open) detail(openBank, null, true);
     const live = SLOTS.filter((x) => state[x.slot]?.status === 'live').length, total = L.records().length;
     const rn = $('rcnext');
     if (rn) { rn.hidden = DEMO || !missing.length; if (missing.length) rn.textContent = `RECONNECT ${(SLOTS.find((x) => x.slot === missing[0]) || {}).label || ''}`.toUpperCase() + (missing.length > 1 ? ` (1 OF ${missing.length})` : ''); }
-    $('status').innerHTML = DEMO ? '<b>DEMO</b> · MADE-UP NUMBERS' : `${live} OF ${total} DEVICES ANSWERING · READ ONLY${missing.length ? ` · <b>${missing.length} TO RECONNECT</b>` : ''}`;
+    $('status').innerHTML = DEMO ? '<b>DEMO</b> · MADE-UP NUMBERS' : !total ? 'NOTHING SET UP YET · TAP <b>SET UP DEVICES</b>' : `${live} OF ${total} DEVICES ANSWERING · READ ONLY${missing.length ? ` · <b>${missing.length} TO RECONNECT</b>` : ''}`;
   }
 
   // ---- detail (tap a bank) ----
@@ -293,6 +291,7 @@
   $('grid').addEventListener('click', (e) => { const c = e.target.closest('[data-bank]'); if (c) detail(c.dataset.bank === 'V' ? 'V' : +c.dataset.bank, 'battery'); });
   $('grid').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const c = e.target.closest('[data-bank]'); if (c) detail(c.dataset.bank === 'V' ? 'V' : +c.dataset.bank); } });
   $('orion').addEventListener('click', () => detail('O'));
+  $('vsolar').addEventListener('click', () => detail('V'));
 
   L.on((id, s) => {
     const sl = slotOfId(id); if (!sl) return;
