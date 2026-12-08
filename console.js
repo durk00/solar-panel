@@ -208,7 +208,9 @@
       html = `<h3>${bank === 'V' ? 'VICTRON CHARGE CONTROLLER' : 'VICTRON DC-DC CHARGER'}</h3>` + html +
         (s && s.data ? rows(Object.entries(s.data).filter(([k]) => k !== 'kind').map(([k, v]) => [esc(k), esc(v)])) : `<p class="help">${esc(s?.note || 'No broadcast heard yet.')}</p>`);
     } else {
-      html = `<h3>BANK ${bank}</h3>` + (both ? `<div class="btns" style="margin-bottom:10px"><button type="button" data-tab="battery"${openTab === 'battery' ? ' class="amber" aria-pressed="true"' : ''}>${openTab === 'battery' ? '▸ ' : ''}BATTERY</button><button type="button" data-tab="controller"${openTab === 'controller' ? ' class="amber" aria-pressed="true"' : ''}>${openTab === 'controller' ? '▸ ' : ''}CONTROLLER</button></div>` : '') + html;
+      // 10:56, William: Battery 1 / Battery 5 open to just the battery, with no CONTROLLER button; their
+      // controllers ride the wheel and open on their own. So the box shows one or the other, no tabs.
+      html = `<h3>${both && openTab === 'battery' ? `BATTERY ${bank}` : both ? `BANK ${bank} · CONTROLLER` : `BANK ${bank}`}</h3>` + html;
       const wc = state[`b${bank}-wc`];
       if (showBat && wc && !(wc.data && wc.data.info)) html += `<p class="help">${esc(wc.note || 'Waiting for the battery…')}</p>`;
       if (showBat && wc && wc.data && wc.data.info) {
