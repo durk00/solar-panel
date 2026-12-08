@@ -9,7 +9,7 @@
   btn.addEventListener('click', async () => {
     let dev;
     try {
-      dev = await navigator.bluetooth.requestDevice({ filters: [{ services: [Anker.SVC] }, { namePrefix: 'Anker' }, { namePrefix: 'SOLIX' }], optionalServices: [Anker.SVC] });
+      dev = await navigator.bluetooth.requestDevice(Anker.PICK);
     } catch (e) { log(`No device picked: ${e.message}`, 'bad'); return; }
     btn.disabled = true; btn.textContent = 'Reading the Anker… wait';
     log(''); log(`===== ${stamp()} · ANKER: ${dev.name || '(no name)'} =====`, 'head');

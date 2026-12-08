@@ -12,6 +12,12 @@
   const SVC = '0000ff09-0000-1000-8000-00805f9b34fb';
   const CMD = '8c850002-0302-41c5-b46e-cf057c562025';
   const TEL = '8c850003-0302-41c5-b46e-cf057c562025';
+  const TRANSPORTS = [{ svc: SVC, cmd: CMD, tel: TEL },
+    { svc: '00002215-0000-1000-8000-00805f9b34fb', cmd: '22150002-4002-81c5-b46e-cf057c562025', tel: '22150003-4002-81c5-b46e-cf057c562025' }];
+  // Every service Chrome should let the page see on an Anker unit, so a miss can say what IS there.
+  const SERVICES = [SVC, TRANSPORTS[1].svc, '00001780-0000-1000-8000-00805f9b34fb', 0x1800, 0x1801, 0x180a, 0x180f];
+  for (let u = 0xfe00; u <= 0xffff; u++) SERVICES.push(u);
+  const PICK = { filters: [{ services: [SVC] }, { services: [TRANSPORTS[1].svc] }, { namePrefix: 'Anker' }, { namePrefix: 'SOLIX' }, { namePrefix: 'A17' }, { namePrefix: 'APC' }], optionalServices: [...new Set(SERVICES)] };
   const CLIENT_ID = 'b2dc0b17-b75d-4abf-ba6e-ec7c997c23e7';
   const NEG_KEY = 'b8ff7422955d4eb6d554a2c470280559', NEG_NONCE = '6ba3e3f2f3a60f2971ce5d1f';
   const AAD = '3322110077665544bbaa9988ffeeddcc';
@@ -260,9 +266,18 @@
     device.addEventListener('gattserverdisconnected', gone);
     let session, tel;
     try {
-      const svc = await server.getPrimaryService(SVC);
-      const cmdCh = await svc.getCharacteristic(CMD);
-      tel = await svc.getCharacteristic(TEL);
+      // Most C1000s use service ff09; some Anker gear puts the same protocol on 2215.
+      let svc = null, cmdCh, pair = null;
+      for (const t of TRANSPORTS) { try { svc = await server.getPrimaryService(t.svc); pair = t; break; } catch (e) {} }
+      if (!svc) {
+        let seen = []; try { seen = (await server.getPrimaryServices()).map((x) => x.uuid.startsWith('0000') ? x.uuid.slice(4, 8) : x.uuid.slice(0, 8)); } catch (e) {}
+        const legacy = seen.includes('1780');
+        throw new Error(legacy ? `older Anker protocol (service 1780) · ${device.name || ''}`
+          : `no Anker service on "${device.name || 'this device'}" · it has: ${seen.slice(0, 8).join(' ') || 'none visible'}`);
+      }
+      log(`Using service ${pair.svc.slice(4, 8)}`);
+      cmdCh = await svc.getCharacteristic(pair.cmd);
+      tel = await svc.getCharacteristic(pair.tel);
       const write = (b) => (cmdCh.properties.write ? cmdCh.writeValueWithResponse(b) : cmdCh.writeValueWithoutResponse(b));
       const gen2 = /gen ?2|plus/i.test(device.name || '');
       session = Session({ outer, write, log,
@@ -294,5 +309,5 @@
     return result;
   }
 
-  window.Anker = { SVC, CMD, TEL, read, Session, Framer, frame, parseFrame, params, parseParams, decodeGen1, decodeGen2, h2b, b2h };
+  window.Anker = { SVC, CMD, TEL, PICK, read, Session, Framer, frame, parseFrame, params, parseParams, decodeGen1, decodeGen2, h2b, b2h };
 })();
