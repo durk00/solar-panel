@@ -179,7 +179,7 @@
     victronCard(); orionStrip(); hero(); rail();
     if (window.Radar) window.Radar.draw(api);
     if (openBank != null && $('detail').open) detail(openBank, null, true);
-    const counted = L.records();
+    const counted = L.records().filter((r) => !r.paused);   // a paused battery isn't missing
     const live = counted.filter((r) => state[r.slot]?.at && Date.now() - state[r.slot].at < (state[r.slot].staleAfter || 120000)).length, total = counted.length;
     const rn = $('rcnext');
     if (rn) { rn.hidden = DEMO || !missing.length; if (missing.length) rn.textContent = `RECONNECT ${(SLOTS.find((x) => x.slot === missing[0]) || {}).label || ''}`.toUpperCase() + (missing.length > 1 ? ` (1 OF ${missing.length})` : ''); }

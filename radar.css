@@ -153,3 +153,6 @@ body.radar .odo-cap { fill: #18202a; stroke: var(--amber-dim); }
 .rface .r-needle { stroke: #ffe3b3; stroke-width: 3.4; }
 .rface .rg-text { color: #c9ab80; }
 .rface .rg-l1, .rface .rg-name { color: #ffd59a; }
+/* 12:47: a paused battery (double-click) sits dim with its last reading */
+.rside .rg.paused .rg-svg { opacity: 0.35; }
+.rside .rg.paused .rg-text { opacity: 0.6; }

@@ -113,7 +113,21 @@
       onLeave: (label) => { if (window.Link) window.Link.release(slotFor(label)); },
       onHidden: () => { if (window.Link) window.Link.unfocus(); },
     });
-    host.addEventListener('click', (e) => { const c = e.target.closest('[data-bank]'); if (c && api) api.detail(c.dataset.bank === '6' ? 'V' : +c.dataset.bank, c.dataset.tab); });
+    // Battery 1 / 5: one click opens the box, a double-click pauses or wakes the battery (12:47). The single
+    // click waits a moment so a double-click doesn't open the box first.
+    let clickT = 0;
+    host.addEventListener('click', (e) => {
+      const c = e.target.closest('[data-bank]'); if (!c || !api) return;
+      const open = () => api.detail(c.dataset.bank === '6' ? 'V' : +c.dataset.bank, c.dataset.tab);
+      if (!c.closest('.rside')) return open();
+      clearTimeout(clickT); clickT = setTimeout(open, 280);
+    });
+    host.addEventListener('dblclick', (e) => {
+      const c = e.target.closest('.rside [data-bank]'); if (!c || !window.Link) return;
+      clearTimeout(clickT);
+      const slot = `b${c.dataset.bank}-wc`, rec = window.Link.records().find((r) => r.slot === slot);
+      if (rec) window.Link.pause(slot, !rec.paused);
+    });
     host.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const c = e.target.closest('[data-bank]'); if (c && api) api.detail(c.dataset.bank === '6' ? 'V' : +c.dataset.bank, c.dataset.tab); } });
     built = true;
   }
@@ -172,7 +186,14 @@
     let warn = [], mode = '', speed = 6;
     if (battery) {
       const i = wc && wc.data && wc.data.info;
-      if (i) {
+      const paused = !!(wc && wc.status === 'paused');
+      e.card.classList.toggle('paused', paused);
+      if (paused) {
+        if (i) { e.g.arc.style.strokeDasharray = `${(RING * Math.max(0, Math.min(100, i.soc))) / 100} ${RING}`; set(e.g.big, i.soc + '%'); set(e.g.small, 'PAUSED'); }
+        else { set(e.g.big, '—'); set(e.g.small, 'PAUSED'); }
+        set(e.l1, 'Paused · double-click to wake');
+        set(e.l3, i ? `Last read ${new Date(wc.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : '');
+      } else if (i) {
         e.g.arc.style.strokeDasharray = `${(RING * Math.max(0, Math.min(100, i.soc))) / 100} ${RING}`;
         set(e.g.big, i.soc + '%');
         set(e.g.small, `${api.f2(i.volts)} V`);
