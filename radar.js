@@ -248,7 +248,9 @@
       set(e.l3, '');
     }
     flow(e, mode, Math.round(speed * 10) / 10);
-    if (e.g.orbit) { const cls = 'bat-orbit' + (mode ? ' ' + mode : ''); if (e.g.orbit.className !== cls) e.g.orbit.className = cls; }
+    // 16:08: both electrons run off one shared clock (a 6 s lap), so whenever both batteries are charging they
+    // sit at the same point on their rings; one charging and one drawn down mirror each other.
+    if (e.g.orbit) { const cls = 'bat-orbit' + (mode ? ' ' + mode : ''); if (e.g.orbit.className !== cls) { e.g.orbit.style.animationDelay = `-${(Date.now() % 6000) / 1000}s`; e.g.orbit.className = cls; } }
     const w = warn.join(' · ');
     set(e.w, w);
     e.card.classList.toggle('rg-warning', !!w);
