@@ -150,7 +150,10 @@
         const lf = await ask(ch, ch, P.RD_LIVE, P.modbusFrame);
         await wait(600);
         const mf = await ask(ch, ch, P.RD_MORE, P.modbusFrame);
+        await wait(400);
+        const tf = await ask(ch, ch, P.RD_TODAY, P.modbusFrame);   // daily totals, raw for now
         const data = {};
+        if (tf) data.today = P.words(tf);
         if (lf) data.live = P.redodoLive(P.words(lf));
         if (mf) { data.more = P.words(mf); const m = P.redodoMore(data.more); data.stage = m.stage; if (data.live) { data.live.pvW = m.pvW; data.live.pvA = m.pvA; } }
         data.visitMs = Date.now() - t0;
