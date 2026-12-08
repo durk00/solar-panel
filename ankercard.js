@@ -51,14 +51,15 @@
 
   // 18:08, William sent a photo of his: charcoal bodies with rounded corners, a warm yellow light bar
   // across the top of the C1000, a small black screen in the middle, teal lights in the side vents
-  // and a teal-ringed button on the expansion. No logo needed, and the expansion can be slimmer than
+  // and a teal-ringed button on the expansion. 18:12: the two set apart, joined by the thick black
+  // expansion cable. No logo needed, and the expansion can be slimmer than
   // the real one. The numbers glow on the screens; the face is otherwise plain.
   function drawBig(r) {
     const b = r && r.battery, x = r && r.expansion, hasExp = !r || r.expansions === null || r.expansions > 0;
     const inW = r && r.inW !== null && r.inW !== undefined ? r.inW : '--';
     const bar = (x0, y, w, v) => v === null || v === undefined ? '' : `<rect x="${x0}" y="${y}" width="${Math.max(0, Math.min(100, v)) / 100 * w}" height="6" rx="3" fill="${socColor(v)}"/>`;
     const vents = (x0, y0, y1) => [0, 5].map((d) => `<line class="akb-vent" x1="${x0 + d}" y1="${y0}" x2="${x0 + d}" y2="${y1}"/>`).join('');
-    return `<svg class="ak-draw ak-big-draw" viewBox="0 0 340 160" width="340" height="160" aria-hidden="true">
+    return `<svg class="ak-draw ak-big-draw" viewBox="0 0 390 160" width="390" height="160" aria-hidden="true">
       <rect class="akb-body" x="4" y="10" width="200" height="146" rx="14"/>
       <rect class="akb-light" x="18" y="22" width="166" height="7" rx="3.5"/>
       <rect class="akb-face" x="34" y="40" width="140" height="74" rx="6"/>
@@ -68,13 +69,16 @@
       <text class="akb-in" x="124" y="98">${inW}</text>
       <rect class="akb-track" x="34" y="124" width="140" height="6" rx="3"/>${bar(34, 124, 140, b)}
       ${vents(188, 50, 140)}
-      ${hasExp ? `<rect class="akb-body" x="214" y="78" width="122" height="78" rx="14"/>
-      <rect class="akb-face" x="224" y="90" width="76" height="42" rx="6"/>
-      <text class="akb-lbl" x="231" y="104">EXPANSION</text>
-      <text class="akb-xp" x="231" y="126">${pct(x)}</text>
-      <circle class="akb-ring" cx="316" cy="104" r="8"/><circle class="akb-dot" cx="316" cy="104" r="2.5"/>
-      <rect class="akb-track" x="224" y="140" width="96" height="6" rx="3"/>${bar(224, 140, 96, x)}
-      ${vents(325, 122, 146)}` : ''}
+      ${hasExp ? `<path class="akb-cable-edge" d="M211 140 C230 140 232 151 240 151 C248 151 250 140 267 140"/>
+      <path class="akb-cable" d="M211 140 C230 140 232 151 240 151 C248 151 250 140 267 140"/>
+      <rect class="akb-plug" x="203" y="134" width="9" height="12" rx="2"/><rect class="akb-plug" x="266" y="134" width="9" height="12" rx="2"/>
+      <rect class="akb-body" x="264" y="78" width="122" height="78" rx="14"/>
+      <rect class="akb-face" x="274" y="90" width="76" height="42" rx="6"/>
+      <text class="akb-lbl" x="281" y="104">EXPANSION</text>
+      <text class="akb-xp" x="281" y="126">${pct(x)}</text>
+      <circle class="akb-ring" cx="366" cy="104" r="8"/><circle class="akb-dot" cx="366" cy="104" r="2.5"/>
+      <rect class="akb-track" x="274" y="140" width="96" height="6" rx="3"/>${bar(274, 140, 96, x)}
+      ${vents(375, 122, 146)}` : ''}
     </svg>`;
   }
 
