@@ -99,7 +99,13 @@
         g.big = el('text', { x: 100, y: 150, class: 'r-big r-mid', 'text-anchor': 'middle' }, svg);
         g.small = el('text', { x: 100, y: 170, class: 'r-lab', 'text-anchor': 'middle' }, svg);
       }
-      card.appendChild(svg);
+      if (battery) {   // 15:31: a white dot rides the ring on Battery 1 / 5: forward charging, backward drawn down
+        const dial = document.createElement('div'); dial.className = 'rg-dial';
+        dial.appendChild(svg);
+        g.orbit = document.createElement('div'); g.orbit.className = 'bat-orbit'; g.orbit.innerHTML = '<i></i>';
+        dial.appendChild(g.orbit);
+        card.appendChild(dial);
+      } else card.appendChild(svg);
       const t = document.createElement('div'); t.className = 'rg-text';
       t.innerHTML = '<div class="rg-name"></div><div class="rg-l1"></div><div class="rg-l2"></div><div class="rg-l3"></div><div class="rg-w"></div>';
       card.appendChild(t);
@@ -243,6 +249,7 @@
       set(e.l3, '');
     }
     flow(e, mode, Math.round(speed * 10) / 10);
+    if (e.g.orbit) { const cls = 'bat-orbit' + (mode ? ' ' + mode : ''); if (e.g.orbit.className !== cls) e.g.orbit.className = cls; }
     const w = warn.join(' · ');
     set(e.w, w);
     e.card.classList.toggle('rg-warning', !!w);

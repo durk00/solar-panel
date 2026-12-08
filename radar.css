@@ -180,3 +180,13 @@ body.radar #ticker { margin-top: 6px; }
 .rface.front { opacity: 0.78; }
 .rface.front.lit { opacity: 1; }
 .rface.waiting, .rface.waiting.lit { opacity: 0.5; }   /* the next one, below: connecting */
+/* 15:31: the white dot on Battery 1 / 5. Its own small layer that Chrome spins by itself (transform
+   animation), so nothing is repainted: forward around the ring while charging, backward while drawn down. */
+.rg-dial { position: relative; width: min(100%, 210px); margin: 0 auto; }
+.rside .rg-dial .rg-svg { width: 100%; }
+.bat-orbit { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 1.5s; will-change: transform; animation: orbit 6s linear infinite; animation-play-state: paused; }
+.bat-orbit i { position: absolute; left: 50%; top: 15%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: #fff; box-shadow: 0 0 6px 1px rgba(255,255,255,0.8); }
+.bat-orbit.charge { opacity: 1; animation-direction: normal; animation-play-state: running; }
+.bat-orbit.draw { opacity: 0.85; animation-direction: reverse; animation-play-state: running; }
+@keyframes orbit { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .bat-orbit { animation: none; } }
