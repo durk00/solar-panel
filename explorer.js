@@ -1,0 +1,129 @@
+// SOLAR PANEL · STEP 1: THE EXPLORER (Dec 8, 2026).
+//
+// William's Chromebook can reach his solar gear over Bluetooth: the Victron Orion-Tr Smart and
+// SmartSolar MPPT, two WattCycle 314 Ah smart batteries, and Redodo charge controllers. Before a
+// real dashboard can read them, we need to know which "language" each one speaks. This page
+// connects to one device at a time and writes down what it offers and what it says, so that
+// report can be sent to Claude.
+//
+// READ ONLY, ON PURPOSE (William: "as long as no one can go into the controls and change shit
+// around"). This page never writes to a device: it only lists services, reads values the device
+// already allows anyone to read, listens to what it sends on its own, and records its public
+// broadcast. There is no code here that sends a command. Bluetooth also only reaches devices
+// within a few dozen feet, and Chrome makes the person at the keyboard pick the device by hand.
+(() => {
+  // Chrome only lets a page see the services it names up front. These are the ones solar gear
+  // commonly uses: Victron, the usual battery boards (JBD/Xiaoxiang, JK, Daly), Renogy-style and
+  // generic serial bridges (HM-10, Nordic UART), plus the standard device-information services.
+  const SERVICES = [
+    0x1800, 0x1801, 0x180a, 0x180f, 0xff00, 0xff01, 0xffe0, 0xffe5, 0xfff0, 0xffd0, 0xffc0, 0xffb0, 0xfee7, 0xfe59,
+    '306b0001-b081-4037-83dc-e59fcc3cdfd0',   // Victron
+    '6e400001-b5a3-f393-e0a9-e50e24dcca9e',   // Nordic UART
+    '0000ffe0-0000-1000-8000-00805f9b34fb',
+  ];
+  const LISTEN_MS = 20000;
+
+  const $ = (id) => document.getElementById(id);
+  const logEl = $('log');
+  const lines = [];
+  const stamp = () => new Date().toLocaleTimeString([], { hour12: false });
+  function log(text, cls) {
+    lines.push(text);
+    const div = document.createElement('div'); if (cls) div.className = cls; div.textContent = text; logEl.appendChild(div);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+  const hex = (dv) => [...new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength)].map((b) => b.toString(16).padStart(2, '0')).join(' ');
+  const ascii = (dv) => [...new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength)].map((b) => (b >= 32 && b < 127 ? String.fromCharCode(b) : '.')).join('');
+  const props = (p) => Object.entries({ read: p.read, write: p.write, 'write-no-reply': p.writeWithoutResponse, notify: p.notify, indicate: p.indicate }).filter(([, v]) => v).map(([k]) => k).join(', ');
+
+  if (!navigator.bluetooth) {
+    $('pick').disabled = true;
+    log('This browser has no Bluetooth for web pages. Use Chrome on the Chromebook.', 'bad');
+  }
+
+  $('pick').addEventListener('click', async () => {
+    let device;
+    try {
+      device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: SERVICES });
+    } catch (e) { log(`No device picked (${e.message}).`, 'dim'); return; }
+    log('');
+    log(`===== ${stamp()} · DEVICE: ${device.name || '(no name)'} · id ${device.id} =====`, 'head');
+
+    // 1. The public broadcast (Victron's live readings ride here). Needs Chrome's
+    //    "Experimental Web Platform features" flag; skipped quietly without it.
+    if (device.watchAdvertisements) {
+      try {
+        const seen = new Set();
+        const onAd = (ev) => {
+          ev.manufacturerData.forEach((dv, company) => {
+            const h = `MANUFACTURER 0x${company.toString(16).padStart(4, '0')}${company === 0x02e1 ? ' (Victron)' : ''}: ${hex(dv)}`;
+            if (!seen.has(h) && seen.size < 6) { seen.add(h); log(`  broadcast · rssi ${ev.rssi} · ${h}`); }
+          });
+          ev.serviceData.forEach((dv, uuid) => {
+            const h = `SERVICE DATA ${uuid}: ${hex(dv)}`;
+            if (!seen.has(h) && seen.size < 6) { seen.add(h); log(`  broadcast · ${h}`); }
+          });
+        };
+        device.addEventListener('advertisementreceived', onAd);
+        await device.watchAdvertisements();
+        log('  Listening to its broadcast for 8 seconds…', 'dim');
+        await new Promise((r) => setTimeout(r, 8000));
+        device.removeEventListener('advertisementreceived', onAd);
+        try { await device.unwatchAdvertisements?.(); } catch (e) {}
+        if (!seen.size) log('  (no broadcast heard)', 'dim');
+      } catch (e) { log(`  Broadcast listening not available (${e.message}).`, 'dim'); }
+    } else {
+      log('  Broadcast listening is off in this Chrome (turn on chrome://flags "Experimental Web Platform features" for Victron).', 'dim');
+    }
+
+    // 2. Connect and list what it offers. Read what it lets anyone read; listen to what it sends.
+    let server;
+    try { server = await device.gatt.connect(); }
+    catch (e) { log(`  Could not connect: ${e.message}`, 'bad'); return; }
+    log('  Connected.', 'dim');
+    try {
+      const services = await server.getPrimaryServices();
+      if (!services.length) log('  No services this page is allowed to see. Send this report anyway: the name tells me what to add.', 'bad');
+      const listening = [];
+      for (const s of services) {
+        log(`  SERVICE ${s.uuid}`);
+        let chars = [];
+        try { chars = await s.getCharacteristics(); } catch (e) { log(`    (could not list: ${e.message})`, 'dim'); }
+        for (const c of chars) {
+          log(`    CHAR ${c.uuid} [${props(c.properties)}]`);
+          if (c.properties.read) {
+            try { const v = await c.readValue(); log(`      read: ${hex(v)}  |${ascii(v)}|`); }
+            catch (e) { log(`      read failed: ${e.message}`, 'dim'); }
+          }
+          if (c.properties.notify || c.properties.indicate) {
+            try {
+              let n = 0;
+              c.addEventListener('characteristicvaluechanged', (ev) => {
+                if (++n <= 12) log(`      ${stamp()} sent ${c.uuid.slice(4, 8)}: ${hex(ev.target.value)}  |${ascii(ev.target.value)}|`);
+              });
+              await c.startNotifications(); listening.push(c);
+            } catch (e) { log(`      listen failed: ${e.message}`, 'dim'); }
+          }
+        }
+      }
+      if (listening.length) {
+        log(`  Listening for ${LISTEN_MS / 1000} seconds to whatever it sends on its own…`, 'dim');
+        await new Promise((r) => setTimeout(r, LISTEN_MS));
+        for (const c of listening) { try { await c.stopNotifications(); } catch (e) {} }
+      }
+    } catch (e) { log(`  Error while exploring: ${e.message}`, 'bad'); }
+    try { device.gatt.disconnect(); } catch (e) {}
+    log(`  Done with ${device.name || 'this device'}. Disconnected. Pick the next one, or copy the report.`, 'head');
+  });
+
+  $('copy').addEventListener('click', async () => {
+    const text = `SOLAR PANEL EXPLORER REPORT · ${new Date().toString()}\n${navigator.userAgent}\n\n${lines.join('\n')}`;
+    try { await navigator.clipboard.writeText(text); $('copy').textContent = 'Copied ✓'; }
+    catch (e) {
+      const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); ta.remove(); $('copy').textContent = 'Copied ✓';
+    }
+    setTimeout(() => { $('copy').textContent = 'Copy the report'; }, 2500);
+  });
+  $('clear').addEventListener('click', () => { lines.length = 0; logEl.textContent = ''; });
+})();
