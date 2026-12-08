@@ -1,4 +1,4 @@
-// SOLAR PANEL · THE CONSOLE (Dec 8, 2026).
+// SOLAR HUB · THE CONSOLE (Dec 8, 2026).
 //
 // William's layout:
 //   Bank 1  Redodo controller + WattCycle battery      Bank 4  Redodo (solar room)
@@ -138,7 +138,7 @@
   function hero() {
     const bats = ['b1-wc', 'b5-wc'].map((sl) => [sl, state[sl]]).filter(([, s]) => s && s.data && s.data.info);
     if (!bats.length) {
-      $('hero').innerHTML = `<div class="label">SOLAR PANEL</div><div class="big" style="font-size:28px">${L.records().length ? 'Connecting to your gear…' : 'Nothing set up yet'}</div><div class="sub">${L.records().length ? 'Banks fill in as each device answers.' : 'Tap SET UP DEVICES and pick each one from Chrome’s list.'}</div>`;
+      $('hero').innerHTML = `<div class="label">SOLAR HUB</div><div class="big" style="font-size:28px">${L.records().length ? 'Connecting to your gear…' : 'Nothing set up yet'}</div><div class="sub">${L.records().length ? 'Banks fill in as each device answers.' : 'Tap SET UP DEVICES and pick each one from Chrome’s list.'}</div>`;
       return;
     }
     const [lowSl, low] = bats.sort((a, b) => a[1].data.info.soc - b[1].data.info.soc)[0];

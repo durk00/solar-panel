@@ -1,6 +1,6 @@
 {
-  "name": "Solar Panel",
-  "short_name": "Solar Panel",
+  "name": "Solar Hub",
+  "short_name": "Solar Hub",
   "description": "Read-only console for William's batteries, charge controllers and Victron chargers.",
   "start_url": "./",
   "scope": "./",
