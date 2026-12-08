@@ -1,19 +1,22 @@
 // SOLAR HUB · THE WHEEL (Dec 8, 2026).
 //
-// William, 9:08-9:16: the wheel turns toward you, bottom to top, "it doesn't stop for anything, it just
+// William, 9:08-9:26: the wheel turns toward you, bottom to top, "it doesn't stop for anything, it just
 // keeps moving slowly" ... it starts connecting as it rolls up, before it's in view (a connect takes
 // about 3 s) ... a few seconds on top is plenty to read it ... then as it rolls over it slowly goes dim
 // and disconnects, and only then does the next one coming up start to connect.
 //
+// 9:26: "we need more time for it to connect ... slow it down ... let it slowly get brighter and brighter."
 // So the wheel rolls without stopping, a quarter turn every TURN ms. Each dial's position decides its
 // Bluetooth: crossing CONNECT_AT on the way up it is handed to link.js (onApproach), crossing LEAVE_AT
 // past the top it is let go (onLeave) and fades. The two windows never overlap. While moving, each dial
 // is foreshortened around the wheel with a slight lean (a mild Dali melt); on top it reads flat.
 // Light on a 4 GB Chromebook: about 30 frames a second, four transforms a frame. Hover holds the wheel.
 (() => {
-  const TURN = 10000;          // ms per quarter turn
-  const CONNECT_AT = 50;       // degrees below the top: start connecting (~5.5 s before the top)
-  const LEAVE_AT = -28;        // degrees past the top: let go and fade (~3 s after the top)
+  const TURN = 16000;          // ms per quarter turn (about a minute all the way around)
+  const CONNECT_AT = 70;       // degrees below the top: start connecting (~12 s before the top; the first
+                               // reading lands ~5-6 s later, then it brightens over ~4 s on the way up)
+  const LEAVE_AT = -18;        // degrees past the top: let go and fade (~3 s after the top). 70 + 18 = 88,
+                               // just under the 90 between dials, so two are never connected at once
   function mount(wheel, faces, labels, dots, hooks) {
     const n = faces.length, step = 360 / n, speed = step / TURN;   // degrees per ms
     let phi = 0, held = false, last = 0, raf = 0, W = 0, H = 0, R = 0, owner = null, jumpTo = null;
