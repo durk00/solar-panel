@@ -49,8 +49,10 @@ Found with the explorer (`explorer.html`), on William's gear. **Read requests on
 | 6–8 | `0000` | load V / A / W (DC load off) | load off |
 | 9 | `00f9` | panel V ×0.1 = 24.9 V | 23.4 V a few minutes earlier, climbing |
 
-`0x010A`–`0x010D` read `0007 0003 0000 0002`, then `0009 0003 0000 0002`, then `000a 0004 0000 0002` (8:06 AM, app: 10 W, MPPT): **`0x010A` = panel W**, **`0x010B` = panel A ×0.1** (27.7 V × 0.4 A ≈ 11 W), **`0x010D` low byte = charge stage** (2 = MPPT, same numbering as the Renogy list above). The stage is fully confirmed once it's seen changing (off at night, boost, float). **`0x0120`–`0x0122` read all zeros while charging on Redodo**, so the Renogy stage spot isn't used.
+`0x010A`–`0x010D` read `0007 0003 0000 0002`, then `0009 0003 0000 0002`, then `000a 0004 0000 0002` (8:06 AM, app: 10 W, MPPT): **`0x010A` = panel W**, **`0x010B` = energy taken in today, Wh** (confirmed 11:38: Bank 2 read 692 at 11:36, the Redodo app said 701 Wh at 11:38; the morning's 3 and 4 were the first Wh), **`0x010D` low byte = charge stage** (2 = MPPT, same numbering as the Renogy list above). The stage is fully confirmed once it's seen changing (off at night, boost, float). **`0x0120`–`0x0122` read all zeros while charging on Redodo**, so the Renogy stage spot isn't used.
 
 ## Victron (Orion-Tr Smart 18 A, SmartSolar MPPT 100/30)
 
 Not explored yet. These use Victron's documented **Instant Readout** BLE advertisement (manufacturer ID 0x02E1), AES-CTR encrypted with each device's key from VictronConnect. Listening needs Chrome's "Experimental Web Platform features" flag.
+
+`0x010E`–`0x0117` (read raw, Bank 2 at 11:36): `0000 02ee 0009 3ed3 0000 01ac 0000 0000 0000 0000` — not decoded yet; possibly daily maxima and lifetime totals.

@@ -97,7 +97,9 @@
   // Dec 8, 7:56-8:06 AM, Bank 2: 0x010A-0x010D read 0007 0003 0000 0002, 0009 0003 0000 0002, 000a 0004 0000 0002
   // while the app showed MPPT and 7, 9, 10 W: 0x010A = panel W, 0x010B = panel A x0.1, 0x010D low byte = stage
   // (2 = MPPT). The stage is fully confirmed once it is seen changing (off at night, float, boost).
-  const redodoMore = (w) => ({ pvW: w[0] ?? 0, pvA: (w[1] ?? 0) / 10, stage: { code: (w[3] ?? 0) & 0xff, name: RD_STAGES[(w[3] ?? 0) & 0xff] || `stage ${(w[3] ?? 0) & 0xff}`, raw: w } });
+  // 11:38: 0x010B is energy taken in today, in Wh: Bank 2 read 692 at 11:36 and the Redodo app said 701 Wh at
+  // 11:38 (about 300 W for 2 minutes adds ~10 Wh); this morning's 3 and 4 were the first few Wh, not amps.
+  const redodoMore = (w) => ({ pvW: w[0] ?? 0, todayWh: w[1] ?? 0, stage: { code: (w[3] ?? 0) & 0xff, name: RD_STAGES[(w[3] ?? 0) & 0xff] || `stage ${(w[3] ?? 0) & 0xff}`, raw: w } });
 
   // ---- Victron Instant Readout ----
   // Manufacturer data after the 0x02E1 ID: 0x10 and one more prefix byte, model (2, LE), record type
