@@ -239,6 +239,7 @@
           ['Battery sensor', l.batteryC == null ? 'None fitted' : l.batteryC + '°C'],
           ['Panel volts / amps / watts', 'Shown once a sunny run confirms where the controller keeps them'],
           ['Raw words (0x0100…)', `<span style="font-weight:500">${l.raw.map((w) => w.toString(16).padStart(4, '0')).join(' ')}</span>`],
+          ['Raw words (0x010A…)', `<span style="font-weight:500">${rd.data.more ? rd.data.more.map((w) => w.toString(16).padStart(4, '0')).join(' ') : '—'}</span>`],
         ]);
       }
       if (!both && !(rd && rd.data)) html += `<p class="help">${esc((rd && rd.note) || 'No readings yet.')}</p>`;
