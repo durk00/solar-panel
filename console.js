@@ -166,7 +166,7 @@
   // ---- detail (tap a bank) ----
   // Banks 1 and 5 have a battery and a controller: two buttons at the top switch between them, and the
   // box keeps updating while it's open. Nothing is disconnected to switch; both are read all along.
-  let openBank = null, openTab = 'battery';
+  let openBank = null, openTab = 'battery', lastDetail = '', pressedAt = 0;
   function detail(bank, tab, refresh) {
     const box = $('detail');
     openBank = bank; if (tab) openTab = tab;
@@ -208,7 +208,7 @@
       if (showCtl && both && !(rd && rd.data && rd.data.live)) html += `<p class="help">${esc(missing.includes(`b${bank}-rd`) ? 'The controller hasn’t been reconnected yet: use the RECONNECT button above.' : (rd && rd.note) || 'Waiting for the controller; it’s checked about every half minute.')}</p>`;
       if (showCtl && rd && rd.data && rd.data.live) {
         const l = rd.data.live;
-        html += `<h3 style="font-size:12px;color:var(--dim);margin-top:14px">CONTROLLER · ${esc(tagFor(rd))}</h3>` + rows([
+        html += `<h3 style="font-size:12px;color:var(--dim);margin-top:14px">CONTROLLER · ${rd.status === 'live' && Date.now() - rd.at < 120000 ? 'LIVE' : 'STALE · last read ' + new Date(rd.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</h3>` + rows([
           ['Stage', esc(rd.data.stage ? rd.data.stage.name : '—')],
           ['Battery', `${f1(l.volts)} V`],
           ['Controller temp', l.controllerC == null ? '—' : l.controllerC + '°C'],
@@ -219,11 +219,17 @@
       }
       if (!both && !(rd && rd.data)) html += `<p class="help">${esc((rd && rd.note) || 'No readings yet.')}</p>`;
     }
+    html += '<p style="margin-top:14px"><button type="button" data-close>CLOSE</button></p>';
+    // Redraw only when something changed, and never just after a press: replacing a button between
+    // press and release loses the click.
+    if (refresh && (html === lastDetail || Date.now() - pressedAt < 2500)) return;
+    lastDetail = html;
     const top = box.scrollTop;
-    box.innerHTML = html + '<p style="margin-top:14px"><button type="button" data-close>CLOSE</button></p>';
+    box.innerHTML = html;
     if (refresh) box.scrollTop = top; else box.showModal();
   }
-  $('detail').addEventListener('close', () => { openBank = null; });
+  $('detail').addEventListener('close', () => { openBank = null; lastDetail = ''; });
+  $('detail').addEventListener('pointerdown', () => { pressedAt = Date.now(); });
   $('detail').addEventListener('click', async (e) => {
     if (e.target === $('detail') || e.target.closest('[data-close]')) return $('detail').close();
     const tb = e.target.closest('[data-tab]');
