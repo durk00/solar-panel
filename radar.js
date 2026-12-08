@@ -105,7 +105,8 @@
       card.appendChild(t);
       if (battery) host.querySelector(`[data-side="${bank}"]`).appendChild(card);
       else { card.classList.add('rface'); drum.appendChild(card); faces.push(card); }
-      els[key] = { solid: battery, card, g, name: t.children[0], l1: t.children[1], l2: t.children[2], l3: t.children[3], w: t.children[4], flowKey: '' };
+      els[key] = { solid: true,   // 14:35: every ring is solid now (blue = charging, dim amber = drawn down); only the wheel moves
+        card, g, name: t.children[0], l1: t.children[1], l2: t.children[2], l3: t.children[3], w: t.children[4], flowKey: '' };
     });
     // The dial at the top of the wheel is the one connected (Link.focus); B6 is the Victron charge controller.
     if (window.Wheel) wheel = window.Wheel.mount(drum, faces, [1, 2, 3, 4, 5, 6], host.querySelector('.rdots'), {
