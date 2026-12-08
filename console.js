@@ -247,6 +247,7 @@
           ['Battery sensor', l.batteryC == null ? 'None fitted' : l.batteryC + '°C'],
           ['Last visit took', rd.data.visitMs ? `${(rd.data.visitMs / 1000).toFixed(1)} s · ${esc(rd.note && rd.status !== 'live' ? rd.note : 'answered')}` : '—'],
           ['Raw words (0x0100…)', `<span style="font-weight:500">${l.raw.map((w) => w.toString(16).padStart(4, '0')).join(' ')}</span>`],
+          ['Raw words (0x010E…)', `<span style="font-weight:500">${rd.data.today ? rd.data.today.map((w) => w.toString(16).padStart(4, '0')).join(' ') : '— (comes around on its next turn)'}</span>`],
           ['Raw words (0x010A…)', `<span style="font-weight:500">${rd.data.more ? rd.data.more.map((w) => w.toString(16).padStart(4, '0')).join(' ') : '—'}</span>`],
         ]);
       }
