@@ -194,6 +194,8 @@
   // box keeps updating while it's open. Nothing is disconnected to switch; both are read all along.
   let openBank = null, openTab = 'battery', lastDetail = '', pressedAt = 0;
   function detail(bank, tab, refresh) {
+    // 13:39: on a device with nothing set up yet, a tap on any dial opens SET UP DEVICES instead of an empty box
+    if (!refresh && !DEMO && !L.records().length) return setup();
     const box = $('detail');
     openBank = bank; if (tab) openTab = tab;
 
