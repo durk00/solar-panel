@@ -267,7 +267,11 @@
 
   async function attempt(device, outer, hooks, log) {
     let server;
-    try { server = await device.gatt.connect(); } catch (e) { return { why: `could not connect: ${e.message}` }; }
+    // Dec 8: the card sat on CONNECTING. Every Bluetooth step now has a time limit and says when it's done.
+    const limit = (p, ms, what) => Promise.race([p, wait(ms).then(() => { throw new Error(`${what} took too long`); })]);
+    log('Step: connecting');
+    try { server = await limit(device.gatt.connect(), 20000, 'connecting'); } catch (e) { try { device.gatt.disconnect(); } catch (x) {} return { why: `could not connect: ${e.message}` }; }
+    log('Step: connected, finding its service');
     let done, result = {};
     const finished = new Promise((r) => { done = r; });
     const gone = () => done({ refused: !(session && session.st.replied), why: 'it disconnected' });
@@ -276,7 +280,7 @@
     try {
       // Most C1000s use service ff09; some Anker gear puts the same protocol on 2215.
       let svc = null, cmdCh, pair = null;
-      for (const t of TRANSPORTS) { try { svc = await server.getPrimaryService(t.svc); pair = t; break; } catch (e) {} }
+      for (const t of TRANSPORTS) { try { svc = await limit(server.getPrimaryService(t.svc), 8000, 'service'); pair = t; break; } catch (e) {} }
       if (!svc) {
         let seen = []; try { seen = (await server.getPrimaryServices()).map((x) => x.uuid.startsWith('0000') ? x.uuid.slice(4, 8) : x.uuid.slice(0, 8)); } catch (e) {}
         const legacy = seen.includes('1780');
@@ -298,8 +302,10 @@
         } });
       const feed = Framer((f) => session.onFrame(f).catch((e) => log(`frame error: ${e.message}`)));
       tel.addEventListener('characteristicvaluechanged', (ev) => feed(new Uint8Array(ev.target.value.buffer.slice(ev.target.value.byteOffset, ev.target.value.byteOffset + ev.target.value.byteLength))));
-      await tel.startNotifications();
-      await session.start();
+      log('Step: listening');
+      await limit(tel.startNotifications(), 10000, 'listening');
+      log('Step: handshake');
+      await limit(session.start(), 10000, 'first handshake message');
       // Gen 2 sends nothing until asked once it's authorized.
       const askGen2 = (async () => {
         for (let i = 0; i < 60 && !session.st.authorized; i++) await wait(500);
