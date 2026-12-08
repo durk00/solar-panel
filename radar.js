@@ -252,7 +252,7 @@
     else if (!radar && window.Link && window.Link.unfocus) window.Link.unfocus();
   }
   document.addEventListener('DOMContentLoaded', () => {
-    let saved = 'plain'; try { saved = localStorage.getItem(KEY) || 'plain'; } catch (e) {}
+    let saved = 'radar'; try { saved = localStorage.getItem(KEY) || 'radar'; } catch (e) {}
     if (/[?&]look=radar/.test(location.search)) saved = 'radar';
     setLook(saved === 'radar');
     $('look').addEventListener('click', () => setLook(!on()));
