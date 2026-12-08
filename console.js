@@ -312,13 +312,13 @@
 
   // ---- wiring ----
   $('setup').addEventListener('click', setup);
-  // INFO: COPY buttons for the two Chrome settings (a page can't open chrome:// links itself)
+  // INFO: click an address to copy it (a page can't open chrome:// links itself)
   document.addEventListener('click', async (e) => {
-    const b = e.target.closest('.ri-copy'); if (!b) return;
-    const t = b.dataset.copy;
-    try { await navigator.clipboard.writeText(t); b.textContent = 'COPIED'; }
-    catch (err) { const r = document.createRange(); r.selectNodeContents(b.previousElementSibling); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); b.textContent = 'SELECTED: CTRL+C'; }
-    setTimeout(() => { b.textContent = 'COPY'; }, 2500);
+    const b = e.target.closest('.ri-flag'); if (!b) return;   // 12:03: clicking the address copies it
+    const done = b.nextElementSibling;
+    try { await navigator.clipboard.writeText(b.dataset.copy); done.textContent = 'COPIED · right-click the address bar, Paste, Enter'; b.classList.add('copied'); }
+    catch (err) { const r = document.createRange(); r.selectNodeContents(b); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); done.textContent = 'Selected: press Ctrl+C'; }
+    setTimeout(() => { done.textContent = ''; b.classList.remove('copied'); }, 4000);
   });
   document.addEventListener('click', (e) => { const d = document.querySelector('.railinfo'); if (d && d.open && !e.target.closest('.railinfo')) d.open = false; });   // INFO closes on a click elsewhere
   // One button walks through whatever Chrome didn't hand back: each tap opens Chrome's list for the next one.

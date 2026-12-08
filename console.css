@@ -147,3 +147,7 @@ dialog::-webkit-scrollbar { display: none; }
 .railinfo b { color: var(--text); }
 /* 12:02: the addresses big enough to read and grab by hand (one click selects the whole address) */
 .railinfo .ri-flag { font-size: 12px; line-height: 1.45; padding: 4px 6px; margin: 2px 0; background: #05080b; border-radius: 6px; cursor: text; }
+.railinfo .ri-flag { cursor: copy; border: 1px solid var(--line); }
+.railinfo .ri-flag:hover { border-color: var(--dim); }
+.railinfo .ri-flag.copied { border-color: var(--text); }
+.railinfo .ri-done { display: block; min-height: 1em; font-size: 10px; color: var(--text); letter-spacing: 0.06em; }
