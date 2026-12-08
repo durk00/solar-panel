@@ -44,8 +44,8 @@ body.radar .help a { color: var(--amber) !important; }
   background: radial-gradient(ellipse 42% 52% at 50% 50%, #151d27 0%, #121922 55%, transparent 100%);
   -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 13%, #000 87%, transparent 100%); mask-image: linear-gradient(180deg, transparent 0, #000 13%, #000 87%, transparent 100%); }
 .rface { position: absolute; left: 0; top: 0; width: 250px; padding: 4px 0 0; will-change: transform; transform-origin: 50% 50%; backface-visibility: hidden; opacity: 0.28; transition: opacity 1.8s ease; }
-.rface.front { opacity: 0.55; }   /* in the connect window, connecting */
-.rface.front.lit { opacity: 1; }
+.rface.front { opacity: 0.42; }   /* in the connect window, connecting */
+.rface.front.lit { opacity: 1; transition: opacity 4s ease-in; }   /* connected: brightens slowly; letting go fades over 1.8 s */
 .rface .rg-svg { width: 200px; }
 .rface .rg-text { font-size: 12px; min-height: 0; }
 .rface .rg-name { font-size: 14px; }
