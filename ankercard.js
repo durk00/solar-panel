@@ -52,7 +52,8 @@
   // 18:08, William sent a photo of his: charcoal bodies with rounded corners, a warm yellow light bar
   // across the top of the C1000, a small black screen in the middle, teal lights in the side vents
   // and a teal-ringed button on the expansion. 18:12: the two set apart, joined by the thick black
-  // expansion cable. No logo needed, and the expansion can be slimmer than
+  // expansion cable. 18:16: it's stiff; it leaves the C1000 a quarter of the way up and enters the
+  // expansion at its middle. No logo needed, and the expansion can be slimmer than
   // the real one. The numbers glow on the screens; the face is otherwise plain.
   function drawBig(r) {
     const b = r && r.battery, x = r && r.expansion, hasExp = !r || r.expansions === null || r.expansions > 0;
@@ -69,9 +70,9 @@
       <text class="akb-in" x="124" y="98">${inW}</text>
       <rect class="akb-track" x="34" y="124" width="140" height="6" rx="3"/>${bar(34, 124, 140, b)}
       ${vents(188, 50, 140)}
-      ${hasExp ? `<path class="akb-cable-edge" d="M211 140 C230 140 232 151 240 151 C248 151 250 140 267 140"/>
-      <path class="akb-cable" d="M211 140 C230 140 232 151 240 151 C248 151 250 140 267 140"/>
-      <rect class="akb-plug" x="203" y="134" width="9" height="12" rx="2"/><rect class="akb-plug" x="266" y="134" width="9" height="12" rx="2"/>
+      ${hasExp ? `<path class="akb-cable-edge" d="M211 120 C228 127 249 125 267 117"/>
+      <path class="akb-cable" d="M211 120 C228 127 249 125 267 117"/>
+      <rect class="akb-plug" x="203" y="114" width="9" height="12" rx="2"/><rect class="akb-plug" x="266" y="111" width="9" height="12" rx="2"/>
       <rect class="akb-body" x="264" y="78" width="122" height="78" rx="14"/>
       <rect class="akb-face" x="274" y="90" width="76" height="42" rx="6"/>
       <text class="akb-lbl" x="281" y="104">EXPANSION</text>
