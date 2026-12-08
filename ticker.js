@@ -26,6 +26,22 @@
     if (!absorb.who.includes(name)) { absorb.who.push(name); saveAbsorb(); }
     add(`${name} reached absorption`);
   }
+  // 11:38: energy taken in today, from each controller's own count (Redodo 0x010B Wh; Victron yield), kept with
+  // the day so a reload doesn't start from zero. Counted out of the controllers that are set up.
+  let todayWh = {};
+  try { todayWh = JSON.parse(localStorage.getItem(KEY + '_wh') || '{}'); } catch (e) {}
+  function setWh(slot, wh) {
+    todayWh[slot] = { wh: Math.round(wh), day: new Date().toDateString() };
+    try { localStorage.setItem(KEY + '_wh', JSON.stringify(todayWh)); } catch (e) {}
+    render();
+  }
+  function whTotal() {
+    const d = new Date().toDateString(), got = Object.values(todayWh).filter((x) => x.day === d);
+    return { wh: got.reduce((a, x) => a + x.wh, 0), n: got.length };
+  }
+  // out of however many controllers are set up (the Victron charge controller counts once it's paired)
+  const expected = () => { try { const n = window.Link.records().filter((r) => r.family === 'redodo' || r.slot === 'vic-solar').length; return n || 5; } catch (e) { return 5; } };
+  const whText = () => { const t = whTotal(), e = expected(); return t.n ? `${t.wh.toLocaleString()} Wh${t.n < e ? ` (${t.n} of ${e} so far)` : ''}` : ''; };
   // 11:29: one opening line, once both batteries have answered (or after 30 s with what's known)
   const flowWord = (i) => (i.amps >= 2 ? `charging +${Math.round(i.amps * 10) / 10} A` : i.amps <= -2 ? `drawing ${Math.round(-i.amps * 10) / 10} A` : 'resting');
   function openLine(force) {
@@ -33,7 +49,7 @@
     const keys = Object.keys(snaps).sort();
     if (!force && keys.length < 2) return;
     opened = true;
-    add('Opened' + (keys.length ? ' · ' + keys.map((k) => `Battery ${k[1]} ${snaps[k].soc}% ${flowWord(snaps[k])}`).join(' · ') : ''));
+    add('Opened' + (whTotal().n ? ` · ${whText()} in today` : '') + (keys.length ? ' · ' + keys.map((k) => `Battery ${k[1]} ${snaps[k].soc}% ${flowWord(snaps[k])}`).join(' · ') : ''));
   }
   setTimeout(() => openLine(true), 30000);
   try { events = JSON.parse(localStorage.getItem(KEY) || '[]').filter((e) => Date.now() - e.t < KEEP_MS); } catch (e) { events = []; }
@@ -87,10 +103,12 @@
       else if (stageMoved) add(`${name} ${STAGE[me.stage] || me.stage} → ${STAGE[code] || code}`);
       me.on = on;
       if (code != null) me.stage = code;
+      if (l.todayWh != null) setWh(slot, l.todayWh);
       if (me.day !== today()) { me.day = today(); me.high = 0; }
       if (l.chargeW >= 50 && l.chargeW >= (me.high || 0) * 1.25) { if (me.high) add(`${name} new high today: ${l.chargeW} W`); me.high = l.chargeW; }
       else if (l.chargeW > (me.high || 0)) me.high = l.chargeW;
     } else if (slot.startsWith('vic-') && d.state) {
+      if (slot === 'vic-solar' && d.yieldKWh != null) setWh(slot, d.yieldKWh * 1000);
       if (!me.first && me.state && d.state !== me.state) { if (d.state === 'Absorption') reached(name); else add(`${name} ${String(me.state).toUpperCase()} → ${String(d.state).toUpperCase()}`); }
       me.state = d.state;
       if (d.error && d.error !== me.err) add(`${name} reports error ${d.error}`, true);
@@ -111,7 +129,8 @@
     if (!built) build();
     const track = document.querySelector('#ticker .tk-track'); if (!track) return;
     const recent = events.slice(-14).reverse();
-    const tally = `<span class="tk-item tk-tally">ABSORPTION TODAY: ${absorb.who.length ? esc(absorb.who.join(' · ')) : 'none yet'}</span><span class="tk-sep">·</span>`;
+    const wt = whText();
+    const tally = (wt ? `<span class="tk-item tk-tally">TAKEN IN TODAY: ${esc(wt)}</span><span class="tk-sep">·</span>` : '') + `<span class="tk-item tk-tally">ABSORPTION TODAY: ${absorb.who.length ? esc(absorb.who.join(' · ')) : 'none yet'}</span><span class="tk-sep">·</span>`;
     const items = tally + (recent.length ? recent.map((e) => `<span class="tk-item${e.warn ? ' tk-warn' : ''}"><i>${hm(e.t)}</i> ${esc(e.text)}</span>`).join('<span class="tk-sep">·</span>')
       : '<span class="tk-item"><i>—</i> Waiting for the first readings…</span>');
     const html = items + '<span class="tk-sep">·</span>';
@@ -125,7 +144,7 @@
     let box = $('tickerLog');
     if (!box) { box = document.createElement('dialog'); box.id = 'tickerLog'; document.body.appendChild(box); box.addEventListener('click', (e) => { if (e.target === box || e.target.closest('[data-close]')) box.close(); }); }
     const list = events.slice().reverse();
-    box.innerHTML = `<h3>TODAY’S LOG</h3><p class="help" style="margin:0 0 8px">Absorption today: ${absorb.who.length ? esc(absorb.who.join(', ')) : 'none yet'}</p><div class="tk-log">${list.length ? list.map((e) => `<div class="${e.warn ? 'tk-warn' : ''}"><i>${hm(e.t)}</i>${esc(e.text)}</div>`).join('') : '<p class="help">Nothing logged yet today.</p>'}</div><p style="margin-top:12px"><button type="button" data-close>CLOSE</button></p>`;
+    box.innerHTML = `<h3>TODAY’S LOG</h3><p class="help" style="margin:0 0 8px">${whText() ? `Taken in today: ${esc(whText())} · ` : ''}Absorption today: ${absorb.who.length ? esc(absorb.who.join(', ')) : 'none yet'}</p><div class="tk-log">${list.length ? list.map((e) => `<div class="${e.warn ? 'tk-warn' : ''}"><i>${hm(e.t)}</i>${esc(e.text)}</div>`).join('') : '<p class="help">Nothing logged yet today.</p>'}</div><p style="margin-top:12px"><button type="button" data-close>CLOSE</button></p>`;
     box.showModal();
   }
 

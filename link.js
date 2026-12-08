@@ -155,7 +155,7 @@
         const data = {};
         if (tf) data.today = P.words(tf);
         if (lf) data.live = P.redodoLive(P.words(lf));
-        if (mf) { data.more = P.words(mf); const m = P.redodoMore(data.more); data.stage = m.stage; if (data.live) { data.live.pvW = m.pvW; data.live.pvA = m.pvA; } }
+        if (mf) { data.more = P.words(mf); const m = P.redodoMore(data.more); data.stage = m.stage; if (data.live) { data.live.pvW = m.pvW; data.live.todayWh = m.todayWh; } }
         data.visitMs = Date.now() - t0;
         if (data.live) { emit(rec.id, { status: 'live', staleAfter: WHEEL_STALE, data, at: Date.now(), connected: true }); if (!stay) break; }
         for (let i = 0; i < 8 && here(); i++) await wait(500);   // no answer yet: ask again shortly
@@ -219,7 +219,7 @@
       const mf = await ask(ch, ch, P.RD_MORE, P.modbusFrame);   // 0x0120 is no longer asked: the stage isn't there on Redodo
       const data = {};
       if (lf) data.live = P.redodoLive(P.words(lf));
-      if (mf) { data.more = P.words(mf); const m = P.redodoMore(data.more); data.stage = m.stage; if (data.live) { data.live.pvW = m.pvW; data.live.pvA = m.pvA; } }
+      if (mf) { data.more = P.words(mf); const m = P.redodoMore(data.more); data.stage = m.stage; if (data.live) { data.live.pvW = m.pvW; data.live.todayWh = m.todayWh; } }
       data.visitMs = Date.now() - t0;
       if (data.live) emit(rec.id, { status: 'live', staleAfter, data, at: Date.now() });
       else emit(rec.id, { status: 'offline', staleAfter, note: 'It connected but didn’t answer this time.' });
