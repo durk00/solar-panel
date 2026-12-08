@@ -158,13 +158,20 @@
   function draw() {
     $('grid').innerHTML = [1, 2, 3, 4, 5].map(bankCard).join('') + victronCard();
     orionStrip(); hero(); rail();
+    if (openBank != null && $('detail').open) detail(openBank, null, true);
     const live = SLOTS.filter((x) => state[x.slot]?.status === 'live').length, total = L.records().length;
     $('status').innerHTML = DEMO ? '<b>DEMO</b> · MADE-UP NUMBERS' : `${live} OF ${total} DEVICES ANSWERING · READ ONLY${missing.length ? ` · <b>${missing.length} TO RECONNECT</b>` : ''}`;
   }
 
   // ---- detail (tap a bank) ----
-  function detail(bank) {
+  // Banks 1 and 5 have a battery and a controller: two buttons at the top switch between them, and the
+  // box keeps updating while it's open. Nothing is disconnected to switch; both are read all along.
+  let openBank = null, openTab = 'battery';
+  function detail(bank, tab, refresh) {
     const box = $('detail');
+    openBank = bank; if (tab) openTab = tab;
+    const both = bank === 1 || bank === 5;
+    const showBat = !both || openTab === 'battery', showCtl = !both || openTab === 'controller';
     const rows = (pairs) => `<dl class="rows">${pairs.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
     let html = '';
     const missHere = SLOTS.filter((x) => String(x.bank) === String(bank) && missing.includes(x.slot));
@@ -174,9 +181,10 @@
       html = `<h3>${bank === 'V' ? 'VICTRON CHARGE CONTROLLER' : 'VICTRON DC-DC CHARGER'}</h3>` + html +
         (s && s.data ? rows(Object.entries(s.data).filter(([k]) => k !== 'kind').map(([k, v]) => [esc(k), esc(v)])) : `<p class="help">${esc(s?.note || 'No broadcast heard yet.')}</p>`);
     } else {
-      html = `<h3>BANK ${bank}</h3>` + html;
+      html = `<h3>BANK ${bank}</h3>` + (both ? `<div class="btns" style="margin-bottom:10px"><button type="button" data-tab="battery"${openTab === 'battery' ? ' class="amber" aria-pressed="true"' : ''}>${openTab === 'battery' ? '▸ ' : ''}BATTERY</button><button type="button" data-tab="controller"${openTab === 'controller' ? ' class="amber" aria-pressed="true"' : ''}>${openTab === 'controller' ? '▸ ' : ''}CONTROLLER</button></div>` : '') + html;
       const wc = state[`b${bank}-wc`];
-      if (wc && wc.data && wc.data.info) {
+      if (showBat && wc && !(wc.data && wc.data.info)) html += `<p class="help">${esc(wc.note || 'Waiting for the battery…')}</p>`;
+      if (showBat && wc && wc.data && wc.data.info) {
         const i = wc.data.info, cells = wc.data.cells || [];
         const hi = Math.max(...cells), lo = Math.min(...cells);
         html += `<h3 style="font-size:12px;color:var(--dim)">BATTERY · ${cells.length || i.cellCount} CELLS</h3><div class="cells">` +
@@ -197,9 +205,10 @@
         ]);
       }
       const rd = state[`b${bank}-rd`];
-      if (rd && rd.data && rd.data.live) {
+      if (showCtl && both && !(rd && rd.data && rd.data.live)) html += `<p class="help">${esc(missing.includes(`b${bank}-rd`) ? 'The controller hasn’t been reconnected yet: use the RECONNECT button above.' : (rd && rd.note) || 'Waiting for the controller; it’s checked about every half minute.')}</p>`;
+      if (showCtl && rd && rd.data && rd.data.live) {
         const l = rd.data.live;
-        html += `<h3 style="font-size:12px;color:var(--dim);margin-top:14px">CONTROLLER</h3>` + rows([
+        html += `<h3 style="font-size:12px;color:var(--dim);margin-top:14px">CONTROLLER · ${esc(tagFor(rd))}</h3>` + rows([
           ['Stage', esc(rd.data.stage ? rd.data.stage.name : '—')],
           ['Battery', `${f1(l.volts)} V`],
           ['Controller temp', l.controllerC == null ? '—' : l.controllerC + '°C'],
@@ -208,13 +217,17 @@
           ['Raw words (0x0100…)', `<span style="font-weight:500">${l.raw.map((w) => w.toString(16).padStart(4, '0')).join(' ')}</span>`],
         ]);
       }
-      if (!(wc && wc.data) && !(rd && rd.data)) html += `<p class="help">${esc((wc && wc.note) || (rd && rd.note) || 'No readings yet.')}</p>`;
+      if (!both && !(rd && rd.data)) html += `<p class="help">${esc((rd && rd.note) || 'No readings yet.')}</p>`;
     }
+    const top = box.scrollTop;
     box.innerHTML = html + '<p style="margin-top:14px"><button type="button" data-close>CLOSE</button></p>';
-    box.showModal();
+    if (refresh) box.scrollTop = top; else box.showModal();
   }
+  $('detail').addEventListener('close', () => { openBank = null; });
   $('detail').addEventListener('click', async (e) => {
     if (e.target === $('detail') || e.target.closest('[data-close]')) return $('detail').close();
+    const tb = e.target.closest('[data-tab]');
+    if (tb) return detail(openBank, tb.dataset.tab, true);
     const rc = e.target.closest('[data-rc]');
     if (rc) { try { await L.reconnect(rc.dataset.rc); missing = missing.filter((m) => m !== rc.dataset.rc); $('detail').close(); draw(); } catch (err) { rc.textContent = 'NOT PICKED'; } }
   });
@@ -261,7 +274,7 @@
   const soundBtn = () => { $('sound').textContent = soundOn ? 'SOUND ON' : 'SOUND OFF'; };
   $('sound').addEventListener('click', () => { soundOn = !soundOn; try { localStorage.setItem('solarpanel_sound', soundOn ? 'on' : 'off'); } catch (e) {} soundBtn(); if (soundOn) ding(); });
   soundBtn();
-  $('grid').addEventListener('click', (e) => { const c = e.target.closest('[data-bank]'); if (c) detail(c.dataset.bank === 'V' ? 'V' : +c.dataset.bank); });
+  $('grid').addEventListener('click', (e) => { const c = e.target.closest('[data-bank]'); if (c) detail(c.dataset.bank === 'V' ? 'V' : +c.dataset.bank, 'battery'); });
   $('grid').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const c = e.target.closest('[data-bank]'); if (c) detail(c.dataset.bank === 'V' ? 'V' : +c.dataset.bank); } });
   $('orion').addEventListener('click', () => detail('O'));
 
