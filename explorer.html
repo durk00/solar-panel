@@ -16,6 +16,8 @@
   ol { margin: 6px 0 6px 1.3em; padding: 0; }
   .row { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; }
   button { padding: 12px 18px; border-radius: 10px; border: 2px solid var(--amber); background: #1e2a37; color: var(--amber); font: 700 16px ui-monospace, monospace; cursor: pointer; }
+  .ask { display: flex; gap: 10px; align-items: flex-start; margin: 14px 0 0; cursor: pointer; }
+  .ask input { width: 22px; height: 22px; flex: 0 0 22px; margin-top: 2px; accent-color: var(--amber); }
   button:disabled { opacity: 0.4; cursor: default; }
   button.quiet { border-color: var(--dim); color: var(--dim); }
   #log { background: var(--panel); border: 2px solid var(--line); border-radius: 10px; padding: 12px; min-height: 240px; max-height: 60vh; overflow: auto; font-size: 13px; white-space: pre-wrap; word-break: break-all; }
@@ -36,6 +38,7 @@
     <li>Tap <b>Pick a device</b>, choose one, and wait about half a minute while it reads and listens.</li>
     <li>Do the next device. When you've done them all, tap <b>Copy the report</b> and paste it to Claude.</li>
   </ol>
+  <label class="ask"><input type="checkbox" id="ask"> <b>Also ask for readings</b>: the Redodos and WattCycles only talk when asked. With this ticked, the page sends them the same "give me your readings" questions their phone apps send. Read requests only: it has no way to send a command that changes a setting.</label>
   <div class="row">
     <button id="pick" type="button">Pick a device</button>
     <button id="copy" type="button">Copy the report</button>
@@ -43,6 +46,7 @@
   </div>
   <div id="log" aria-live="polite"></div>
 </div>
-<script src="explorer.js?v=3"></script>
+<script src="asking.js?v=4"></script>
+<script src="explorer.js?v=4"></script>
 </body>
 </html>
