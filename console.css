@@ -90,3 +90,7 @@ header .btns { justify-content: center; }
 .strip .sv i { font-style: normal; color: var(--dim); font-size: 12px; letter-spacing: 0.1em; }
 .strip .sv b { display: inline-block; }
 .strip .sw[hidden] { display: none !important; }
+/* 10:15: the bank box fits; no slide bar on the side (it still scrolls with the wheel or a swipe if a small
+   screen ever needs it) */
+dialog { max-height: 92vh; scrollbar-width: none; }
+dialog::-webkit-scrollbar { display: none; }
