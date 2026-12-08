@@ -191,10 +191,13 @@
   // ---- detail (tap a bank) ----
   // Banks 1 and 5 have a battery and a controller: two buttons at the top switch between them, and the
   // box keeps updating while it's open. Nothing is disconnected to switch; both are read all along.
-  let openBank = null, openTab = 'battery', lastDetail = '', pressedAt = 0;
+  let openBank = null, openTab = 'battery', lastDetail = '', pressedAt = 0, peekSince = {};
   function detail(bank, tab, refresh) {
     const box = $('detail');
     openBank = bank; if (tab) openTab = tab;
+    // Bank 1 / Bank 5: the controller connects only while its CONTROLLER view is open (link.js peek).
+    const ctlSlot = (bank === 1 || bank === 5) && openTab === 'controller' ? `b${bank}-rd` : null;
+    if (!DEMO) { if (ctlSlot) { if (peekSince.slot !== ctlSlot) { peekSince = { slot: ctlSlot, at: Date.now() }; L.peek(ctlSlot); } } else if (peekSince.slot) { peekSince = {}; L.unpeek(); } }
     const both = bank === 1 || bank === 5;
     const showBat = !both || openTab === 'battery', showCtl = !both || openTab === 'controller';
     const rows = (pairs) => `<dl class="rows">${pairs.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
@@ -230,10 +233,12 @@
         ]);
       }
       const rd = state[`b${bank}-rd`];
-      if (showCtl && both && !(rd && rd.data && rd.data.live)) html += `<p class="help">${esc(missing.includes(`b${bank}-rd`) ? 'The controller hasn’t been reconnected yet: use the RECONNECT button above.' : (rd && rd.note) || 'Waiting for the controller; it’s checked about every half minute.')}</p>`;
+      const fresh = rd && rd.at && peekSince.slot === `b${bank}-rd` && rd.at >= peekSince.at;
+      if (showCtl && both && peekSince.slot === `b${bank}-rd` && !fresh) html += `<p class="help">Connecting to the Bank ${bank} controller… (a few seconds; it lets go when you close this or go back to BATTERY)</p>`;
+      if (showCtl && both && !(rd && rd.data && rd.data.live) && peekSince.slot !== `b${bank}-rd`) html += `<p class="help">${esc(missing.includes(`b${bank}-rd`) ? 'The controller hasn’t been reconnected yet: use the RECONNECT button above.' : (rd && rd.note) || 'Waiting for the controller; it’s checked about every half minute.')}</p>`;
       if (showCtl && rd && rd.data && rd.data.live) {
         const l = rd.data.live;
-        html += `<h3 style="font-size:12px;color:var(--dim);margin-top:14px">CONTROLLER · ${Date.now() - rd.at < (rd.staleAfter || 120000) ? `LIVE · read ${ago(rd.at)}` : 'STALE · last read ' + new Date(rd.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</h3>` + rows([
+        html += `<h3 style="font-size:12px;color:var(--dim);margin-top:14px">CONTROLLER · ${both ? (fresh ? `CONNECTED · read ${ago(rd.at)}` : 'LAST LOOK ' + new Date(rd.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })) : Date.now() - rd.at < (rd.staleAfter || 120000) ? `LIVE · read ${ago(rd.at)}` : 'STALE · last read ' + new Date(rd.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</h3>` + rows([
           ['Charging', l.chargeA >= 0.05 ? `${f2(l.chargeA)} A · ${l.chargeW} W into the battery` : 'Not right now'],
           ['Panels', `${f1(l.pvV)} V`],
           ['Stage', rd.data.stage ? `${esc(rd.data.stage.name)} (from 0x010D; confirmed once it changes)` : '—'],
@@ -257,7 +262,7 @@
     box.innerHTML = html;
     if (refresh) box.scrollTop = top; else box.showModal();
   }
-  $('detail').addEventListener('close', () => { openBank = null; lastDetail = ''; });
+  $('detail').addEventListener('close', () => { openBank = null; lastDetail = ''; if (peekSince.slot) { peekSince = {}; L.unpeek(); } });   // closing drops the controller
   $('detail').addEventListener('pointerdown', () => { pressedAt = Date.now(); });
   $('detail').addEventListener('click', async (e) => {
     if (e.target === $('detail') || e.target.closest('[data-close]')) return $('detail').close();
