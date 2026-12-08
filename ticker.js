@@ -103,6 +103,7 @@
       // starting or stopping usually comes with OFF -> MPPT or -> OFF: one line, not two
       if (onOff) add(on ? `${name} started charging ${r1(l.chargeA)} A · ${l.chargeW} W` : `${name} stopped charging`);
       else if (stageMoved && code === 4) reached(name);   // BOOST is the Redodo's absorption
+      else if (stageMoved && code === 5 && me.stage !== 4) { reached(name); add(`${name} on to FLOAT`); }   // Boost happened between visits
       else if (stageMoved) add(`${name} ${STAGE[me.stage] || me.stage} → ${STAGE[code] || code}`);
       me.on = on;
       if (code != null) me.stage = code;
@@ -112,7 +113,7 @@
       else if (l.chargeW > (me.high || 0)) me.high = l.chargeW;
     } else if (slot.startsWith('vic-') && d.state) {
       if (slot === 'vic-solar' && d.yieldKWh != null) setWh(slot, d.yieldKWh * 1000);
-      if (!me.first && me.state && d.state !== me.state) { if (d.state === 'Absorption') reached(name); else add(`${name} ${String(me.state).toUpperCase()} → ${String(d.state).toUpperCase()}`); }
+      if (!me.first && me.state && d.state !== me.state) { if (d.state === 'Absorption' || (d.state === 'Float' && me.state !== 'Absorption')) reached(name); else add(`${name} ${String(me.state).toUpperCase()} → ${String(d.state).toUpperCase()}`); }
       me.state = d.state;
       if (d.error && d.error !== me.err) add(`${name} reports error ${d.error}`, true);
       me.err = d.error;
