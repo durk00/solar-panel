@@ -148,6 +148,9 @@
     // 12:29: everything (batteries too) froze while Bank 1's controller sat on "Connecting…": retrying a
     // controller that won't answer can lock up the Chromebook's Bluetooth. One try per turn; if it doesn't
     // answer, it waits for its next trip around the wheel.
+    // 12:41: but the Chromebook usually won't connect to a controller it hasn't just heard (learned this
+    // morning), so listen first, up to 3 s, then the one try. Never a retry loop.
+    if (here()) await heardNearby(dev, 3000);
     if (here()) server = await connect(dev, 1, 8000);
     if (!server) {
       if (here()) emit(rec.id, { status: 'offline', staleAfter: WHEEL_STALE, note: 'Didn’t answer this turn; next time around.' });
