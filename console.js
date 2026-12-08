@@ -171,7 +171,7 @@
       if (!set) return '';
       const w = s && s.data && ((s.data.info && batteryWarnings(s.data).length) || s.data.error);
       const short = x.bank === 'V' ? 'VIC' : x.bank === 'O' ? 'DCDC' : `B${x.bank}${x.family === 'wattcycle' ? ' BAT' : ' CTL'}`;
-      return `<div class="lamp${w ? ' warn' : s?.status === 'live' ? ' on' : ''}" title="${esc(x.label)}"><i></i>${short}</div>`;
+      return `<div class="lamp${w ? ' warn' : s && s.at && Date.now() - s.at < 120000 ? ' on' : ''}" title="${esc(x.label)}"><i></i>${short}</div>`;
     }).join('');
   }
   function draw() {
@@ -179,7 +179,7 @@
     victronCard(); orionStrip(); hero(); rail();
     if (window.Radar) window.Radar.draw(api);
     if (openBank != null && $('detail').open) detail(openBank, null, true);
-    const live = SLOTS.filter((x) => state[x.slot]?.status === 'live').length, total = L.records().length;
+    const live = SLOTS.filter((x) => state[x.slot]?.at && Date.now() - state[x.slot].at < 120000).length, total = L.records().length;
     const rn = $('rcnext');
     if (rn) { rn.hidden = DEMO || !missing.length; if (missing.length) rn.textContent = `RECONNECT ${(SLOTS.find((x) => x.slot === missing[0]) || {}).label || ''}`.toUpperCase() + (missing.length > 1 ? ` (1 OF ${missing.length})` : ''); }
     $('status').innerHTML = DEMO ? '<b>DEMO</b> · MADE-UP NUMBERS' : !total ? 'NOTHING SET UP YET · TAP <b>SET UP DEVICES</b>' : `${live} OF ${total} ANSWERING${missing.length ? ` · <b>${missing.length} TO RECONNECT</b>` : ''}`;
