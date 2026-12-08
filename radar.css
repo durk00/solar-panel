@@ -171,3 +171,12 @@ body.radar #ticker { margin-top: 6px; }
 .r-flow.r-charge, .r-flow.r-draw { opacity: 1; }
 .r-flow { stroke-width: 4.5; }
 /* 14:57: back to the real 3D roll (flat didn't lower the Chromebook's CPU) */
+/* 15:14: the wheel is one drum turned by Chrome's own animation (no per-frame script). No fade mask over
+   the wheel (costly over moving layers); the dials off the top are dimmed instead. */
+.rwheel { perspective: 1100px; perspective-origin: 50% 50%; -webkit-mask-image: none; mask-image: none; transform-style: flat; }
+.rdrum { position: absolute; inset: 0; transform-style: preserve-3d; will-change: transform; }
+.rface { left: 50%; top: 50%; margin-left: -125px; backface-visibility: hidden; -webkit-backface-visibility: hidden; will-change: auto; }
+.rface { opacity: 0.18; }
+.rface.front { opacity: 0.78; }
+.rface.front.lit { opacity: 1; }
+.rface.waiting, .rface.waiting.lit { opacity: 0.5; }   /* the next one, below: connecting */
