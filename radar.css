@@ -210,3 +210,6 @@ body.radar #ticker { margin-top: 6px; }
 @keyframes spark { 0% { opacity: 1; } 9% { opacity: 0.55; } 14% { opacity: 1; } 37% { opacity: 0.8; } 41% { opacity: 0.4; } 45% { opacity: 1; } 71% { opacity: 0.7; } 76% { opacity: 1; } 90% { opacity: 0.6; } 94% { opacity: 1; } }
 .bat-orbit:not(.charge):not(.draw) i::after { animation: none; }
 @media (prefers-reduced-motion: reduce) { .bat-orbit i::after { animation: none; } }
+/* Dec 9: only the dial is clickable, so only the dial shows the hand */
+.rg { cursor: default; }
+.rg .rg-svg { cursor: pointer; }
