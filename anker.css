@@ -118,6 +118,17 @@ body.radar .strips.floor .clouds { top: 10px; bottom: 10px; align-items: flex-en
 body.radar .clouds .cl-day em { height: 2.4em; }
 @media (max-height: 760px) { body.radar .clouds .cl-day em { height: 1.2em; } }
 /* a very short window: the floor is too low for icons and words, so just day, CLOUD COVER and the percent */
-@media (max-height: 660px) {
-  body.radar .clouds .cl-ico, body.radar .clouds .cl-day em { display: none; }
+/* 16:47, William: keep the icons and NOAA's words on a short window, just smaller: icon beside the day */
+@media (max-height: 700px) {
+  body.radar .strips.floor .clouds { top: auto; bottom: 6px; max-height: calc(100% - 12px); }   /* divider only as tall as the forecast */
+  body.radar .clouds .cl-day { flex: 0 0 auto; width: 10ch; flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 4px; row-gap: 0; }
+  body.radar .clouds .cl-ico { width: 16px; height: 16px; }
+  body.radar .clouds .cl-day i { font-size: 11px; }
+  body.radar .clouds .cl-day small, body.radar .clouds .cl-day b, body.radar .clouds .cl-day em { flex: 0 0 100%; text-align: center; }
+  body.radar .clouds .cl-day small { font-size: 7.5px; }
+  body.radar .clouds .cl-day b { font-size: 16px; line-height: 1.1; }
+  body.radar .clouds .cl-day em { font-size: 9px; height: 1.2em; -webkit-line-clamp: 1; }
 }
+/* the DC-DC's words wrap before the forecast instead of running under it */
+body.radar .strips.floor #orion > .snote { white-space: normal; max-width: calc(100% - 340px); }
+@media (max-width: 900px) { body.radar .strips.floor #orion > .snote { max-width: none; } }
