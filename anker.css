@@ -90,3 +90,17 @@ body.radar .strips.floor .clouds { align-items: flex-start; }   /* line the days
 .clouds .cl-day small { display: none; }
 body.radar .clouds .cl-day small { display: block; font-size: 8.5px; letter-spacing: 0.08em; color: var(--dim); white-space: nowrap; margin-top: -1px; }
 body.radar .clouds .cl-day b { line-height: 1.05; }
+/* Dec 9, 15:25: NWS warnings drop down under the header; tap for the full alert */
+.wxalert { position: fixed; top: 108px; left: 50%; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 12px;
+  max-width: min(760px, 90vw); padding: 8px 18px; border-radius: 10px; border: 2px solid var(--text); background: #2a1a05; color: var(--text);
+  font: 600 14px ui-monospace, Menlo, monospace; letter-spacing: 0.04em; cursor: pointer; box-shadow: 0 8px 24px rgba(0,0,0,0.6); animation: wx-drop 0.6s ease-out; }
+.wxalert[hidden] { display: none; }
+.wxalert b { color: var(--amber, #ffb347); letter-spacing: 0.1em; font-weight: 800; }
+.wxalert .wx-ico { font-size: 18px; color: var(--amber, #ffb347); }
+.wxalert .wx-tap { color: var(--dim); font-weight: 500; font-size: 12px; }
+@keyframes wx-drop { from { transform: translate(-50%, -40px); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .wxalert { animation: none; } }
+.wxbox h4 { margin: 14px 0 4px; font-size: 16px; color: var(--text); letter-spacing: 0.06em; }
+.wxbox .wx-meta { color: var(--dim); font-size: 12px; margin: 0 0 8px; }
+.wxbox .wx-text { white-space: pre-wrap; line-height: 1.5; font-size: 14px; }
+.wxbox .wx-one + .wx-one { border-top: 1px solid var(--line); margin-top: 12px; }
