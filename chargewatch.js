@@ -43,10 +43,20 @@
     return ev;
   }
 
+  // Dec 9, 11:31: the voice came through minimized but the ding-dong didn't. Chrome only lets a page
+  // make sound from an audio player started by a click or key press; this one was started later, on
+  // its own, so Chrome kept it silent. Now it's started (or woken) on the first click or key press.
   let ac;
-  function tone(notes) {
+  function unlock() {
     try {
       ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+    } catch (e) {}
+  }
+  try { ['pointerdown', 'keydown', 'touchstart'].forEach((t) => document.addEventListener(t, unlock, { capture: true, passive: true })); } catch (e) {}
+  function tone(notes) {
+    try {
+      unlock();
       notes.forEach(([t, f]) => {
         const o = ac.createOscillator(), g = ac.createGain();
         o.frequency.value = f; o.type = 'sine';
