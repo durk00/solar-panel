@@ -132,7 +132,9 @@
       if (soundOn()) { tone([[0, 880], [0.28, 1320]]); say(finished ? `The DC-DC is done. ${why}` : `The DC-DC stopped. ${why}`); }
     }
     if (d.stateCode === 0 && m.done) { m.warned = false; m.charged = false; }   // ready for the next top-off
-    if (charging) { m.charged = true; m.done = false; }
+    // 17:58: moved from Battery 1 to Battery 5 without the Orion going Off in between: charging again after
+    // its done call is a new battery, so it gets its own heads-up too
+    if (charging) { if (m.done) m.warned = false; m.charged = true; m.done = false; }
     if (charging && !m.warned && d.outVolts >= HEADS_UP) {
       m.warned = true;
       if (soundOn()) { tone([[0, 880]]); say(`The DC-DC has it at ${d.outVolts.toFixed(1)}. Getting close.`); }
