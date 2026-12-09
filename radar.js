@@ -123,14 +123,21 @@
     // Battery 1 / 5: one click opens the box, a double-click pauses or wakes the battery (12:47). The single
     // click waits a moment so a double-click doesn't open the box first.
     let clickT = 0;
+    // Dec 9, 15:36, William: only a click inside the dial itself opens anything, not the words around it,
+    // so a stray click near a dial doesn't pull up a box.
+    const inDial = (e, c) => {
+      const svg = c.querySelector('.rg-svg'); if (!svg) return false;
+      const r = svg.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      return Math.hypot(e.clientX - cx, e.clientY - cy) <= Math.min(r.width, r.height) / 2;
+    };
     host.addEventListener('click', (e) => {
-      const c = e.target.closest('[data-bank]'); if (!c || !api) return;
+      const c = e.target.closest('[data-bank]'); if (!c || !api || !inDial(e, c)) return;
       const open = () => api.detail(c.dataset.bank === '6' ? 'V' : +c.dataset.bank, c.dataset.tab);
       if (!c.closest('.rside')) return open();
       clearTimeout(clickT); clickT = setTimeout(open, 280);
     });
     host.addEventListener('dblclick', (e) => {
-      const c = e.target.closest('.rside [data-bank]'); if (!c || !window.Link) return;
+      const c = e.target.closest('.rside [data-bank]'); if (!c || !window.Link || !inDial(e, c)) return;
       clearTimeout(clickT);
       const slot = `b${c.dataset.bank}-wc`, rec = window.Link.records().find((r) => r.slot === slot);
       if (rec) window.Link.pause(slot, !rec.paused);
