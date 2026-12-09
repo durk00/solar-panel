@@ -70,3 +70,7 @@ body.radar .clouds .cl-day i { font-size: 14px; }
 body.radar .clouds .cl-day b { font-size: 24px; }
 body.radar .clouds .cl-age { align-self: center; }
 body:not(.radar) .clouds .cl-day b { font-size: 13px; }   /* LITE's floor is tight next to OUT */
+/* 15:12, William: a divider like the one between the Anker and the DC-DC, just left of CLOUDS. Each
+   percent gets room for "100%" so the line never shifts when a day hits 100. */
+body.radar .strips.floor .clouds { top: auto; bottom: 14px; right: 0; padding: 6px 28px 4px 22px; gap: 14px; border-left: 1px solid var(--line); }   /* only as tall as the cloud row, so it never cuts through the DC-DC readings */
+body.radar .clouds .cl-day b { min-width: 4ch; text-align: center; }
