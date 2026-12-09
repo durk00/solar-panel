@@ -61,6 +61,8 @@
 <script src="wxpage.js?v=3"></script>
 <script src="recover.js?v=1"></script>
 <script src="ankercard.js?v=16"></script>
-<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+// Dec 9: ask Chrome to keep this page's saved copy and settings even when the Chromebook runs low on space
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then((p) => p || navigator.storage.persist()); } catch (e) {}</script>
 </body>
 </html>
