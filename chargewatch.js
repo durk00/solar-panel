@@ -28,14 +28,14 @@
     // 11:44, William: "it just has to give you one alert, that's it." Shade and clouds move the volts
     // around all day, so nothing about the voltage starts the dings over any more. Only two things do:
     // night (panels dark), and a swap (after the done call, the controller back in bulk taking amps).
-    if (dark) { m.warned = false; m.peaked = false; m.done = false; m.floatSince = null; return ev; }
+    if (dark) { m.warned = false; m.peaked = false; m.done = false; m.floatSince = null; m.boostAt = null; return ev; }
     // Dec 9, 11:30: William swapped a fresh battery onto Bank 3 right after the done call. A fresh
     // battery under charge can read above 13.2, so also start over when, after absorb or done, the
     // controller is back in bulk taking real amps (stage 2, or under 13.4 V with more than 2 A).
     // 11:38: that re-armed too eagerly: a bank reaching 14.2 still in MPPT with amps counted as
     // "been to absorb" and then "back in bulk" on the next reading, so Bank 1 got a second heads-up.
     // Start over only after the done call, or after a real drop back under 13.4 V with amps going in.
-    if (m.done && a > 2 && (r.stage === 2 || v < 13.4)) { m.warned = false; m.peaked = false; m.done = false; m.floatSince = null; m.warnedAt = 0; }   // a swap: the new battery gets its own
+    if (m.done && a > 2 && (r.stage === 2 || v < 13.4)) { m.warned = false; m.peaked = false; m.done = false; m.floatSince = null; m.warnedAt = 0; m.boostAt = null; }   // a swap: the new battery gets its own
     // and never two heads-ups for one bank inside 2 hours, whatever happens
     if (!m.warned && v >= HEADS_UP && a > 0.3) { m.warned = true; if (!(m.warnedAt && now - m.warnedAt < 2 * 3600000)) { m.warnedAt = now; ev.push('heads-up'); } }
     // 12:06: Bank 1 touched 14.2 while still in MPPT (the controller hunting after a cloud), and that
@@ -45,13 +45,17 @@
     const hasStage = r.stage !== null && r.stage !== undefined;
     if (v >= PEAK) m.warned = true;
     if (hasStage ? r.stage === 4 : v >= PEAK) m.peaked = true;
+    // 15:54, William: how long does each controller really hold boost? Clock it: first Boost reading to
+    // the first Float reading (or the voltage done). On screen that's to within a minute, minimized ~4.
+    if (hasStage && r.stage === 4 && !m.boostAt && !m.done) m.boostAt = now;
+    const clockBoost = () => { if (m.boostAt) { m.lastBoost = { min: Math.round((now - m.boostAt) / 60000), at: now }; m.boostAt = null; } };
     // Dec 9: the stage number was seen at 4 (Boost) on Bank 3, so it does move. If it reports 5
     // (Float) after absorb, that counts as done right away, whichever comes first with the voltage.
-    if (m.peaked && !m.done && r.stage === 5) { m.done = true; m.doneAt = now; ev.push('done'); return ev; }
+    if (m.peaked && !m.done && r.stage === 5) { m.done = true; m.doneAt = now; clockBoost(); ev.push('done'); return ev; }
     const onFloat = m.peaked && !m.done && v >= FLOAT_LO && v <= FLOAT_HI && a < AMPS_GONE && !(hasStage && r.stage === 2);   // never while it says MPPT
     if (onFloat) {
       m.floatSince = m.floatSince || now;
-      if (now - m.floatSince >= HOLD) { m.done = true; m.doneAt = now; ev.push('done'); }
+      if (now - m.floatSince >= HOLD) { m.done = true; m.doneAt = now; clockBoost(); ev.push('done'); }
     } else if (!m.done) m.floatSince = null;
     return ev;
   }
@@ -166,6 +170,8 @@
     // a heads-up from before Dec 9 10:55 has no time saved; 'warned' alone still means it went out
     parts.push(m.warned ? (m.warnedAt ? `Heads-up sent ${t(m.warnedAt)}` : 'Heads-up already sent') : `Heads-up waits for ${HEADS_UP} V while charging`);
     parts.push(m.doneAt && m.done ? `done sent ${t(m.doneAt)}` : m.peaked ? (m.floatSince ? 'settling on float…' : 'been to absorb, done waits for float') : `done waits for absorb (${PEAK} V), then float`);
+    if (m.boostAt) parts.push(`in boost ${Math.round((Date.now() - m.boostAt) / 60000)} min so far`);
+    else if (m.lastBoost) parts.push(`last boost lasted ${m.lastBoost.min} min (ended ${t(m.lastBoost.at)})`);
     parts.push(`last ${m.lastV.toFixed(2)} V · ${(m.lastA || 0).toFixed(1)} A at ${t(m.lastAt)}, highest today ${(m.maxV || 0).toFixed(2)} V`);
     return parts.join(' · ');
   }
