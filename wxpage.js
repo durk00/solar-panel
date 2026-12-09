@@ -25,6 +25,12 @@
   #forecast .half { padding: 12px 14px; min-width: 0; }
   #forecast .half + .half { border-left: 2px solid #1c2833; }
   #forecast .half.only { grid-column: 1 / -1; }
+  /* Dec 9, 17:05, William: the dashboard's own colors: the page is the dark of the gauge area, and each
+     day card is the gray of the floor, with the same thin lines. */
+  #forecast { background: #0f151c; }
+  #forecast .day { background: #151c25; border-color: #26303b; }
+  #forecast .day h2, #forecast .half + .half { border-color: #26303b; }
+  @media (max-width: 640px) { #forecast .half + .half { border-top-color: #26303b; } }
   #forecast .ic { float: right; width: 60px; height: 60px; margin: 2px 0 0 10px; }
   #forecast .ic svg { width: 60px; height: 60px; display: block; }
   #forecast .note a { color: #e8eef4; }
