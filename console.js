@@ -254,6 +254,7 @@
           ['Panels', `${f1(l.pvV)} V`],
           ['Stage', rd.data.stage ? `${esc(rd.data.stage.name)} (from 0x010D; confirmed once it changes)` : '—'],
           ['Panels in', l.pvW != null ? `${l.pvW} W` : '—'],
+          ['Dings', window.ChargeWatch ? esc(window.ChargeWatch.status(`b${bank}-rd`)) : '—'],
           ['Taken in today', l.todayWh != null ? `${l.todayWh.toLocaleString()} Wh` : '—'],
           ['Battery', `${f1(l.volts)} V`],
           ['Controller temp', l.controllerC == null ? '—' : l.controllerC + '°C'],
