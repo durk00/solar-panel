@@ -72,8 +72,33 @@
     else { tone([[0, 880], [0.28, 1320]]); say(`Bank ${bank} is done. It's on float.`); }
   }
 
+  // Dec 9, William tops off at night with the Victron Orion DC-DC. It reports its own charge state,
+  // so: heads-up when its output reaches 14.1 while charging, done when it says Float. Once he taps
+  // the DC-DC bar and it's charging, the page listens again every 90 s (a short listen for its
+  // broadcast, no connection) until it's done or off, so the dings can come.
+  let dcdcNext = null;
+  function observeDcdc(s) {
+    if (!s || s.status !== 'live' || !s.data || s.data.kind !== 'dcdc') return;
+    const d = s.data, m = mem['vic-dcdc'] = mem['vic-dcdc'] || {};
+    const charging = d.stateCode === 3 || d.stateCode === 4;
+    if (d.stateCode === 0) { m.warned = false; m.charged = false; m.done = false; }
+    if (charging) { m.charged = true; m.done = false; }
+    if (charging && !m.warned && d.outVolts >= HEADS_UP) {
+      m.warned = true;
+      if (soundOn()) { tone([[0, 880]]); say(`The DC-DC has it at ${d.outVolts.toFixed(1)}. Getting close.`); }
+    }
+    if (d.stateCode === 5 && m.charged && !m.done) {
+      m.done = true;
+      if (soundOn()) { tone([[0, 880], [0.28, 1320]]); say('The DC-DC is done. It is on float.'); }
+    }
+    save();
+    clearTimeout(dcdcNext); dcdcNext = null;
+    if ((charging || (m.charged && !m.done)) && window.Link && window.Link.askDcdc) dcdcNext = setTimeout(() => window.Link.askDcdc(), 90000);
+  }
+
   /** console.js calls this with every controller message. */
   function observe(slot, s) {
+    if (slot === 'vic-dcdc') return observeDcdc(s);
     const mm = /^b(\d)-rd$/.exec(slot);
     if (!mm || !s || s.status !== 'live' || !s.data || !s.data.live) return;
     const m = mem[slot] = mem[slot] || {};

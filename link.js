@@ -296,7 +296,8 @@
   // turn at the top of the wheel. And minimized is rest mode: no controllers, no Victrons, no scanning.
   let resting = false, dcdcAsk = 0;
   function wantVictron(rec) {
-    if (resting) return false;
+    // Dec 9: with SOUND ON the DC-DC can still be listened for minimized, so its dings come through.
+    if (resting && !(rec.slot === 'vic-dcdc' && watchHidden())) return false;
     const heardSince = (t) => (heardAt.get(rec.id) || 0) >= t;
     if (rec.slot === 'vic-dcdc') return dcdcAsk > 0 && Date.now() - dcdcAsk < 25000 && !heardSince(dcdcAsk);
     if (wheelMode) return focused === 'vic-solar' && !heardSince(focusSince);
