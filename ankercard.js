@@ -120,7 +120,7 @@
         // Dec 9, William: with the page open a long time it failed twice, and a refresh fixed it.
         // Chrome's handle on the C1000 can go stale; a refresh gets a fresh one. So do what the
         // refresh did: drop the handle, get a fresh one from Chrome, and try once more.
-        if (!/could not connect|disconnected|no answer/i.test(e.message)) throw e;
+        if (auto || !/could not connect|disconnected|no answer/i.test(e.message)) throw e;   // a check on its own stays light: no second round
         device = null; note = 'TRYING A FRESH CONNECTION…'; render();
         // 15:58: four tries failed, then a tap a few seconds later went straight in. Give the C1000 and the
         // Chromebook's Bluetooth that same few seconds to settle before the fresh round.
