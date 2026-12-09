@@ -25,15 +25,19 @@
     if (!(v > 5)) return ev;                                   // no battery reading
     m.lastV = v; m.lastA = a; m.lastAt = now;                  // for the controller box: what the dings are waiting on
     const day = new Date(now).toDateString(); if (m.maxDay !== day) { m.maxDay = day; m.maxV = 0; } m.maxV = Math.max(m.maxV || 0, v);
-    if (dark || v < RESET_V) { m.warned = false; m.peaked = false; m.done = false; m.floatSince = null; return ev; }
+    // 11:44, William: "it just has to give you one alert, that's it." Shade and clouds move the volts
+    // around all day, so nothing about the voltage starts the dings over any more. Only two things do:
+    // night (panels dark), and a swap (after the done call, the controller back in bulk taking amps).
+    if (dark) { m.warned = false; m.peaked = false; m.done = false; m.floatSince = null; return ev; }
     // Dec 9, 11:30: William swapped a fresh battery onto Bank 3 right after the done call. A fresh
     // battery under charge can read above 13.2, so also start over when, after absorb or done, the
     // controller is back in bulk taking real amps (stage 2, or under 13.4 V with more than 2 A).
     // 11:38: that re-armed too eagerly: a bank reaching 14.2 still in MPPT with amps counted as
     // "been to absorb" and then "back in bulk" on the next reading, so Bank 1 got a second heads-up.
     // Start over only after the done call, or after a real drop back under 13.4 V with amps going in.
-    if (a > 2 && ((m.done && (r.stage === 2 || v < 13.4)) || (m.peaked && v < 13.4))) { m.warned = false; m.peaked = false; m.done = false; m.floatSince = null; }
-    if (!m.warned && v >= HEADS_UP && a > 0.3) { m.warned = true; m.warnedAt = now; ev.push('heads-up'); }
+    if (m.done && a > 2 && (r.stage === 2 || v < 13.4)) { m.warned = false; m.peaked = false; m.done = false; m.floatSince = null; m.warnedAt = 0; }   // a swap: the new battery gets its own
+    // and never two heads-ups for one bank inside 2 hours, whatever happens
+    if (!m.warned && v >= HEADS_UP && a > 0.3) { m.warned = true; if (!(m.warnedAt && now - m.warnedAt < 2 * 3600000)) { m.warnedAt = now; ev.push('heads-up'); } }
     if (v >= PEAK || r.stage === 4) { m.peaked = true; m.warned = true; }
     // Dec 9: the stage number was seen at 4 (Boost) on Bank 3, so it does move. If it reports 5
     // (Float) after absorb, that counts as done right away, whichever comes first with the voltage.
