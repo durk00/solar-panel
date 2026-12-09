@@ -26,6 +26,10 @@
     m.lastV = v; m.lastA = a; m.lastAt = now;                  // for the controller box: what the dings are waiting on
     const day = new Date(now).toDateString(); if (m.maxDay !== day) { m.maxDay = day; m.maxV = 0; } m.maxV = Math.max(m.maxV || 0, v);
     if (dark || v < RESET_V) { m.warned = false; m.peaked = false; m.done = false; m.floatSince = null; return ev; }
+    // Dec 9, 11:30: William swapped a fresh battery onto Bank 3 right after the done call. A fresh
+    // battery under charge can read above 13.2, so also start over when, after absorb or done, the
+    // controller is back in bulk taking real amps (stage 2, or under 13.4 V with more than 2 A).
+    if ((m.peaked || m.done) && a > 2 && (r.stage === 2 || v < 13.4)) { m.warned = false; m.peaked = false; m.done = false; m.floatSince = null; }
     if (!m.warned && v >= HEADS_UP && a > 0.3) { m.warned = true; m.warnedAt = now; ev.push('heads-up'); }
     if (v >= PEAK || r.stage === 4) { m.peaked = true; m.warned = true; }
     // Dec 9: the stage number was seen at 4 (Boost) on Bank 3, so it does move. If it reports 5
