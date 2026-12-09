@@ -107,7 +107,7 @@
     if (busy || !navigator.bluetooth) return;
     auto = auto === true; lastTry = Date.now();
     busy = true; note = auto ? 'CHECKING ON ITS OWN…' : 'CONNECTING…'; if (!auto) why = ''; steps = []; render();
-    if (L && L.rest) L.rest(true);    // hold the wheel's controller visits so there's room for one more link
+    if (L && L.hold) L.hold(true); else if (L && L.rest) L.rest(true);    // hold the wheel's controller visits so there's room for one more link
     try {
       const d = await findDevice(auto);
       const reading = await A.read(d, {
@@ -134,7 +134,7 @@
         why = why.replace(/[<>&]/g, '');
       }
     } finally {
-      if (L && L.rest) L.rest(document.hidden);
+      if (L && L.hold) L.hold(false); else if (L && L.rest) L.rest(document.hidden);
       busy = false; render();
     }
   }

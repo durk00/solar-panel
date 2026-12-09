@@ -127,7 +127,10 @@
   const EVERY = { 'b1-rd': 60000, 'b2-rd': 60000, 'b5-rd': 60000, 'b3-rd': 180000, 'b4-rd': 180000 };   // plain look only
   const everyOf = (rec) => EVERY[rec.slot] || 120000;
   const staleOf = (rec) => Math.round(everyOf(rec) * 2.5);
-  let visiting = false;
+  let visiting = false, held = false;
+  const HIDDEN_EVERY = 240000;
+  const watchHidden = () => { try { return localStorage.getItem('solarpanel_sound') === 'on'; } catch (e) { return false; } };
+  function hold(on) { held = !!on; }   // the Anker card: room for one more link while it reads
   const due = new Map();   // id -> time it's next due
   // ---- The wheel drives it (radar look) ----
   // William: the dial at the top of the wheel connects and lights up; when the wheel turns it disconnects
@@ -206,13 +209,16 @@
     while (true) {
       const rds = records.filter((r) => r.family === 'redodo' && handles.get(r.id));
       if (!rds.length) { await wait(5000); continue; }
-      if (resting) { await wait(1000); continue; }   // minimized: rest mode, batteries only
+      // Dec 9, William: the heads-up and done dings are what keep the sun from going to waste, so they
+      // have to work minimized too. With SOUND ON, minimized still checks the controllers, just slowly:
+      // one every 45 s or so, each about every 4 minutes. SOUND OFF and minimized: batteries only, as before.
+      if (held || (resting && !watchHidden())) { await wait(1000); continue; }
       if (peeking) {   // someone's looking at Bank 1's or Bank 5's controller: that one, and only that one
         const rec = rds.find((r) => r.slot === peeking);
         if (rec) { const slot = rec.slot; await dwell(rec, () => peeking === slot); continue; }
         await wait(500); continue;
       }
-      if (wheelMode) {
+      if (wheelMode && !resting) {
         const rec = rds.find((r) => r.slot === focused);
         if (rec && batteriesQuiet()) {   // the batteries come first: let the Bluetooth recover
           emit(rec.id, { status: 'offline', staleAfter: WHEEL_STALE, note: 'Holding off: the batteries aren’t answering right now.' });
@@ -229,9 +235,10 @@
       const rec = sched.reduce((a, b) => ((due.get(a.id) || 0) - now <= (due.get(b.id) || 0) - now ? a : b));
       const wait0 = (due.get(rec.id) || 0) - now;
       if (wait0 > 0) { await wait(Math.min(wait0, 5000)); continue; }
-      due.set(rec.id, Date.now() + everyOf(rec));
+      if (resting && batteriesQuiet()) { await wait(5000); continue; }
+      due.set(rec.id, Date.now() + (resting ? HIDDEN_EVERY : everyOf(rec)));
       await visit(rec);
-      await wait(8000);   // the breather
+      await wait(resting ? 30000 : 8000);   // the breather
     }
   }
   async function visit(rec) {
@@ -388,5 +395,5 @@
     start(rec, dev);
   }
 
-  window.Link = { askDcdc, rest, pause, focus, release, unfocus, peek, unpeek, since: () => focusSince, on: (f) => listeners.push(f), pick, remember, forget, resume, reconnect, records: () => records, handedBack: () => handedBack };
+  window.Link = { askDcdc, rest, hold, pause, focus, release, unfocus, peek, unpeek, since: () => focusSince, on: (f) => listeners.push(f), pick, remember, forget, resume, reconnect, records: () => records, handedBack: () => handedBack };
 })();
