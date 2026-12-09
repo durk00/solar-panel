@@ -29,7 +29,10 @@
     // Dec 9, 11:30: William swapped a fresh battery onto Bank 3 right after the done call. A fresh
     // battery under charge can read above 13.2, so also start over when, after absorb or done, the
     // controller is back in bulk taking real amps (stage 2, or under 13.4 V with more than 2 A).
-    if ((m.peaked || m.done) && a > 2 && (r.stage === 2 || v < 13.4)) { m.warned = false; m.peaked = false; m.done = false; m.floatSince = null; }
+    // 11:38: that re-armed too eagerly: a bank reaching 14.2 still in MPPT with amps counted as
+    // "been to absorb" and then "back in bulk" on the next reading, so Bank 1 got a second heads-up.
+    // Start over only after the done call, or after a real drop back under 13.4 V with amps going in.
+    if (a > 2 && ((m.done && (r.stage === 2 || v < 13.4)) || (m.peaked && v < 13.4))) { m.warned = false; m.peaked = false; m.done = false; m.floatSince = null; }
     if (!m.warned && v >= HEADS_UP && a > 0.3) { m.warned = true; m.warnedAt = now; ev.push('heads-up'); }
     if (v >= PEAK || r.stage === 4) { m.peaked = true; m.warned = true; }
     // Dec 9: the stage number was seen at 4 (Boost) on Bank 3, so it does move. If it reports 5
