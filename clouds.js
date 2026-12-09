@@ -15,6 +15,11 @@
   const host = document.createElement('div');
   host.id = 'clouds'; host.className = 'clouds'; host.setAttribute('aria-label', 'Cloud cover, next 4 days');
   floor.appendChild(host);
+  // 16:01, William: a tap on the forecast opens the full Weather Service forecast for the same place
+  host.setAttribute('role', 'link'); host.tabIndex = 0;
+  const openFull = () => { const p = here(); window.open(`https://forecast.weather.gov/MapClick.php?lat=${p.lat}&lon=${p.lon}`, '_blank', 'noopener'); };
+  host.addEventListener('click', openFull);
+  host.addEventListener('keydown', (e) => { if (e.key === 'Enter') openFull(); });
 
   let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} };
