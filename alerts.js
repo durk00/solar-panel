@@ -5,7 +5,7 @@
 // Advisories, watches and statements stay off (false alarms are worse than misses). Checks every
 // 10 minutes with internet; an alert stays up until the NWS says it ends, even if the internet drops.
 (() => {
-  const LAT = 40.85, LON = -77.69;   // Centre Hall, PA (same spot as the sun arc and the clouds)
+  const here = () => (window.Place ? window.Place.get() : { lat: 40.85, lon: -77.69 });   // place.js
   const KEY = 'solarhub_alerts', EVERY = 10 * 60000;
   let saved = []; try { saved = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} };
@@ -26,7 +26,7 @@
   async function check() {
     if (!navigator.onLine) return render();
     try {
-      const r = await fetch(`https://api.weather.gov/alerts/active?point=${LAT},${LON}`, { headers: { Accept: 'application/geo+json' } });
+      const r = await fetch(`https://api.weather.gov/alerts/active?point=${here().lat},${here().lon}`, { headers: { Accept: 'application/geo+json' } });
       if (!r.ok) return render();
       const j = await r.json();
       saved = (j.features || []).map((f) => f.properties || {}).filter(major).map((p) => ({
@@ -55,12 +55,13 @@
       ${x.headline ? `<p><b>${esc(x.headline)}</b></p>` : ''}
       ${x.description ? `<p class="wx-text">${esc(x.description)}</p>` : ''}
       ${x.instruction ? `<p class="wx-text"><b>What to do:</b> ${esc(x.instruction)}</p>` : ''}
-    </section>`).join('') + `<p class="help">From the National Weather Service. Warnings and severe alerts only.</p><button type="button" data-close>CLOSE</button>`;
+    </section>`).join('') + `<p class="help">For ${esc(here().name)}, from the National Weather Service. Warnings and severe alerts only.</p><button type="button" data-close>CLOSE</button>`;
     box.showModal();
   }
   bar.addEventListener('click', open);
   box.addEventListener('click', (e) => { if (e.target === box || e.target.closest('[data-close]')) box.close(); });
 
+  if (window.Place) window.Place.on(() => { saved = []; save(); render(); check(); });
   render();
   check();
   setInterval(check, EVERY);
