@@ -27,7 +27,10 @@
     const day = new Date(now).toDateString(); if (m.maxDay !== day) { m.maxDay = day; m.maxV = 0; } m.maxV = Math.max(m.maxV || 0, v);
     if (dark || v < RESET_V) { m.warned = false; m.peaked = false; m.done = false; m.floatSince = null; return ev; }
     if (!m.warned && v >= HEADS_UP && a > 0.3) { m.warned = true; m.warnedAt = now; ev.push('heads-up'); }
-    if (v >= PEAK) { m.peaked = true; m.warned = true; }
+    if (v >= PEAK || r.stage === 4) { m.peaked = true; m.warned = true; }
+    // Dec 9: the stage number was seen at 4 (Boost) on Bank 3, so it does move. If it reports 5
+    // (Float) after absorb, that counts as done right away, whichever comes first with the voltage.
+    if (m.peaked && !m.done && r.stage === 5) { m.done = true; m.doneAt = now; ev.push('done'); return ev; }
     const onFloat = m.peaked && !m.done && v >= FLOAT_LO && v <= FLOAT_HI && a < AMPS_GONE;
     if (onFloat) {
       m.floatSince = m.floatSince || now;
@@ -115,7 +118,7 @@
     if (!mm || !s || s.status !== 'live' || !s.data || !s.data.live) return;
     const m = mem[slot] = mem[slot] || {};
     const r = s.data.live;
-    const ev = step(m, r, Date.now());
+    const ev = step(m, { ...r, stage: s.data.stage ? s.data.stage.code : null }, Date.now());
     ev.forEach((k) => {
       announce(k, mm[1], r.volts);
       // The first float seen: write down the stage number at that moment, to finally confirm it.
