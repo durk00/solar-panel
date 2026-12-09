@@ -122,6 +122,9 @@
         // refresh did: drop the handle, get a fresh one from Chrome, and try once more.
         if (!/could not connect|disconnected|no answer/i.test(e.message)) throw e;
         device = null; note = 'TRYING A FRESH CONNECTION…'; render();
+        // 15:58: four tries failed, then a tap a few seconds later went straight in. Give the C1000 and the
+        // Chromebook's Bluetooth that same few seconds to settle before the fresh round.
+        await new Promise((r) => setTimeout(r, 5000));
         reading = await A.read(await findDevice(true), hooks);
       }
       saved.reading = reading; save(); note = ''; why = ''; host.title = 'Tap to read the Anker C1000';
