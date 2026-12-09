@@ -213,3 +213,5 @@ body.radar #ticker { margin-top: 6px; }
 /* Dec 9: only the dial is clickable, so only the dial shows the hand */
 .rg { cursor: default; }
 .rg .rg-svg { cursor: pointer; }
+/* Dec 9: BALANCING line on Battery 1 / 5 */
+.rg .rg-bal { color: var(--text); letter-spacing: 0.12em; font-weight: 700; font-size: 11px; }
