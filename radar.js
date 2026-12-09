@@ -223,7 +223,7 @@
         set(e.g.big, i.soc + '%');
         set(e.g.small, `${api.f2(i.volts)} V`);
         set(e.l1, `${i.amps > 0 ? '+' : ''}${api.f2(i.amps)} A · ${Math.round(i.volts * i.amps)} W · ${i.tempsC.length ? api.f1(Math.max(...i.tempsC)) + '°C' : ''}`);
-        set(e.l3, api.runway(i));
+        set(e.l3, api.runway(i, bank));
         warn = api.batteryWarnings(wc.data);
         if (i.amps >= 0.5) { mode = 'charge'; speed = Math.max(1.2, Math.min(8, 30 / i.amps)); }
         else if (i.amps <= -0.5) { mode = 'draw'; speed = Math.max(2, Math.min(10, 40 / -i.amps)); }

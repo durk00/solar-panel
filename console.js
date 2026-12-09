@@ -52,7 +52,16 @@
   const f1 = (n) => (n == null || isNaN(n) ? '—' : (Math.round(n * 10) / 10).toFixed(1));
   const f2 = (n) => (n == null || isNaN(n) ? '—' : n.toFixed(2));
   const ago = (t) => { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? `${s}s ago` : `${Math.round(s / 60)} min ago`; };
-  function runway(i) {
+  // Dec 9, William: Battery 1 said Resting while its controller put in 1.1 A (a 4 W bulb the only load).
+  // The WattCycle app said 0 too: the battery's own meter doesn't register small currents. So when the
+  // battery says ~0 but its bank's controller (read in the last 5 minutes) is putting amps in, say so.
+  function trickle(bank) {
+    const rd = bank && state[`b${bank}-rd`], l = rd && rd.data && rd.data.live;
+    if (!l || !rd.at || Date.now() - rd.at > 300000 || !(l.chargeA >= 0.3)) return null;
+    return l.chargeA;
+  }
+  function runway(i, bank) {
+    if (i && Math.abs(i.amps) < 0.5) { const a = trickle(bank); if (a !== null) return `Trickle · controller in ${a.toFixed(1)} A`; }
     if (!i || Math.abs(i.amps) < 0.5) return 'Resting';
     if (i.amps < 0) { const h = i.remainAh / -i.amps; return `About ${h >= 48 ? Math.round(h / 24) + ' days' : Math.round(h) + ' h'} to empty at this draw`; }
     const h = (i.fullAh - i.remainAh) / i.amps; return `About ${h >= 48 ? Math.round(h / 24) + ' days' : (h < 1 ? Math.round(h * 60) + ' min' : Math.round(h * 10) / 10 + ' h')} to full at this rate`;
@@ -92,7 +101,7 @@
         const i = wc.data.info;
         warn = batteryWarnings(wc.data);
         body += ring(i.soc) + `<div class="nums">${numCell('AMPS', (i.amps > 0 ? '+' : '') + f2(i.amps))}${numCell('WATTS', Math.round(i.volts * i.amps))}${numCell('VOLTS', f2(i.volts))}${numCell('TEMP', i.tempsC.length ? f1(Math.max(...i.tempsC)) + '°C' : '—')}</div>`;
-        notes.push(runway(i));
+        notes.push(runway(i, bank));
       } else if (have(wcS)) { body += ring(null); notes.push(wc?.note || 'Waiting for the battery…'); }
       else notes.push('Battery not set up yet.');
     }
@@ -164,7 +173,7 @@
     const [lowSl, low] = bats.sort((a, b) => a[1].data.info.soc - b[1].data.info.soc)[0];
     const others = bats.filter(([sl]) => sl !== lowSl).map(([sl, s]) => `BANK ${sl[1]} <b>${s.data.info.soc}%</b>`).join(' · ');
     $('hero').innerHTML = `<div class="label">LOWEST BATTERY · BANK ${lowSl[1]}</div><div class="big">${low.data.info.soc}%</div>
-      <div class="sub">${esc(runway(low.data.info))} · ${f2(low.data.info.volts)} V · ${low.data.info.amps > 0 ? '+' : ''}${f2(low.data.info.amps)} A</div>${others ? `<div class="soc">${others}</div>` : ''}`;
+      <div class="sub">${esc(runway(low.data.info, +lowSl[1]))} · ${f2(low.data.info.volts)} V · ${low.data.info.amps > 0 ? '+' : ''}${f2(low.data.info.amps)} A</div>${others ? `<div class="soc">${others}</div>` : ''}`;
   }
   function rail() {
     $('rail').innerHTML = SLOTS.map((x) => {
@@ -226,7 +235,7 @@
         html += rows([
           ['Charge', `${i.soc}% · ${f2(i.remainAh)} of ${f2(i.fullAh)} Ah`],
           ['Now', `${f2(i.volts)} V · ${i.amps > 0 ? '+' : ''}${f2(i.amps)} A · ${Math.round(i.volts * i.amps)} W`],
-          ['Runway', esc(runway(i))],
+          ['Runway', esc(runway(i, bank))],
           ['Cell spread', cells.length > 1 ? `${Math.round((hi - lo) * 1000)} mV (highest ${hi.toFixed(3)}, lowest ${lo.toFixed(3)})` : '—'],
           ['Balancing', balancingCells.length ? `Yes · cell ${balancingCells.join(', ')}` : 'Not right now'],
           ['Temperatures', i.tempsC.map((t) => f1(t) + '°C').join(' · ') || '—'],
