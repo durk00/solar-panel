@@ -140,11 +140,15 @@
   }
   // 16:04, William: no green. Amber when low; shifting from amber toward blue through the high 60s-70s;
   // blue from 80, getting deeper as it fills (darker at 100 than at 80, so brightness tells it too).
-  const AMBER = [255, 179, 71], SKY = [120, 176, 255], DEEP = [38, 92, 232];
+  const AMBER = [255, 179, 71], GOLD = [255, 222, 160], ICE = [178, 208, 255], SKY = [120, 176, 255], DEEP = [38, 92, 232];
   function socColor(soc) {
     const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * Math.max(0, Math.min(1, t))));
     if (soc <= 65) return AMBER;
-    if (soc < 80) return mix(AMBER, SKY, (soc - 65) / 15);
+    // Dec 9: a straight amber-to-blue blend went silver-gray in the 70s (74% looked gray). Now it goes
+    // amber -> pale gold -> pale blue -> sky, so the 70s stay bright and read as turning from amber to blue.
+    if (soc < 72) return mix(AMBER, GOLD, (soc - 65) / 7);
+    if (soc < 76) return mix(GOLD, ICE, (soc - 72) / 4);
+    if (soc < 80) return mix(ICE, SKY, (soc - 76) / 4);
     return mix(SKY, DEEP, (soc - 80) / 20);
   }
   const SHORT = { 0: 'OFF', 1: 'STARTING', 2: 'MPPT', 3: 'EQUALIZE', 4: 'BOOST', 5: 'FLOAT', 6: 'LIMITING' };

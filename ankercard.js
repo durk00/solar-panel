@@ -25,7 +25,8 @@
   // Same ring colors as the batteries: amber up to 65, toward blue through the 70s, deep blue at 100.
   const AMBER = [255, 179, 71], SKY = [120, 176, 255], DEEP = [38, 92, 232];
   const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * Math.max(0, Math.min(1, t))));
-  const socColor = (s) => `rgb(${(s <= 65 ? AMBER : s < 80 ? mix(AMBER, SKY, (s - 65) / 15) : mix(SKY, DEEP, (s - 80) / 20)).join(',')})`;
+  const GOLD = [255, 222, 160], ICE = [178, 208, 255];   // Dec 9: no gray in the 70s, same as the rings
+  const socColor = (s) => `rgb(${(s <= 65 ? AMBER : s < 72 ? mix(AMBER, GOLD, (s - 65) / 7) : s < 76 ? mix(GOLD, ICE, (s - 72) / 4) : s < 80 ? mix(ICE, SKY, (s - 76) / 4) : mix(SKY, DEEP, (s - 80) / 20)).join(',')})`;
   const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
   const pct = (v) => (v === null || v === undefined ? '--' : `${v}%`);
   const watts = (v) => (v === null || v === undefined ? '--' : `${v} W`);
