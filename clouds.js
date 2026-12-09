@@ -48,11 +48,19 @@
   async function fetchForecast() {
     if (!navigator.onLine) return false;
     try {
-      if (!saved.grid) {
+      if (!saved.grid || !saved.fc) {   // older saves have no daily-forecast address yet
         const p = await (await fetch(`https://api.weather.gov/points/${LAT},${LON}`, { headers: { Accept: 'application/geo+json' } })).json();
         saved.grid = p && p.properties && p.properties.forecastGridData;
+        saved.fc = p && p.properties && p.properties.forecast;
         if (!saved.grid) return false;
       }
+      // 15:17, William: "whatever NOAA says" for each day (Sunny, Mostly Cloudy…), with an icon over it.
+      // The words come from the NWS's own daytime forecast; a miss here keeps the cloud numbers going.
+      if (saved.fc) try {
+        const f = await (await fetch(saved.fc, { headers: { Accept: 'application/geo+json' } })).json();
+        const per = f && f.properties && f.properties.periods;
+        if (per && per.length) saved.words = per.filter((x) => x.isDaytime).map((x) => ({ date: new Date(x.startTime).toDateString(), text: x.shortForecast }));
+      } catch (e) {}
       const g = await (await fetch(saved.grid, { headers: { Accept: 'application/geo+json' } })).json();
       const values = g && g.properties && g.properties.skyCover && g.properties.skyCover.values;
       if (!values || !values.length) return false;
@@ -61,23 +69,49 @@
     } catch (e) { saved.grid = null; return false; }   // the grid address can change; look it up again next time
   }
 
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  // If the NWS words are missing, the NWS's own sky-cover terms by percent.
+  const nwsWords = (p) => p === null ? '' : p <= 5 ? 'Sunny' : p <= 25 ? 'Mostly Sunny' : p <= 50 ? 'Partly Sunny' : p <= 87 ? 'Mostly Cloudy' : 'Cloudy';
+
+  // Small icons in natural colors: gold sun, gray cloud, blue rain, white snow, yellow lightning.
+  const SUN = '#ffc83d', CLOUD = '#c3ccd6', CLOUD_DARK = '#8f9aa6', RAIN = '#4da3ff', SNOW = '#f2f6fa';
+  function icon(text) {
+    const t = (text || '').toLowerCase();
+    const sun = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${SUN}"/>` + [0, 45, 90, 135, 180, 225, 270, 315].map((a) => { const c = Math.cos(a * Math.PI / 180), s2 = Math.sin(a * Math.PI / 180); return `<line x1="${x + c * (r + 2)}" y1="${y + s2 * (r + 2)}" x2="${x + c * (r + 4.5)}" y2="${y + s2 * (r + 4.5)}" stroke="${SUN}" stroke-width="1.8" stroke-linecap="round"/>`; }).join('');
+    const cloud = (dx, dy, col) => `<path transform="translate(${dx} ${dy})" fill="${col}" d="M7 20h15a5 5 0 0 0 .6-9.96A7 7 0 0 0 9.3 9.2 5.5 5.5 0 0 0 7 20z"/>`;
+    let g;
+    if (/thunder|t-storm/.test(t)) g = cloud(1, 0, CLOUD_DARK) + `<path d="M15 19l-3 6h4l-2 5 6-8h-4l2-3z" fill="${SUN}"/>`;
+    else if (/snow|flurr|sleet|ice/.test(t)) g = cloud(1, -2, CLOUD) + [9, 16, 23].map((x) => `<circle cx="${x}" cy="26" r="1.8" fill="${SNOW}"/>`).join('');
+    else if (/rain|shower|drizzle/.test(t)) g = cloud(1, -2, CLOUD_DARK) + [10, 16, 22].map((x) => `<line x1="${x}" y1="22" x2="${x - 2}" y2="28" stroke="${RAIN}" stroke-width="2" stroke-linecap="round"/>`).join('');
+    else if (/fog|haze|mist|smoke/.test(t)) g = [10, 15, 20, 25].map((y, i) => `<line x1="${5 + i % 2 * 3}" y1="${y}" x2="${27 - i % 2 * 3}" y2="${y}" stroke="${CLOUD}" stroke-width="2.2" stroke-linecap="round"/>`).join('');
+    else if (/^(sunny|clear|mostly sunny|mostly clear)$/.test(t.trim())) g = /mostly/.test(t) ? sun(16, 16, 7) + cloud(6, 8, CLOUD) : sun(16, 16, 8);
+    else if (/partly/.test(t)) g = sun(11, 11, 6) + cloud(4, 6, CLOUD);
+    else if (/mostly cloudy/.test(t)) g = sun(10, 9, 5) + cloud(2, 4, CLOUD);
+    else g = cloud(1, 2, CLOUD);
+    return `<svg class="cl-ico" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">${g}</svg>`;
+  }
+
   function render() {
     if (!saved.values) { host.innerHTML = '<span class="cl-lbl">CLOUDS</span><span class="cl-none">waiting for internet</span>'; return; }
     const days = daily(saved.values);
     const age = Date.now() - saved.at;
     const asOf = age > EVERY * 1.5 ? `<span class="cl-age">as of ${new Date(saved.at).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</span>` : '';
-    host.innerHTML = '<span class="cl-lbl">CLOUDS</span>' + days.map((d) =>
-      `<span class="cl-day${d.pct !== null && d.pct > 50 ? ' cl-high' : ''}"><i>${d.day}</i><b>${d.pct === null ? '--' : d.pct + '%'}</b></span>`).join('') + asOf;
+    const words = saved.words || [];
+    host.innerHTML = '<span class="cl-lbl">CLOUDS</span>' + days.map((d) => {
+      const w = (words.find((x) => x.date === d.date) || {}).text || nwsWords(d.pct);
+      return `<span class="cl-day${d.pct !== null && d.pct > 50 ? ' cl-high' : ''}" title="${esc(w)}">${icon(w)}<i>${d.day}</i><b>${d.pct === null ? '--' : d.pct + '%'}</b><em>${esc(w)}</em></span>`;
+    }).join('') + asOf;
     host.title = `Daytime cloud cover (8 AM to 4 PM), National Weather Service. Updated ${new Date(saved.at).toLocaleString()}.`;
   }
 
   async function tick() {
-    if (!saved.at || Date.now() - saved.at >= EVERY) await fetchForecast();
+    const wordsDue = !saved.words && !(Date.now() - (saved.wordsTry || 0) < 30 * 60000);
+    if (!saved.at || Date.now() - saved.at >= EVERY || wordsDue) { saved.wordsTry = Date.now(); await fetchForecast(); }
     render();
   }
   render();
   tick();
   setInterval(tick, 10 * 60000);                 // checks every 10 minutes whether a 3-hour refresh is due
   window.addEventListener('online', tick);
-  window.Clouds = { daily, span };
+  window.Clouds = { daily, span, icon, nwsWords };
 })();
