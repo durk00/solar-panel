@@ -38,11 +38,17 @@
     if (m.done && a > 2 && (r.stage === 2 || v < 13.4)) { m.warned = false; m.peaked = false; m.done = false; m.floatSince = null; m.warnedAt = 0; }   // a swap: the new battery gets its own
     // and never two heads-ups for one bank inside 2 hours, whatever happens
     if (!m.warned && v >= HEADS_UP && a > 0.3) { m.warned = true; if (!(m.warnedAt && now - m.warnedAt < 2 * 3600000)) { m.warnedAt = now; ev.push('heads-up'); } }
-    if (v >= PEAK || r.stage === 4) { m.peaked = true; m.warned = true; }
+    // 12:06: Bank 1 touched 14.2 while still in MPPT (the controller hunting after a cloud), and that
+    // counted as "been to absorb". Then a cloud bank at 13.5 with low amps could fake a done. Now that
+    // the stage number is known to work, absorb means the controller says Boost (4); the voltage rule
+    // is only the fallback when there's no stage reading.
+    const hasStage = r.stage !== null && r.stage !== undefined;
+    if (v >= PEAK) m.warned = true;
+    if (hasStage ? r.stage === 4 : v >= PEAK) m.peaked = true;
     // Dec 9: the stage number was seen at 4 (Boost) on Bank 3, so it does move. If it reports 5
     // (Float) after absorb, that counts as done right away, whichever comes first with the voltage.
     if (m.peaked && !m.done && r.stage === 5) { m.done = true; m.doneAt = now; ev.push('done'); return ev; }
-    const onFloat = m.peaked && !m.done && v >= FLOAT_LO && v <= FLOAT_HI && a < AMPS_GONE;
+    const onFloat = m.peaked && !m.done && v >= FLOAT_LO && v <= FLOAT_HI && a < AMPS_GONE && !(hasStage && r.stage === 2);   // never while it says MPPT
     if (onFloat) {
       m.floatSince = m.floatSince || now;
       if (now - m.floatSince >= HOLD) { m.done = true; m.doneAt = now; ev.push('done'); }
