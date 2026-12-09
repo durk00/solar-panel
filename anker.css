@@ -62,3 +62,11 @@ body.radar .clouds .cl-day.cl-high b { color: var(--amber); text-shadow: 0 0 6px
 /* LITE: the floor's three strips are narrower, so the cloud row sits at the DC-DC bar's bottom-right instead */
 body:not(.radar) .strips.floor .clouds { top: auto; bottom: 12px; gap: 9px; }
 body:not(.radar) .clouds .cl-lbl { display: none; }
+/* 15:04, William: bottom-right, where there's more room, and bigger: it matters when you run on solar */
+body.radar .strips.floor .clouds { top: auto; bottom: 18px; right: 28px; gap: 18px; align-items: flex-end; }
+body.radar .clouds .cl-lbl { font-size: 13px; padding-bottom: 4px; }
+body.radar .clouds .cl-day { flex-direction: column; align-items: center; gap: 2px; }
+body.radar .clouds .cl-day i { font-size: 14px; }
+body.radar .clouds .cl-day b { font-size: 24px; }
+body.radar .clouds .cl-age { align-self: center; }
+body:not(.radar) .clouds .cl-day b { font-size: 13px; }   /* LITE's floor is tight next to OUT */
