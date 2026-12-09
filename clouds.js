@@ -99,7 +99,7 @@
     const words = saved.words || [];
     host.innerHTML = '<span class="cl-lbl">CLOUDS</span>' + days.map((d) => {
       const w = (words.find((x) => x.date === d.date) || {}).text || nwsWords(d.pct);
-      return `<span class="cl-day${d.pct !== null && d.pct > 50 ? ' cl-high' : ''}" title="${esc(w)}">${icon(w)}<i>${d.day}</i><b>${d.pct === null ? '--' : d.pct + '%'}</b><em>${esc(w)}</em></span>`;
+      return `<span class="cl-day${d.pct !== null && d.pct > 50 ? ' cl-high' : ''}" title="${esc(w)}">${icon(w)}<i>${d.day}</i><small>CLOUD COVER</small><b>${d.pct === null ? '--' : d.pct + '%'}</b><em>${esc(w)}</em></span>`;
     }).join('') + asOf;
     host.title = `Daytime cloud cover (8 AM to 4 PM), National Weather Service. Updated ${new Date(saved.at).toLocaleString()}.`;
   }
