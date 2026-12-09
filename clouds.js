@@ -8,7 +8,7 @@
 // needs internet: it fetches every 3 hours, keeps the last forecast, and shows its age when offline.
 // Daylight cloud cover = the average from 8 AM to 4 PM local, from NWS's hourly sky-cover grid.
 (() => {
-  const LAT = 40.85, LON = -77.69;   // Centre Hall, PA (same spot as the sun arc)
+  const here = () => (window.Place ? window.Place.get() : { lat: 40.85, lon: -77.69 });   // place.js
   const KEY = 'solarhub_clouds', EVERY = 3 * 3600000, DAYS = 4, FROM = 8, TO = 16;
   const floor = document.querySelector('.strips.floor');
   if (!floor || document.getElementById('clouds')) return;
@@ -49,7 +49,7 @@
     if (!navigator.onLine) return false;
     try {
       if (!saved.grid || !saved.fc) {   // older saves have no daily-forecast address yet
-        const p = await (await fetch(`https://api.weather.gov/points/${LAT},${LON}`, { headers: { Accept: 'application/geo+json' } })).json();
+        const p = await (await fetch(`https://api.weather.gov/points/${here().lat},${here().lon}`, { headers: { Accept: 'application/geo+json' } })).json();
         saved.grid = p && p.properties && p.properties.forecastGridData;
         saved.fc = p && p.properties && p.properties.forecast;
         if (!saved.grid) return false;
@@ -64,7 +64,7 @@
       const g = await (await fetch(saved.grid, { headers: { Accept: 'application/geo+json' } })).json();
       const values = g && g.properties && g.properties.skyCover && g.properties.skyCover.values;
       if (!values || !values.length) return false;
-      saved.values = values; saved.at = Date.now(); save();
+      saved.values = values; saved.at = Date.now(); saved.place = here().name; save();
       return true;
     } catch (e) { saved.grid = null; return false; }   // the grid address can change; look it up again next time
   }
@@ -101,7 +101,7 @@
       const w = (words.find((x) => x.date === d.date) || {}).text || nwsWords(d.pct);
       return `<span class="cl-day${d.pct !== null && d.pct > 50 ? ' cl-high' : ''}" title="${esc(w)}">${icon(w)}<i>${d.day}</i><small>CLOUD COVER</small><b>${d.pct === null ? '--' : d.pct + '%'}</b><em>${esc(w)}</em></span>`;
     }).join('') + asOf;
-    host.title = `Daytime cloud cover (8 AM to 4 PM), National Weather Service. Updated ${new Date(saved.at).toLocaleString()}.`;
+    host.title = `Daytime cloud cover (8 AM to 4 PM) for ${here().name}, National Weather Service. Updated ${new Date(saved.at).toLocaleString()}.`;
   }
 
   async function tick() {
@@ -109,6 +109,10 @@
     if (!saved.at || Date.now() - saved.at >= EVERY || wordsDue) { saved.wordsTry = Date.now(); await fetchForecast(); }
     render();
   }
+  // a new place: forget the old forecast and fetch the new one now
+  if (window.Place) window.Place.on(() => { saved = {}; save(); render(); tick(); });
+  // a forecast saved before the place was known belongs to Centre Hall; start over if the place differs
+  if (saved.at && saved.place && window.Place && saved.place !== window.Place.get().name) saved = {};
   render();
   tick();
   setInterval(tick, 10 * 60000);                 // checks every 10 minutes whether a 3-hour refresh is due

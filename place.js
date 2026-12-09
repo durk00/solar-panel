@@ -1,0 +1,72 @@
+// SOLAR PANEL · WHERE THIS PAGE IS (Dec 9, 2026).
+//
+// William: someone else should be able to use their own location, even just a ZIP code, without it
+// being a lot to deal with when they're just checking the app out. So it's one line in INFO: the
+// sun arc, the cloud cover and the weather warnings are for <place> · CHANGE. A ZIP code, or "use my
+// location" (Chrome asks once). Saved on this device. Until someone changes it: Centre Hall, PA.
+(() => {
+  const KEY = 'solarhub_place';
+  const HOME = { lat: 40.85, lon: -77.69, name: 'Centre Hall, PA' };
+  let place = HOME; try { place = JSON.parse(localStorage.getItem(KEY)) || HOME; } catch (e) {}
+  const subs = [];
+  const get = () => place;
+  function set(p) {
+    place = { lat: Math.round(p.lat * 10000) / 10000, lon: Math.round(p.lon * 10000) / 10000, name: p.name || 'Your location' };
+    try { localStorage.setItem(KEY, JSON.stringify(place)); } catch (e) {}
+    subs.forEach((f) => { try { f(place); } catch (e) {} });
+    paint();
+  }
+  window.Place = { get, set, on: (f) => subs.push(f) };
+
+  // ---- the line in INFO ----
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  let ui = null, open = false, msg = '';
+  function paint() {
+    if (!ui) return;
+    ui.innerHTML = `<span class="pl-line">Sun and weather for <b>${esc(place.name)}</b></span> <button type="button" class="pl-change">${open ? 'CANCEL' : 'CHANGE'}</button>` +
+      (open ? `<span class="pl-form"><input class="pl-zip" inputmode="numeric" maxlength="5" placeholder="ZIP code" aria-label="ZIP code"><button type="button" class="pl-set">SET</button><button type="button" class="pl-geo">USE MY LOCATION</button></span>` : '') +
+      (msg ? `<span class="pl-msg">${esc(msg)}</span>` : '');
+    if (open) { const z = ui.querySelector('.pl-zip'); if (z) z.focus(); }
+  }
+  async function byZip(zip) {
+    if (!/^\d{5}$/.test(zip)) { msg = 'A 5-digit US ZIP code, please.'; return paint(); }
+    msg = 'Looking it up…'; paint();
+    try {
+      const r = await fetch(`https://api.zippopotam.us/us/${zip}`);
+      if (!r.ok) throw new Error('not found');
+      const j = await r.json(), p = j.places && j.places[0];
+      if (!p) throw new Error('not found');
+      open = false; msg = '';
+      set({ lat: +p.latitude, lon: +p.longitude, name: `${p['place name']}, ${p['state abbreviation']}` });
+    } catch (e) { msg = navigator.onLine ? 'Couldn’t find that ZIP. Try USE MY LOCATION.' : 'Needs internet to look a ZIP up.'; paint(); }
+  }
+  function byGeo() {
+    if (!navigator.geolocation) { msg = 'This browser can’t share its location.'; return paint(); }
+    msg = 'Asking Chrome for your location…'; paint();
+    navigator.geolocation.getCurrentPosition(async (pos) => {
+      const lat = pos.coords.latitude, lon = pos.coords.longitude;
+      let name = `Your location (${lat.toFixed(2)}, ${lon.toFixed(2)})`;
+      try {   // the Weather Service knows the nearest town
+        const j = await (await fetch(`https://api.weather.gov/points/${lat.toFixed(4)},${lon.toFixed(4)}`, { headers: { Accept: 'application/geo+json' } })).json();
+        const rl = j && j.properties && j.properties.relativeLocation && j.properties.relativeLocation.properties;
+        if (rl && rl.city) name = `near ${rl.city}, ${rl.state}`;
+      } catch (e) {}
+      open = false; msg = ''; set({ lat, lon, name });
+    }, () => { msg = 'Location not shared. A ZIP code works too.'; paint(); }, { timeout: 15000, maximumAge: 3600000 });
+  }
+  function mount() {
+    const tools = document.querySelector('.railinfo .ri-tools');
+    if (!tools || ui) return;
+    ui = document.createElement('p'); ui.className = 'ri-place';
+    tools.insertAdjacentElement('afterend', ui);
+    ui.addEventListener('click', (e) => {
+      e.stopPropagation();   // the redraw detaches the clicked button, which INFO's click-elsewhere rule would take as outside
+      if (e.target.closest('.pl-change')) { open = !open; msg = ''; paint(); }
+      else if (e.target.closest('.pl-set')) byZip(ui.querySelector('.pl-zip').value.trim());
+      else if (e.target.closest('.pl-geo')) byGeo();
+    });
+    ui.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.closest('.pl-zip')) byZip(e.target.value.trim()); });
+    paint();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
+})();

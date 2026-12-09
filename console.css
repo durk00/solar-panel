@@ -185,3 +185,10 @@ body:not(.radar) .card .what { margin-bottom: 4px; }
 .railinfo .ri-tools { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; }
 .railinfo a.ri-tool { display: inline-block; padding: 6px 10px; border: 1px solid var(--dim); border-radius: 6px; color: var(--text); text-decoration: none; font-size: 10px; letter-spacing: 0.12em; font-weight: 700; }
 .railinfo a.ri-tool:hover { border-color: var(--text); }
+/* Dec 9: where the sun and weather are for, one line in INFO */
+.railinfo .ri-place { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 4px 0 10px; }
+.railinfo .ri-place b { color: var(--text); }
+.railinfo .ri-place button { padding: 4px 8px; border-radius: 6px; border: 1px solid var(--dim); background: transparent; color: var(--text); font: 700 10px ui-monospace, monospace; letter-spacing: 0.1em; cursor: pointer; }
+.railinfo .pl-form { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
+.railinfo .pl-zip { width: 9ch; padding: 4px 6px; border-radius: 6px; border: 1px solid var(--dim); background: #05080b; color: var(--text); font: 600 12px ui-monospace, monospace; }
+.railinfo .pl-msg { width: 100%; color: var(--text); font-size: 10px; }

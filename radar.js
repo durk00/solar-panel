@@ -16,7 +16,7 @@
 // the only motion is one dashed ring per charging bank.
 (() => {
   const NS = 'http://www.w3.org/2000/svg';
-  const LAT = 40.85, LON = -77.69;   // Centre Hall, PA
+  const here = () => (window.Place ? window.Place.get() : { lat: 40.85, lon: -77.69 });   // Dec 9: place.js (Centre Hall until changed)
   const KEY = 'solarhub_look';
   let api = null, built = false, wheel = null;
   const slotFor = (b) => (b === 6 ? 'vic-solar' : `b${b}-rd`);
@@ -30,8 +30,8 @@
     const start = Date.UTC(now.getUTCFullYear(), 0, 0), n = Math.floor((now - start) / 864e5);
     const B = (360 / 365) * (n - 81) * rad;
     const eot = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);       // minutes
-    const dec = 23.44 * Math.sin(B) * rad, lat = LAT * rad;
-    const noon = 720 - 4 * LON - eot;                                                     // UTC minutes
+    const P = here(), dec = 23.44 * Math.sin(B) * rad, lat = P.lat * rad;
+    const noon = 720 - 4 * P.lon - eot;                                                     // UTC minutes
     const cosH = (Math.sin(-0.833 * rad) - Math.sin(lat) * Math.sin(dec)) / (Math.cos(lat) * Math.cos(dec));
     const H = Math.acos(Math.max(-1, Math.min(1, cosH))) / rad;
     const mins = now.getUTCHours() * 60 + now.getUTCMinutes() + now.getUTCSeconds() / 60;
