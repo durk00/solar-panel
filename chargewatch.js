@@ -136,7 +136,8 @@
     const m = mem[slot]; if (!m || !m.lastAt) return 'No readings yet today';
     const t = (x) => new Date(x).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     const parts = [];
-    parts.push(m.warnedAt && m.warned ? `Heads-up sent ${t(m.warnedAt)}` : `Heads-up waits for ${HEADS_UP} V while charging`);
+    // a heads-up from before Dec 9 10:55 has no time saved; 'warned' alone still means it went out
+    parts.push(m.warned ? (m.warnedAt ? `Heads-up sent ${t(m.warnedAt)}` : 'Heads-up already sent') : `Heads-up waits for ${HEADS_UP} V while charging`);
     parts.push(m.doneAt && m.done ? `done sent ${t(m.doneAt)}` : m.peaked ? (m.floatSince ? 'settling on float…' : 'been to absorb, done waits for float') : `done waits for absorb (${PEAK} V), then float`);
     parts.push(`last ${m.lastV.toFixed(2)} V · ${(m.lastA || 0).toFixed(1)} A at ${t(m.lastAt)}, highest today ${(m.maxV || 0).toFixed(2)} V`);
     return parts.join(' · ');
