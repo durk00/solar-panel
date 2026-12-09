@@ -124,13 +124,15 @@
         device = null; note = 'TRYING A FRESH CONNECTION…'; render();
         reading = await A.read(await findDevice(true), hooks);
       }
-      saved.reading = reading; save(); note = ''; why = '';
+      saved.reading = reading; save(); note = ''; why = ''; host.title = 'Tap to read the Anker C1000';
     } catch (e) {
       // A check on its own that fails says nothing: the last numbers stay up with their age showing.
       if (auto) note = '';
       else if (/cancel|chosen/i.test(e.message)) note = '';
       else {
-        note = 'NO NUMBERS · TAP TO TRY AGAIN';
+        // 15:57, William: when all the tries fail, just say tap again. The last numbers stay up with their
+        // age; the reason (for Claude) goes in the hover text instead of on the card.
+        note = 'DIDN’T CONNECT · TAP TO TRY AGAIN';
         // Say in plain words how far it got, so a screenshot tells Claude where it stopped.
         const m = e.message, last = steps.filter((x) => /^[←→]/.test(x)).slice(-2).join(' ');
         why = /could not connect/i.test(m) ? 'Couldn’t connect. Is the Anker app closed on the phone?'
@@ -142,6 +144,9 @@
         // Wrong device, or one Chrome hid services on: forget it so the next tap asks again.
         if (/no Anker service|older Anker/i.test(m)) { delete saved.id; save(); device = null; why += ' · Tap to pick again.'; }
         why = why.replace(/[<>&]/g, '');
+        host.title = `Last try: ${why}`;
+        // Only the cases a tap can't fix (wrong device picked) stay on the card.
+        if (!/pick again/i.test(why)) why = '';
       }
     } finally {
       if (L && L.hold) L.hold(false); else if (L && L.rest) L.rest(document.hidden);
