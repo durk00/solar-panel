@@ -23,13 +23,15 @@
     const ev = [];
     const v = r.volts, a = r.chargeA, dark = !(r.pvV > v + 1);
     if (!(v > 5)) return ev;                                   // no battery reading
+    m.lastV = v; m.lastA = a; m.lastAt = now;                  // for the controller box: what the dings are waiting on
+    const day = new Date(now).toDateString(); if (m.maxDay !== day) { m.maxDay = day; m.maxV = 0; } m.maxV = Math.max(m.maxV || 0, v);
     if (dark || v < RESET_V) { m.warned = false; m.peaked = false; m.done = false; m.floatSince = null; return ev; }
-    if (!m.warned && v >= HEADS_UP && a > 0.3) { m.warned = true; ev.push('heads-up'); }
+    if (!m.warned && v >= HEADS_UP && a > 0.3) { m.warned = true; m.warnedAt = now; ev.push('heads-up'); }
     if (v >= PEAK) { m.peaked = true; m.warned = true; }
     const onFloat = m.peaked && !m.done && v >= FLOAT_LO && v <= FLOAT_HI && a < AMPS_GONE;
     if (onFloat) {
       m.floatSince = m.floatSince || now;
-      if (now - m.floatSince >= HOLD) { m.done = true; ev.push('done'); }
+      if (now - m.floatSince >= HOLD) { m.done = true; m.doneAt = now; ev.push('done'); }
     } else if (!m.done) m.floatSince = null;
     return ev;
   }
@@ -126,5 +128,16 @@
     save();
   }
 
-  window.ChargeWatch = { observe, step, announce, say };
+  // One line for a bank's controller box, so it's plain what the dings have done or are waiting on.
+  function status(slot) {
+    const m = mem[slot]; if (!m || !m.lastAt) return 'No readings yet today';
+    const t = (x) => new Date(x).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    const parts = [];
+    parts.push(m.warnedAt && m.warned ? `Heads-up sent ${t(m.warnedAt)}` : `Heads-up waits for ${HEADS_UP} V while charging`);
+    parts.push(m.doneAt && m.done ? `done sent ${t(m.doneAt)}` : m.peaked ? (m.floatSince ? 'settling on float…' : 'been to absorb, done waits for float') : `done waits for absorb (${PEAK} V), then float`);
+    parts.push(`last ${m.lastV.toFixed(2)} V · ${(m.lastA || 0).toFixed(1)} A at ${t(m.lastAt)}, highest today ${(m.maxV || 0).toFixed(2)} V`);
+    return parts.join(' · ');
+  }
+
+  window.ChargeWatch = { observe, step, announce, say, status };
 })();
