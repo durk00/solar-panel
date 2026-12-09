@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solar Hub · Make It Yours</title>
+<style>
+  :root { --bg: #05080c; --panel: #0d141c; --line: #1c2833; --text: #e8eef4; --dim: #93a4b4; --amber: #ffb84a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 500 16px/1.6 ui-monospace, Menlo, monospace; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 24px 16px 56px; }
+  h1 { color: var(--amber); font-size: 22px; letter-spacing: 0.08em; margin: 0 0 4px; }
+  h2 { color: var(--amber); font-size: 15px; letter-spacing: 0.12em; margin: 28px 0 6px; }
+  p { margin: 6px 0; }
+  .dim { color: var(--dim); }
+  .safe { border: 2px solid var(--text); border-radius: 10px; padding: 10px 14px; margin: 14px 0; }
+  ol, ul { margin: 6px 0 6px 1.3em; padding: 0; }
+  li { margin: 4px 0; }
+  a { color: var(--text); }
+  .prompt { background: var(--panel); border: 2px solid var(--line); border-radius: 10px; padding: 12px 14px; white-space: pre-wrap; font-size: 14px; }
+  button { margin-top: 10px; padding: 12px 18px; border-radius: 10px; border: 2px solid var(--amber); background: #1e2a37; color: var(--amber); font: 700 16px ui-monospace, monospace; cursor: pointer; }
+  .done { margin-left: 10px; color: var(--text); font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>SOLAR HUB · MAKE IT YOURS</h1>
+  <p class="dim">This page was built for one off-grid setup. If your gear is different, an AI like Claude can set up your own copy. You don't need to write any code.</p>
+
+  <div class="safe">Read only, always: Solar Hub only asks your gear for its numbers. It never sends a command that changes a setting, and your copy will keep that rule.</div>
+
+  <h2>WHAT YOU NEED</h2>
+  <ul>
+    <li>A free GitHub account. Your copy lives there, and so does your page.</li>
+    <li>Claude with GitHub connected, so it can make the changes in your copy for you.</li>
+    <li>Chrome on a Chromebook, a Windows or Mac computer, or an Android phone or tablet. iPhones and iPads can't do Bluetooth from a web page.</li>
+    <li>Your gear nearby, with its own phone apps closed while you work. Most of it takes one connection at a time.</li>
+  </ul>
+
+  <h2>HOW IT GOES</h2>
+  <ol>
+    <li>Give Claude the message below, with your own gear filled in.</li>
+    <li>Claude copies this project into your GitHub account and turns on your own page.</li>
+    <li>For each device, open the <a href="explorer.html">Bluetooth explorer</a> next to it, tap <b>Pick a device</b>, then <b>Copy the report</b>, and paste the report to Claude.</li>
+    <li>Claude writes the part that reads that device, then you check its numbers against the device's own app. Expect some back and forth here; it's normal.</li>
+    <li>You merge each change on GitHub when Claude asks. Your page updates a minute later.</li>
+  </ol>
+
+  <h2>ALREADY READS (FASTER TO SET UP)</h2>
+  <ul>
+    <li>Lithium batteries with a JBD-type BMS (many brands use it; WattCycle is one)</li>
+    <li>Victron gear with Instant Readout (solar controllers, Orion DC-DC chargers)</li>
+    <li>Anker SOLIX power stations that use the C1000's handshake</li>
+    <li>Charge controllers on the Beken BK-BLE Modbus bridge (Redodo)</li>
+  </ul>
+  <p class="dim">Anything else is possible too. Plan on more back and forth while Claude works out how it talks.</p>
+
+  <h2>THE MESSAGE TO START WITH</h2>
+  <div class="prompt" id="prompt">I'd like my own copy of Solar Hub (github.com/durk00/solar-panel), set up for my solar gear.
+
+Please fork it into my GitHub account and turn on GitHub Pages for it. Keep it read only: it may only read numbers from my devices, never send anything that changes a setting.
+
+My gear:
+- Batteries: (brand, model, how many)
+- Charge controllers: (brand, model, how many)
+- Power station: (brand, model, expansion battery?)
+- Anything else: (DC-DC charger, inverter, shunt…)
+
+How it's laid out: (for example, "3 banks, each with one battery and one controller")
+
+I'll run the Bluetooth explorer next to each device and paste you the report. Tell me what to do, one step at a time.</div>
+  <button type="button" id="copy">Copy this message</button><span class="done" id="done" aria-live="polite"></span>
+
+  <h2>CREDITS</h2>
+  <p class="dim">Built with Claude. The Anker handshake is adapted from SolixBLE by flip-dots (MIT licence).</p>
+  <p><a href="./">Back to Solar Hub</a></p>
+</div>
+<script>
+  document.getElementById('copy').addEventListener('click', async () => {
+    const t = document.getElementById('prompt').innerText, d = document.getElementById('done');
+    try { await navigator.clipboard.writeText(t); d.textContent = 'Copied. Paste it to Claude.'; }
+    catch (e) { const r = document.createRange(); r.selectNodeContents(document.getElementById('prompt')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); d.textContent = 'Selected: press Ctrl+C to copy.'; }
+  });
+</script>
+</body>
+</html>
