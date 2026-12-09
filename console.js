@@ -332,7 +332,7 @@
     draw();
   });
   const soundBtn = () => { $('sound').textContent = soundOn ? 'SOUND ON' : 'SOUND OFF'; };
-  $('sound').addEventListener('click', () => { soundOn = !soundOn; try { localStorage.setItem('solarpanel_sound', soundOn ? 'on' : 'off'); } catch (e) {} soundBtn(); if (soundOn) ding(); });
+  $('sound').addEventListener('click', () => { soundOn = !soundOn; try { localStorage.setItem('solarpanel_sound', soundOn ? 'on' : 'off'); } catch (e) {} soundBtn(); if (soundOn) { ding(); try { const u = new SpeechSynthesisUtterance('Sound on.'); setTimeout(() => speechSynthesis.speak(u), 900); } catch (e) {} } });
   soundBtn();
   $('grid').addEventListener('click', (e) => { const c = e.target.closest('[data-bank]'); if (c) detail(c.dataset.bank === 'V' ? 'V' : +c.dataset.bank, 'battery'); });
   $('grid').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const c = e.target.closest('[data-bank]'); if (c) detail(c.dataset.bank === 'V' ? 'V' : +c.dataset.bank); } });
@@ -350,7 +350,10 @@
     const code = (x) => x && x.data && x.data.stage ? x.data.stage.code : x && x.data && x.data.state === 'Absorption' ? 4 : x && x.data && x.data.state === 'Float' ? 5 : null;
     const was = code(prev), now = code(state[sl]);
     const reachedTop = (now === 4 && was !== 4) || (now === 5 && was != null && was !== 4 && was !== 5);
-    if (s.status === 'live' && soundOn && prev && prev.data && reachedTop) ding();
+    // Dec 8, 19:13: the stage-number ding never went off (the Redodo's stage number doesn't move). The
+    // heads-up at 14.1 V and the done ding at float now go by voltage, in chargewatch.js.
+    void reachedTop;
+    if (window.ChargeWatch) window.ChargeWatch.observe(sl, state[sl]);
     if (window.Ticker) window.Ticker.observe(sl, state[sl], api);   // the ticker along the bottom
     draw();
   });

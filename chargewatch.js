@@ -1,0 +1,82 @@
+// SOLAR PANEL · HEADS-UP AND DONE DINGS, BY VOLTAGE (Dec 8, 2026).
+//
+// William: the old ding waited for the Redodo's stage number to say Boost/Float, and that number
+// never moved, so 14.2 and 14.4 came and went with no ding. Voltage is what the page reads right
+// (it matches the Redodo app), so these go by voltage:
+//   HEADS-UP: a bank's battery reaches 14.1 V while charging. "Bank 3 at 14.1. About an hour and a half."
+//             It slows down there, then absorbs about half an hour.
+//   DONE:     after it has been up at absorb (14.2 or more), it settles at float, about 13.5 V,
+//             with the amps gone and the panels still up, and holds there 3 minutes.
+//             "Bank 3 is done. It's on float."
+// The 13.5 it sits at for two hours on the way UP doesn't count: it hasn't been to absorb yet, and
+// the amps are high. Bleeding the surface charge off after (down to 13.0, back up to 13.4-13.8)
+// comes after the done ding. One of each per charge; it starts over at night (panels dark) or when
+// the battery's voltage falls below 13.2 (a swap, or a real draw-down).
+(() => {
+  const HEADS_UP = 14.1, PEAK = 14.2, FLOAT_LO = 13.3, FLOAT_HI = 13.7, AMPS_GONE = 1.5, HOLD = 3 * 60000, RESET_V = 13.2;
+  const KEY = 'solarhub_chargewatch', CHECK = 'solarhub_floatcheck';
+  let mem = {}; try { mem = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} };
+
+  /** One controller reading in, the events it causes out. Pure, so it can be tested. */
+  function step(m, r, now) {
+    const ev = [];
+    const v = r.volts, a = r.chargeA, dark = !(r.pvV > v + 1);
+    if (!(v > 5)) return ev;                                   // no battery reading
+    if (dark || v < RESET_V) { m.warned = false; m.peaked = false; m.done = false; m.floatSince = null; return ev; }
+    if (!m.warned && v >= HEADS_UP && a > 0.3) { m.warned = true; ev.push('heads-up'); }
+    if (v >= PEAK) { m.peaked = true; m.warned = true; }
+    const onFloat = m.peaked && !m.done && v >= FLOAT_LO && v <= FLOAT_HI && a < AMPS_GONE;
+    if (onFloat) {
+      m.floatSince = m.floatSince || now;
+      if (now - m.floatSince >= HOLD) { m.done = true; ev.push('done'); }
+    } else if (!m.done) m.floatSince = null;
+    return ev;
+  }
+
+  let ac;
+  function tone(notes) {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      notes.forEach(([t, f]) => {
+        const o = ac.createOscillator(), g = ac.createGain();
+        o.frequency.value = f; o.type = 'sine';
+        g.gain.setValueAtTime(0.0001, ac.currentTime + t);
+        g.gain.exponentialRampToValueAtTime(0.25, ac.currentTime + t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + t + 0.6);
+        o.connect(g).connect(ac.destination); o.start(ac.currentTime + t); o.stop(ac.currentTime + t + 0.65);
+      });
+    } catch (e) {}
+  }
+  function say(text) {
+    try { const u = new SpeechSynthesisUtterance(text); u.rate = 0.95; setTimeout(() => speechSynthesis.speak(u), 900); } catch (e) {}
+  }
+  const soundOn = () => { try { return localStorage.getItem('solarpanel_sound') === 'on'; } catch (e) { return false; } };
+
+  function announce(kind, bank, v) {
+    if (!soundOn()) return;
+    if (kind === 'heads-up') { tone([[0, 880]]); say(`Bank ${bank} at ${v.toFixed(1)}. About an hour and a half to go.`); }
+    else { tone([[0, 880], [0.28, 1320]]); say(`Bank ${bank} is done. It's on float.`); }
+  }
+
+  /** console.js calls this with every controller message. */
+  function observe(slot, s) {
+    const mm = /^b(\d)-rd$/.exec(slot);
+    if (!mm || !s || s.status !== 'live' || !s.data || !s.data.live) return;
+    const m = mem[slot] = mem[slot] || {};
+    const r = s.data.live;
+    const ev = step(m, r, Date.now());
+    ev.forEach((k) => {
+      announce(k, mm[1], r.volts);
+      // The first float seen: write down the stage number at that moment, to finally confirm it.
+      if (k === 'done') try {
+        const list = JSON.parse(localStorage.getItem(CHECK) || '[]');
+        list.push({ slot, at: Date.now(), volts: r.volts, amps: r.chargeA, stage: s.data.stage ? s.data.stage.code : null, raw: r.raw });
+        localStorage.setItem(CHECK, JSON.stringify(list.slice(-20)));
+      } catch (e) {}
+    });
+    save();
+  }
+
+  window.ChargeWatch = { observe, step, announce };
+})();
