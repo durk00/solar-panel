@@ -48,8 +48,21 @@
       });
     } catch (e) {}
   }
+  // 19:24, William picked the voice: "Chrome OS US English 6". Falls back to any US English voice.
+  const VOICE = /chrome ?os us english 6\b/i;
+  function pickVoice() {
+    try {
+      const vs = speechSynthesis.getVoices();
+      return vs.find((x) => VOICE.test(x.name)) || vs.find((x) => /^en[-_]US/i.test(x.lang)) || null;
+    } catch (e) { return null; }
+  }
+  try { speechSynthesis.addEventListener('voiceschanged', pickVoice); speechSynthesis.getVoices(); } catch (e) {}
   function say(text) {
-    try { const u = new SpeechSynthesisUtterance(text); u.rate = 0.95; setTimeout(() => speechSynthesis.speak(u), 900); } catch (e) {}
+    try {
+      const u = new SpeechSynthesisUtterance(text); u.rate = 0.95; u.lang = 'en-US';
+      const v = pickVoice(); if (v) u.voice = v;
+      setTimeout(() => speechSynthesis.speak(u), 900);
+    } catch (e) {}
   }
   const soundOn = () => { try { return localStorage.getItem('solarpanel_sound') === 'on'; } catch (e) { return false; } };
 
@@ -78,5 +91,5 @@
     save();
   }
 
-  window.ChargeWatch = { observe, step, announce };
+  window.ChargeWatch = { observe, step, announce, say };
 })();
