@@ -130,7 +130,9 @@
   let visiting = false, held = false;
   const HIDDEN_EVERY = 240000;
   const watchHidden = () => { try { return localStorage.getItem('solarpanel_sound') === 'on'; } catch (e) { return false; } };
-  function hold(on) { held = !!on; }   // the Anker card: room for one more link while it reads
+  // the Anker card: room for one more link while it reads. Dec 9, 17:13: everything dropped (0 of 8) while
+  // the Anker was retrying and the DC-DC was being listened for, so the DC-DC listening pauses too.
+  function hold(on) { held = !!on; records.filter((r) => r.family === 'victron').forEach(applyVictronWatch); }
   const due = new Map();   // id -> time it's next due
   // ---- The wheel drives it (radar look) ----
   // William: the dial at the top of the wheel connects and lights up; when the wheel turns it disconnects
@@ -298,6 +300,7 @@
   function wantVictron(rec) {
     // Dec 9: with SOUND ON the DC-DC can still be listened for minimized, so its dings come through.
     if (resting && !(rec.slot === 'vic-dcdc' && watchHidden())) return false;
+    if (held) return false;   // the Anker is reading
     const heardSince = (t) => (heardAt.get(rec.id) || 0) >= t;
     if (rec.slot === 'vic-dcdc') return dcdcAsk > 0 && Date.now() - dcdcAsk < 25000 && !heardSince(dcdcAsk);
     if (wheelMode) return focused === 'vic-solar' && !heardSince(focusSince);
