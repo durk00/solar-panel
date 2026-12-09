@@ -253,7 +253,9 @@
           ['Charging', l.chargeA >= 0.05 ? `${f2(l.chargeA)} A · ${l.chargeW} W into the battery` : 'Not right now'],
           ['Panels', `${f1(l.pvV)} V`],
           ['Stage', rd.data.stage ? `${esc(rd.data.stage.name)} (from 0x010D)` : '—'],
-          ['Panels in', l.pvW != null ? `${l.pvW} W` : '—'],
+          // Dec 9: 0x010A read 192 with 46 W going in and no load on Bank 3, so it isn't live panel watts.
+          // It climbed 7, 9, 10 with the sun on Dec 8 morning: it fits the day's peak so far.
+          ['Peak today', l.pvW != null ? `${l.pvW} W (most it's put in so far today, best guess)` : '—'],
           ['Dings', window.ChargeWatch ? esc(window.ChargeWatch.status(`b${bank}-rd`)) : '—'],
           ['Taken in today', l.todayWh != null ? `${l.todayWh.toLocaleString()} Wh` : '—'],
           ['Battery', `${f1(l.volts)} V`],
