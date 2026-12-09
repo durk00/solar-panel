@@ -220,7 +220,9 @@
         set(e.l1, 'Paused · double-click to wake');
         set(e.l3, i ? `Last read ${new Date(wc.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : '');
       } else if (i) {
-        { const c = socColor(i.soc).join(','); e.g.arc.style.stroke = `rgb(${c})`; e.g.arc.style.filter = `drop-shadow(0 0 4px rgba(${c},0.5))`; }
+        { const c = socColor(i.soc).join(','); e.g.arc.style.stroke = `rgb(${c})`; e.g.arc.style.filter = `drop-shadow(0 0 4px rgba(${c},0.5))`;
+          // 13:17, William: the outer ring matches the inner ring's color (green at 86%+, and the rest too)
+          e.g.flow.style.stroke = `rgb(${c})`; }
         e.g.arc.style.strokeDasharray = `${(RING * Math.max(0, Math.min(100, i.soc))) / 100} ${RING}`;
         set(e.g.big, i.soc + '%');
         set(e.g.small, `${api.f2(i.volts)} V`);
