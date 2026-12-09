@@ -46,3 +46,6 @@ body.radar .strip.anker > .sv b { font-size: 22px; }
 .akb-cable-edge { fill: none; stroke: #4a5560; stroke-width: 10; stroke-linecap: round; }
 .akb-plug { fill: #0a0c0f; stroke: #4a5560; stroke-width: 1.5; }
 /* 18:17, William: a little bigger, so the numbers on the screens are easier to see */
+/* Dec 9, 14:50, William: on the DC-DC bar, put LIVE · 49s ago under the readings, freeing the right corner */
+.strips.floor #orion > h2 { flex: 0 0 100%; }
+.strips.floor #orion > .stag { order: 3; flex: 0 0 100%; text-align: left; }
