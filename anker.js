@@ -265,12 +265,35 @@
     throw new Error('no reading');
   }
 
+  function hear(dev, ms) {
+    if (!dev.watchAdvertisements) return wait(1500).then(() => false);
+    return new Promise((resolve) => {
+      const ac = new AbortController(); let t;
+      const done = (heard) => { clearTimeout(t); dev.removeEventListener('advertisementreceived', got); try { ac.abort(); } catch (e) {} resolve(heard); };
+      const got = () => done(true);
+      t = setTimeout(() => done(false), ms);
+      dev.addEventListener('advertisementreceived', got);
+      dev.watchAdvertisements({ signal: ac.signal }).catch(() => done(false));
+    });
+  }
+
   async function attempt(device, outer, hooks, log) {
     let server;
     // Dec 8: the card sat on CONNECTING. Every Bluetooth step now has a time limit and says when it's done.
     const limit = (p, ms, what) => Promise.race([p, wait(ms).then(() => { throw new Error(`${what} took too long`); })]);
-    log('Step: connecting');
-    try { server = await limit(device.gatt.connect(), 20000, 'connecting'); } catch (e) { try { device.gatt.disconnect(); } catch (x) {} return { why: `could not connect: ${e.message}` }; }
+    // Dec 9, William: "Couldn't connect" now and then, mostly after closing and reopening the app.
+    // Chrome on a Chromebook often won't connect to something it hasn't just heard (the Redodos taught
+    // us that), so listen for the C1000's broadcast first, then connect; if that fails, listen and try
+    // once more.
+    let lastErr = null;
+    for (let t = 1; t <= 2 && !server; t++) {
+      log(t === 1 ? 'Step: listening for it' : 'Step: listening again');
+      const heard = await hear(device, t === 1 ? 8000 : 12000);
+      log(heard ? 'Step: heard it, connecting' : 'Step: connecting');
+      try { server = await limit(device.gatt.connect(), 15000, 'connecting'); }
+      catch (e) { lastErr = e; try { device.gatt.disconnect(); } catch (x) {} }
+    }
+    if (!server) return { why: `could not connect: ${lastErr ? lastErr.message : 'no answer'}` };
     log('Step: connected, finding its service');
     let done, result = {};
     const finished = new Promise((r) => { done = r; });
