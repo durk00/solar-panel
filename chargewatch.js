@@ -143,8 +143,32 @@
   }
 
   /** console.js calls this with every controller message. */
+  // Dec 9, 17:38, William: Battery 1 was full (100%, his clamp meter read 0 A in and out) while the
+  // Orion still said Absorption: it holds its absorb voltage on a timer even after the battery stops
+  // taking current. The battery itself knows: Battery 1 and 5 report their charge and amps. So when one
+  // that's been charging sits at 100% with the amps gone for 3 minutes: "Battery 1 is full." Once per
+  // charge; it re-arms when the battery drops below 97% or is being drawn on.
+  function stepFull(m, i, now) {
+    if (!i || typeof i.soc !== 'number') return null;
+    if (i.soc < 97 || i.amps < -2) { m.charging = false; m.full = false; m.fullSince = null; }
+    if (i.amps > 1) m.charging = true;
+    if (m.charging && !m.full && i.soc >= 100 && Math.abs(i.amps) < 0.3) {
+      m.fullSince = m.fullSince || now;
+      if (now - m.fullSince >= HOLD) { m.full = true; m.fullAt = now; return 'full'; }
+    } else if (!m.full) m.fullSince = null;
+    return null;
+  }
+  function observeBattery(slot, s) {
+    const mm = /^b(\d)-wc$/.exec(slot);
+    if (!mm || !s || s.status !== 'live' || !s.data || !s.data.info) return;
+    const m = mem[slot] = mem[slot] || {};
+    if (stepFull(m, s.data.info, Date.now()) && soundOn()) { tone([[0, 880], [0.28, 1320]]); say(`Battery ${mm[1]} is full.`); }
+    save();
+  }
+
   function observe(slot, s) {
     if (slot === 'vic-dcdc') return observeDcdc(s);
+    if (/-wc$/.test(slot)) return observeBattery(slot, s);
     const mm = /^b(\d)-rd$/.exec(slot);
     if (!mm || !s || s.status !== 'live' || !s.data || !s.data.live) return;
     const m = mem[slot] = mem[slot] || {};
@@ -176,5 +200,5 @@
     return parts.join(' · ');
   }
 
-  window.ChargeWatch = { observe, step, announce, say, status };
+  window.ChargeWatch = { observe, step, stepFull, announce, say, status };
 })();
