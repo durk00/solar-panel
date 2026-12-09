@@ -62,6 +62,16 @@
   box.addEventListener('click', (e) => { if (e.target === box || e.target.closest('[data-close]')) box.close(); });
 
   if (window.Place) window.Place.on(() => { saved = []; save(); render(); check(); });
+  // 16:01, William wanted to see what an alert looks like: ?alertdemo=1 shows a made-up one, marked SAMPLE,
+  // never saved and never checked against the Weather Service.
+  if (/[?&]alertdemo=1/.test(location.search)) {
+    saved = [{ id: 'sample', event: 'SAMPLE · Winter Storm Warning', severity: 'Severe',
+      headline: 'SAMPLE ONLY, not a real alert: Winter Storm Warning until Friday 7 PM',
+      description: '* WHAT...Heavy snow. Total snow accumulations of 8 to 12 inches.\n\n* WHERE...Centre County.\n\n* WHEN...From 7 AM Thursday to 7 PM Friday.\n\n* IMPACTS...Travel could be very difficult.',
+      instruction: 'This is a sample so you can see the layout. Real alerts come from the National Weather Service.',
+      sender: 'Solar Hub sample', onset: new Date(Date.now() + 3600e3).toISOString(), ends: new Date(Date.now() + 50 * 3600e3).toISOString() }];
+    render(); return;
+  }
   render();
   check();
   setInterval(check, EVERY);

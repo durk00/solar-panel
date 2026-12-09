@@ -104,3 +104,20 @@ body.radar .clouds .cl-day b { line-height: 1.05; }
 .wxbox .wx-meta { color: var(--dim); font-size: 12px; margin: 0 0 8px; }
 .wxbox .wx-text { white-space: pre-wrap; line-height: 1.5; font-size: 14px; }
 .wxbox .wx-one + .wx-one { border-top: 1px solid var(--line); margin-top: 12px; }
+/* 16:01: the forecast must stay inside the floor (it poked above the line on William's window), and it's a link now */
+body.radar .strips.floor .clouds { top: 10px; bottom: 10px; align-items: flex-end; overflow: hidden; cursor: pointer; }
+.strips.floor .clouds { cursor: pointer; }
+.strips.floor .clouds:hover .cl-day i { text-decoration: underline; }
+@media (max-height: 760px) {
+  body.radar .clouds .cl-ico { width: 22px; height: 22px; }
+  body.radar .clouds .cl-day b { font-size: 18px; }
+  body.radar .clouds .cl-day em { -webkit-line-clamp: 1; }
+  body.radar .clouds .cl-day small { font-size: 8px; }
+}
+/* every column the same height, so the icons line up whatever NOAA's words are */
+body.radar .clouds .cl-day em { height: 2.4em; }
+@media (max-height: 760px) { body.radar .clouds .cl-day em { height: 1.2em; } }
+/* a very short window: the floor is too low for icons and words, so just day, CLOUD COVER and the percent */
+@media (max-height: 660px) {
+  body.radar .clouds .cl-ico, body.radar .clouds .cl-day em { display: none; }
+}
