@@ -110,11 +110,20 @@
     busy = true; note = auto ? 'CHECKING ON ITS OWN…' : 'CONNECTING…'; if (!auto) why = ''; steps = []; render();
     if (L && L.hold) L.hold(true); else if (L && L.rest) L.rest(true);    // hold the wheel's controller visits so there's room for one more link
     try {
-      const d = await findDevice(auto);
-      const reading = await A.read(d, {
+      const hooks = {
         log: (t) => { steps.push(t); const st = /^Step: (.*)/.exec(t); if (st) { note = st[1].toUpperCase() + '…'; render(); } if (/^[←→]/.test(t)) { note = `SHAKING HANDS… ${steps.filter((x) => /^[←→]/.test(x)).length}`; render(); } },
         confirm: () => { note = 'PRESS THE C1000’S IOT BUTTON'; render(); },
-      });
+      };
+      let reading;
+      try { reading = await A.read(await findDevice(auto), hooks); }
+      catch (e) {
+        // Dec 9, William: with the page open a long time it failed twice, and a refresh fixed it.
+        // Chrome's handle on the C1000 can go stale; a refresh gets a fresh one. So do what the
+        // refresh did: drop the handle, get a fresh one from Chrome, and try once more.
+        if (!/could not connect|disconnected|no answer/i.test(e.message)) throw e;
+        device = null; note = 'TRYING A FRESH CONNECTION…'; render();
+        reading = await A.read(await findDevice(true), hooks);
+      }
       saved.reading = reading; save(); note = ''; why = '';
     } catch (e) {
       // A check on its own that fails says nothing: the last numbers stay up with their age showing.
