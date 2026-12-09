@@ -93,7 +93,7 @@
     else if (/snow|flurr|sleet|ice/.test(t)) g = cloud(1, -2, CLOUD) + [9, 16, 23].map((x) => `<circle cx="${x}" cy="26" r="1.8" fill="${SNOW}"/>`).join('');
     else if (/rain|shower|drizzle/.test(t)) g = cloud(1, -2, CLOUD_DARK) + [10, 16, 22].map((x) => `<line x1="${x}" y1="22" x2="${x - 2}" y2="28" stroke="${RAIN}" stroke-width="2" stroke-linecap="round"/>`).join('');
     else if (/fog|haze|mist|smoke/.test(t)) g = [10, 15, 20, 25].map((y, i) => `<line x1="${5 + i % 2 * 3}" y1="${y}" x2="${27 - i % 2 * 3}" y2="${y}" stroke="${CLOUD}" stroke-width="2.2" stroke-linecap="round"/>`).join('');
-    else if (/^(sunny|clear|mostly sunny|mostly clear)$/.test(t.trim())) g = /mostly/.test(t) ? sun(13, 12, 7) + cloud(6, 11, CLOUD) : sun(16, 16, 8);   // mostly: a small cloud low, the sun or moon still showing
+    else if (/^(sunny|clear|mostly sunny|mostly clear)$/.test(t.trim())) g = /mostly/.test(t) ? sun(13, 12, 7) + cloud(4, 11, CLOUD) : sun(16, 16, 8);   // mostly: a small cloud low, the sun or moon still showing
     else if (/partly/.test(t)) g = sun(11, 11, 6) + cloud(4, 6, CLOUD);
     else if (/mostly cloudy/.test(t)) g = sun(10, 9, 5) + cloud(2, 4, CLOUD);
     else g = cloud(1, 2, CLOUD);
