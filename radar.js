@@ -244,7 +244,12 @@
         set(e.l1, miss.includes(`b${bank}-wc`) ? 'Battery: tap to reconnect' : recs.some((r) => r.slot === `b${bank}-wc`) ? 'Waiting for the battery…' : 'Battery not set up');
         set(e.l3, '');
       }
-      set(e.l2, '');
+      // Dec 9, 17:08, William: show when the battery is balancing its cells. The BMS says which cells it's
+      // evening out right now; the line is empty the rest of the time.
+      const bi = !paused && wc && wc.data && wc.data.info, bal = [];
+      if (bi && bi.balancing) for (let c = 0; c < Math.min(32, bi.cellCount || 32); c++) if (bi.balancing & (1 << c)) bal.push(c + 1);
+      set(e.l2, bal.length ? `BALANCING · CELL${bal.length > 1 ? 'S' : ''} ${bal.join(' & ')}` : '');
+      e.l2.classList.toggle('rg-bal', bal.length > 0);
     } else {
       const l = rd && rd.data && rd.data.live;
       if (l) {
