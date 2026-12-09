@@ -31,6 +31,7 @@
   #forecast .day { background: #151c25; border-color: #26303b; }
   #forecast .day h2, #forecast .half + .half { border-color: #26303b; }
   @media (max-width: 640px) { #forecast .half + .half { border-top-color: #26303b; } }
+  #forecast .back-bottom { margin: 18px 0 0; }   /* Dec 9, 17:26: a second Back at the bottom, so there's no scrolling back up */
   #forecast .ic { float: right; width: 60px; height: 60px; margin: 2px 0 0 10px; }
   #forecast .ic svg { width: 60px; height: 60px; display: block; }
   #forecast .note a { color: #e8eef4; }
@@ -50,7 +51,7 @@
   const el = document.createElement('div'); el.id = 'forecast'; el.setAttribute('aria-hidden', 'true');
   el.innerHTML = `<div class="wrap"><button type="button" class="back" aria-label="Back to Solar Hub">← Back</button><h1>FORECAST</h1>
     <p class="sub" id="fc-sub"></p><div id="fc-days"><div class="msg">Getting the forecast…</div></div>
-    <p class="note">From NOAA, the National Weather Service: the words are NOAA's own forecast for each day and night; the numbers are worked out from its hour-by-hour forecast over that day or night. Feels like is for the warmest hour of the day and the coldest of the night, shown when wind or humidity makes it 3° or more different. Wind and gusts are the strongest expected, gusts with about when. A number NOAA didn't give is left off. UV is each day's highest, from Open-Meteo's free forecast. <a href="#" class="nws">The Weather Service's own page</a> has the rest.</p></div>`;
+    <p class="note">From NOAA, the National Weather Service: the words are NOAA's own forecast for each day and night; the numbers are worked out from its hour-by-hour forecast over that day or night. Feels like is for the warmest hour of the day and the coldest of the night, shown when wind or humidity makes it 3° or more different. Wind and gusts are the strongest expected, gusts with about when. A number NOAA didn't give is left off. UV is each day's highest, from Open-Meteo's free forecast. <a href="#" class="nws">The Weather Service's own page</a> has the rest.</p><button type="button" class="back back-bottom" aria-label="Back to Solar Hub">← Back</button></div>`;
   document.body.appendChild(el);
   const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
