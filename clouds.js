@@ -106,8 +106,35 @@
       const w = (words.find((x) => x.date === d.date) || {}).text || nwsWords(d.pct);
       return `<span class="cl-day${d.pct !== null && d.pct > 50 ? ' cl-high' : ''}" title="${esc(w)}">${icon(w)}<i>${d.day}</i><small>CLOUD COVER</small><b>${d.pct === null ? '--' : d.pct + '%'}</b><em>${esc(w)}</em></span>`;
     }).join('') + asOf;
+    requestAnimationFrame(fit);
     host.title = `Daytime cloud cover (8 AM to 4 PM) for ${here().name}, National Weather Service. Updated ${new Date(saved.at).toLocaleString()}.`;
   }
+
+  // 16:51, William: "you got a lot of room at the top, make the numbers bigger … right below the top of
+  // the gray part." So the forecast is scaled (--k) to the room it actually has: up to just under the
+  // floor's top line, but never up into the DC-DC readings beside it.
+  function fit() {
+    if (!document.body.classList.contains('radar') || getComputedStyle(host).position !== 'absolute') { host.style.removeProperty('--k'); return; }
+    const fl = floor.getBoundingClientRect();
+    const room = () => {
+      const hl = host.getBoundingClientRect().left;
+      let top = fl.top + 10;   // just under the floor's top line
+      floor.querySelectorAll('#orion > *').forEach((el) => { const rg = document.createRange(); rg.selectNodeContents(el); const r = rg.getBoundingClientRect(); if (r.width && r.right > hl - 6) top = Math.max(top, r.bottom + 6); });   // the text itself, not its full-width box
+      return fl.bottom - 8 - top;
+    };
+    host.classList.remove('cl-compact');
+    let k = 1.6;
+    for (let n = 0; n < 24; n++) {
+      host.style.setProperty('--k', k.toFixed(2));
+      host.classList.toggle('cl-one', k < 0.95);
+      if (host.scrollHeight <= room() || k <= 0.8) break;
+      k -= 0.05;
+    }
+    // still too tall at 0.8: the short-window layout, icon beside the day, everything kept
+    if (host.scrollHeight > room()) { host.style.setProperty('--k', '1'); host.classList.add('cl-one', 'cl-compact'); }
+  }
+  window.addEventListener('resize', () => requestAnimationFrame(fit));
+  new MutationObserver(() => requestAnimationFrame(fit)).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
   async function tick() {
     const wordsDue = !saved.words && !(Date.now() - (saved.wordsTry || 0) < 30 * 60000);
