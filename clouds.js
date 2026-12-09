@@ -17,7 +17,8 @@
   floor.appendChild(host);
   // 16:01, William: a tap on the forecast opens the full Weather Service forecast for the same place
   host.setAttribute('role', 'link'); host.tabIndex = 0;
-  const openFull = () => { const p = here(); window.open(`https://forecast.weather.gov/MapClick.php?lat=${p.lat}&lon=${p.lon}`, '_blank', 'noopener'); };
+  // 16:56: …and it opens Solar Hub's own full forecast page (wxpage.js, from Outside In), not a website
+  const openFull = () => { if (window.WxPage) return window.WxPage.show(true); const p = here(); window.open(`https://forecast.weather.gov/MapClick.php?lat=${p.lat}&lon=${p.lon}`, '_blank', 'noopener'); };
   host.addEventListener('click', openFull);
   host.addEventListener('keydown', (e) => { if (e.key === 'Enter') openFull(); });
 
@@ -80,16 +81,19 @@
 
   // Small icons in natural colors: gold sun, gray cloud, blue rain, white snow, yellow lightning.
   const SUN = '#ffc83d', CLOUD = '#c3ccd6', CLOUD_DARK = '#8f9aa6', RAIN = '#4da3ff', SNOW = '#f2f6fa';
-  function icon(text) {
+  const MOON = '#e9e4c9';
+  function icon(text, night) {
     const t = (text || '').toLowerCase();
-    const sun = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${SUN}"/>` + [0, 45, 90, 135, 180, 225, 270, 315].map((a) => { const c = Math.cos(a * Math.PI / 180), s2 = Math.sin(a * Math.PI / 180); return `<line x1="${x + c * (r + 2)}" y1="${y + s2 * (r + 2)}" x2="${x + c * (r + 4.5)}" y2="${y + s2 * (r + 4.5)}" stroke="${SUN}" stroke-width="1.8" stroke-linecap="round"/>`; }).join('');
+    // nights (on the full forecast page): a crescent moon where the day would have the sun
+    const moon = (x, y, r) => `<path fill="${MOON}" d="M${x + r * 0.35} ${y - r} a${r} ${r} 0 1 0 ${r * 0.65} ${r * 1.75} a${r * 0.8} ${r * 0.8} 0 1 1 ${-r * 0.65} ${-r * 1.75}z"/>`;
+    const sun = (x, y, r) => night ? moon(x, y, r) : `<circle cx="${x}" cy="${y}" r="${r}" fill="${SUN}"/>` + [0, 45, 90, 135, 180, 225, 270, 315].map((a) => { const c = Math.cos(a * Math.PI / 180), s2 = Math.sin(a * Math.PI / 180); return `<line x1="${x + c * (r + 2)}" y1="${y + s2 * (r + 2)}" x2="${x + c * (r + 4.5)}" y2="${y + s2 * (r + 4.5)}" stroke="${SUN}" stroke-width="1.8" stroke-linecap="round"/>`; }).join('');
     const cloud = (dx, dy, col) => `<path transform="translate(${dx} ${dy})" fill="${col}" d="M7 20h15a5 5 0 0 0 .6-9.96A7 7 0 0 0 9.3 9.2 5.5 5.5 0 0 0 7 20z"/>`;
     let g;
     if (/thunder|t-storm/.test(t)) g = cloud(1, 0, CLOUD_DARK) + `<path d="M15 19l-3 6h4l-2 5 6-8h-4l2-3z" fill="${SUN}"/>`;
     else if (/snow|flurr|sleet|ice/.test(t)) g = cloud(1, -2, CLOUD) + [9, 16, 23].map((x) => `<circle cx="${x}" cy="26" r="1.8" fill="${SNOW}"/>`).join('');
     else if (/rain|shower|drizzle/.test(t)) g = cloud(1, -2, CLOUD_DARK) + [10, 16, 22].map((x) => `<line x1="${x}" y1="22" x2="${x - 2}" y2="28" stroke="${RAIN}" stroke-width="2" stroke-linecap="round"/>`).join('');
     else if (/fog|haze|mist|smoke/.test(t)) g = [10, 15, 20, 25].map((y, i) => `<line x1="${5 + i % 2 * 3}" y1="${y}" x2="${27 - i % 2 * 3}" y2="${y}" stroke="${CLOUD}" stroke-width="2.2" stroke-linecap="round"/>`).join('');
-    else if (/^(sunny|clear|mostly sunny|mostly clear)$/.test(t.trim())) g = /mostly/.test(t) ? sun(16, 16, 7) + cloud(6, 8, CLOUD) : sun(16, 16, 8);
+    else if (/^(sunny|clear|mostly sunny|mostly clear)$/.test(t.trim())) g = /mostly/.test(t) ? sun(13, 12, 7) + cloud(6, 11, CLOUD) : sun(16, 16, 8);   // mostly: a small cloud low, the sun or moon still showing
     else if (/partly/.test(t)) g = sun(11, 11, 6) + cloud(4, 6, CLOUD);
     else if (/mostly cloudy/.test(t)) g = sun(10, 9, 5) + cloud(2, 4, CLOUD);
     else g = cloud(1, 2, CLOUD);
