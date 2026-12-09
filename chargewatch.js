@@ -73,7 +73,7 @@
   }
 
   // Dec 9, William tops off at night with the Victron Orion DC-DC. It reports its own charge state,
-  // so: heads-up when its output reaches 14.1 while charging, done when it says Float. Once he taps
+  // so: heads-up when its output reaches 14.1 while charging, done when it stops charging. Once he taps
   // the DC-DC bar and it's charging, the page listens again every 90 s (a short listen for its
   // broadcast, no connection) until it's done or off, so the dings can come.
   let dcdcNext = null;
@@ -81,15 +81,25 @@
     if (!s || s.status !== 'live' || !s.data || s.data.kind !== 'dcdc') return;
     const d = s.data, m = mem['vic-dcdc'] = mem['vic-dcdc'] || {};
     const charging = d.stateCode === 3 || d.stateCode === 4;
-    if (d.stateCode === 0) { m.warned = false; m.charged = false; m.done = false; }
+    // 09:21, William: the useful moment is when it STOPS charging (float, or it shuts off). So the done
+    // ding is the first non-charging state after it was charging, and it says why when the Orion does.
+    if (!charging && m.charged && !m.done) {
+      m.done = true;
+      const r = d.offReason || 0;
+      const why = d.stateCode === 5 ? 'It is on float.'
+        : r & 0x80 ? 'It shut off: the input battery got low.'
+        : r & 0x01 ? 'It shut off: no input power.'
+        : r & 0x10 ? 'It shut off: protection tripped.'
+        : r & 0x02 ? 'It was switched off.'
+        : 'It stopped charging.';
+      const finished = d.stateCode === 5 || why === 'It stopped charging.';
+      if (soundOn()) { tone([[0, 880], [0.28, 1320]]); say(finished ? `The DC-DC is done. ${why}` : `The DC-DC stopped. ${why}`); }
+    }
+    if (d.stateCode === 0 && m.done) { m.warned = false; m.charged = false; }   // ready for the next top-off
     if (charging) { m.charged = true; m.done = false; }
     if (charging && !m.warned && d.outVolts >= HEADS_UP) {
       m.warned = true;
       if (soundOn()) { tone([[0, 880]]); say(`The DC-DC has it at ${d.outVolts.toFixed(1)}. Getting close.`); }
-    }
-    if (d.stateCode === 5 && m.charged && !m.done) {
-      m.done = true;
-      if (soundOn()) { tone([[0, 880], [0.28, 1320]]); say('The DC-DC is done. It is on float.'); }
     }
     save();
     clearTimeout(dcdcNext); dcdcNext = null;
