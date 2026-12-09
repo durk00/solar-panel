@@ -306,15 +306,20 @@
     if (wheelMode) return focused === 'vic-solar' && !heardSince(focusSince);
     return true;   // plain look, window up: B6 heard steadily
   }
-  function askDcdc() {
+  // Dec 9, 17:21, William: if it doesn't hear the DC-DC, try once more by itself (a second tap usually
+  // works), and if that misses too, just say tap to try again.
+  function askDcdc(again) {
     const rec = records.find((r) => r.slot === 'vic-dcdc'); if (!rec) return;
     dcdcAsk = Date.now();
-    emit(rec.id, { status: 'connecting', note: 'Listening for the DC-DC charger…' });
+    emit(rec.id, { status: 'connecting', note: again ? 'Listening again…' : 'Listening for the DC-DC charger…' });
     applyVictronWatch(rec);
     const asked = dcdcAsk;
     later(() => {
       applyVictronWatch(rec);
-      if (asked === dcdcAsk && !((heardAt.get(rec.id) || 0) >= asked)) emit(rec.id, { status: 'offline', note: 'Didn’t hear it. Is it powered, with Instant readout on? Tap to try again.' });
+      if (asked === dcdcAsk && !((heardAt.get(rec.id) || 0) >= asked)) {
+        if (again !== true) return later(() => { if (asked === dcdcAsk) askDcdc(true); }, 2000);
+        emit(rec.id, { status: 'offline', note: 'Didn’t hear it · tap to try again' });
+      }
     }, 25500);
   }
   function rest(on) {
