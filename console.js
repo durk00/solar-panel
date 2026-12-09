@@ -252,7 +252,7 @@
         html += `<h3 style="font-size:12px;color:var(--dim);margin-top:14px">CONTROLLER · ${Date.now() - rd.at < (rd.staleAfter || 120000) ? `LIVE · read ${ago(rd.at)}` : 'STALE · last read ' + new Date(rd.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</h3>` + rows([
           ['Charging', l.chargeA >= 0.05 ? `${f2(l.chargeA)} A · ${l.chargeW} W into the battery` : 'Not right now'],
           ['Panels', `${f1(l.pvV)} V`],
-          ['Stage', rd.data.stage ? `${esc(rd.data.stage.name)} (from 0x010D; confirmed once it changes)` : '—'],
+          ['Stage', rd.data.stage ? `${esc(rd.data.stage.name)} (from 0x010D)` : '—'],
           ['Panels in', l.pvW != null ? `${l.pvW} W` : '—'],
           ['Dings', window.ChargeWatch ? esc(window.ChargeWatch.status(`b${bank}-rd`)) : '—'],
           ['Taken in today', l.todayWh != null ? `${l.todayWh.toLocaleString()} Wh` : '—'],
