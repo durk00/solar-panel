@@ -140,9 +140,11 @@
   }
   // 16:04, William: no green. Amber when low; shifting from amber toward blue through the high 60s-70s;
   // blue from 80, getting deeper as it fills (darker at 100 than at 80, so brightness tells it too).
-  const AMBER = [255, 179, 71], GOLD = [255, 222, 160], ICE = [178, 208, 255], SKY = [120, 176, 255], DEEP = [38, 92, 232];
+  const AMBER = [255, 179, 71], GOLD = [255, 222, 160], ICE = [178, 208, 255], SKY = [120, 176, 255], DEEP = [38, 92, 232], GRASS = [38, 150, 52];
   function socColor(soc) {
     const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * Math.max(0, Math.min(1, t))));
+    // Dec 9, 13:14, William: "when the 2 batteries hit 86%, make that deep grass green."
+    if (soc >= 86) return GRASS;
     if (soc <= 65) return AMBER;
     // Dec 9: a straight amber-to-blue blend went silver-gray in the 70s (74% looked gray). Now it goes
     // amber -> pale gold -> pale blue -> sky, so the 70s stay bright and read as turning from amber to blue.
