@@ -179,3 +179,9 @@ body:not(.radar) .card svg { width: 118px; height: 118px; margin: 2px auto 6px; 
 body:not(.radar) .nums { gap: 4px 12px; margin-top: 4px; }
 body:not(.radar) .nums b { font-size: 21px; }
 body:not(.radar) .card .what { margin-bottom: 4px; }
+/* Dec 9, William couldn't find the explorer link: it sat at the very bottom of the INFO box, below a
+   hidden scrollbar. Now two buttons at the top, and the box shows its scrollbar. */
+.railinfo { scrollbar-width: thin; }
+.railinfo .ri-tools { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; }
+.railinfo a.ri-tool { display: inline-block; padding: 6px 10px; border: 1px solid var(--dim); border-radius: 6px; color: var(--text); text-decoration: none; font-size: 10px; letter-spacing: 0.12em; font-weight: 700; }
+.railinfo a.ri-tool:hover { border-color: var(--text); }
