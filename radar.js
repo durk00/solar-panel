@@ -174,6 +174,8 @@
   const SHORT = { 0: 'OFF', 1: 'STARTING', 2: 'MPPT', 3: 'EQUALIZE', 4: 'BOOST', 5: 'FLOAT', 6: 'LIMITING' };
   // The Redodo stage spot isn't confirmed yet (it said Off while charging), so amps decide: current flowing = CHARGING.
   const charging = (l) => l && l.chargeA >= 0.05;
+  // 17:03, William: the fridge's control panel alone draws about 1 W around the clock; only 5 W and up counts as a draw
+  const LOAD_W = 5;
   const stageWord = (st, l) => (charging(l) ? (st && !st.unconfirmed && st.code >= 2 ? SHORT[st.code] : 'CHARGING') : l ? 'NOT CHARGING' : '');
   /** The amps | watts row under a controller's voltmeter. */
   function aw(e, amps, watts, blank) {
@@ -272,7 +274,7 @@
         if (charging(l)) { mode = 'charge'; speed = Math.max(1.2, Math.min(8, 30 / l.chargeA)); }
         // 16:57, William: Bank 5's controller runs the refrigerator off its LOAD terminals. Something drawing
         // there shows under the gauge, and with no sun the electron runs backward, like a battery drawn down.
-        else if (l.loadA >= 0.05) mode = 'draw';
+        else if (l.loadW >= LOAD_W) mode = 'draw';
       } else {
         e.g.needle.style.transform = `rotate(${-SWEEP / 2}deg)`;
         set(e.g.big, '—'); set(e.g.small, '');
@@ -280,7 +282,7 @@
         set(e.l2, miss.length ? 'Tap to reconnect' : rd && rd.note ? rd.note : recs.some((r) => r.slot === `b${bank}-rd`) ? 'Waiting for the controller…' : 'Not set up');
       }
       const ll = rd && rd.data && rd.data.live;
-      set(e.l3, ll && ll.loadA >= 0.05 ? `LOAD ${api.f2(ll.loadA)} A · ${ll.loadW} W` : '');
+      set(e.l3, ll && ll.loadW >= LOAD_W ? `LOAD ${api.f2(ll.loadA)} A · ${ll.loadW} W` : '');
     }
     flow(e, mode, Math.round(speed * 10) / 10);
     // 16:08: both electrons run off one shared clock (a 6 s lap), so whenever both batteries are charging they
