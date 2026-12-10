@@ -161,11 +161,22 @@
     } else if (!m.full) m.fullSince = null;
     return null;
   }
+  // Dec 10, 17:39, William tops a big battery off once it's down around 68-72%: "Battery 5 is down to 70
+  // percent", once per discharge. It re-arms when the battery is back up to 75% or more.
+  const LOW = 70, LOW_REARM = 75;
+  function stepLow(m, i) {
+    if (!i || typeof i.soc !== 'number') return null;
+    if (i.soc >= LOW_REARM) m.low = false;
+    if (!m.low && i.soc <= LOW) { m.low = true; m.lowAt = Date.now(); return 'low'; }
+    return null;
+  }
   function observeBattery(slot, s) {
     const mm = /^b(\d)-wc$/.exec(slot);
     if (!mm || !s || s.status !== 'live' || !s.data || !s.data.info) return;
     const m = mem[slot] = mem[slot] || {};
     if (stepFull(m, s.data.info, Date.now()) && soundOn()) { tone([[0, 880], [0.28, 1320]]); say(`Battery ${mm[1]} is full.`); }
+    // its own chime: two notes going down (the "done" ding-dong goes up)
+    if (stepLow(m, s.data.info) && soundOn()) { tone([[0, 1320], [0.28, 880]]); say(`Battery ${mm[1]} is down to ${s.data.info.soc} percent.`); }
     save();
   }
 
@@ -203,5 +214,5 @@
     return parts.join(' · ');
   }
 
-  window.ChargeWatch = { observe, step, stepFull, announce, say, status, tone };
+  window.ChargeWatch = { observe, step, stepFull, stepLow, announce, say, status, tone };
 })();
