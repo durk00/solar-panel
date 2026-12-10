@@ -215,3 +215,12 @@ body.radar #ticker { margin-top: 6px; }
 .rg .rg-svg { cursor: pointer; }
 /* Dec 9: BALANCING line on Battery 1 / 5 */
 .rg .rg-bal { color: var(--text); letter-spacing: 0.12em; font-weight: 700; font-size: 11px; }
+/* Dec 10, 16:47: the electron on the controllers' arc (see radar.js). The arc runs 240°, from 120° left of the
+   top to 120° right, so the electron turns through that and starts over; the mask hides the bottom gap and
+   fades it in and out at the ends. */
+.rg-dial.rg-ctl { width: 200px; max-width: 100%; }
+.rg-dial.rg-ctl .rg-svg { width: 100%; }
+.ctl-arcmask { position: absolute; inset: 0; pointer-events: none;
+  -webkit-mask-image: conic-gradient(#000 0deg 108deg, transparent 122deg 238deg, #000 252deg 360deg); mask-image: conic-gradient(#000 0deg 108deg, transparent 122deg 238deg, #000 252deg 360deg); }
+.ctl-arcmask .bat-orbit { animation-name: ctl-orbit; animation-duration: 4s; }
+@keyframes ctl-orbit { from { transform: rotate(-125deg); } to { transform: rotate(125deg); } }
