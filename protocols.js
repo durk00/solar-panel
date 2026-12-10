@@ -74,10 +74,11 @@
   // 11:31: the controller's own "energy today" for the ticker's watt-hours line; the Renogy-style daily totals
   // sit after the live block, so 0x010E-0x0117 is read raw until a reading matched to the Redodo app pins it down.
   const RD_TODAY = readRegs(0x01, 0x010e, 0x0a);
-  // Dec 10, William: show the controller's settings (read only, never written). These controllers follow the
-  // SRNE/Renogy layout for the live block, and that layout keeps its settings at 0xE000. Read raw and matched
-  // against the Redodo app's Parameter Settings screen before any of it is trusted.
-  const RD_SET = readRegs(0x01, 0xe000, 0x20);
+  // Dec 10, William: show the controller's settings (read only, never written). 0xE000 (the SRNE/Renogy spot)
+  // answered with five empty words on Bank 3 at 1:55 PM, so it isn't there. The LiTime MPPT manual (same
+  // family: its live block matches ours word for word, 0x0101 SOC, 0x0102 V, 0x0103 A, 0x010D stage) keeps
+  // the settings at 0x0200, voltages x0.01 V. Matched against the Redodo app before any of it is trusted.
+  const RD_SET = readRegs(0x01, 0x0200, 0x18);
   function modbusFrame(buf) {
     if (buf.length < 5 || buf[1] !== 3) return null;
     const end = 3 + buf[2] + 2; if (buf.length < end) return null;
