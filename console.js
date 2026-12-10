@@ -266,6 +266,7 @@
           ['Raw words (0x010E…)', `<span style="font-weight:500">${rd.data.today ? rd.data.today.map((w) => w.toString(16).padStart(4, '0')).join(' ') : '— (comes around on its next turn)'}</span>`],
           ['Raw words (0x010A…)', `<span style="font-weight:500">${rd.data.more ? rd.data.more.map((w) => w.toString(16).padStart(4, '0')).join(' ') : '—'}</span>`],
         ]);
+        if (window.RdSettings) html += window.RdSettings.html(rd.data.settings || (window.RdSettingsStore && window.RdSettingsStore.get(`b${bank}-rd`)), rows);   // Dec 10: settings, read only
       }
       if (!both && !(rd && rd.data)) html += `<p class="help">${esc((rd && rd.note) || 'No readings yet.')}</p>`;
     }
