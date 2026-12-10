@@ -9,36 +9,43 @@
 // reconnect 12.9, over-discharge reconnect 12.0 / disconnect 11.9 V, equalize 60 min, boost 30 min,
 // interval 0 days, temp comp -3 mV/2V/°C. Until a reading lines up with those, every row says so.
 (() => {
-  // 0x0200 block (LiTime/Redodo manual), word index from 0x0200. Voltages x0.01 V. The manual disagrees with
-  // itself by one word around 0x0204, so the charge voltages are located by shape: equalize ≥ boost > float,
-  // all 12.00-16.00 V, three in a row at 0x0205 (or one word earlier). Everything else is placed from there.
-  const V = (w) => (w / 100).toFixed(1) + ' V';
-  const TYPES = { 0: 'Flooded', 1: 'Sealed', 2: 'Gel', 3: 'Lithium' };
-  const ok3 = (w, i) => [w[i], w[i + 1], w[i + 2]].every((x) => x >= 1200 && x <= 1600) && w[i] >= w[i + 1] && w[i + 1] > w[i + 2];
-  const shift = (w) => !w || w.length < 18 ? null : ok3(w, 5) ? 0 : ok3(w, 4) ? -1 : null;
-  const sane = (w) => shift(w) !== null;
-  // [word index at 0x0200 (before the shift), label as the Redodo app words it, how to show it]
+  // 0x0200 block, CONFIRMED on Bank 3, Dec 10, 2:04 PM against William's Redodo app screenshots (1:42 PM):
+  //   0000 0001 000c 0000 0092 0090 0088 0082 0065 0078 0064 003c 001e 002d 0005 000f 0003 0000 ...
+  //   [2] 12 = 12V · [3] 0 = USER · [4] 146 equalize 14.6 · [5] 144 boost 14.4 · [6] 136 float 13.6 ·
+  //   [9] 120 over-discharge reconnect 12.0 · [11] 60 equalize min · [12] 30 boost min · [13] 45 s light delay ·
+  //   [14] 5 V light control · [16] 3 temp comp · [17] 0 equalize interval days. Voltages x0.1 V (not x0.01 as
+  //   the LiTime manual says). NOT pinned down: the app's boost reconnect 12.9 and over-discharge disconnect
+  //   11.9 have no matching word ([7] 130, [8] 101, [10] 100, [15] 15 are unnamed), so they aren't shown.
+  const V = (w) => (w / 10).toFixed(1) + ' V';
+  const TYPES = { 0: 'USER', 1: 'Flooded', 2: 'Sealed', 3: 'Gel', 4: 'Lithium' };
+  // a read counts only if it has the confirmed shape: equalize ≥ boost > float, all 12.0-16.0 V, at [4]-[6]
+  const sane = (w) => !!w && w.length >= 18 && [w[4], w[5], w[6]].every((x) => x >= 120 && x <= 160) && w[4] >= w[5] && w[5] > w[6];
+  // [word index from 0x0200, label as the Redodo app words it, how to show it]
   const MAP = [
     [2, 'System Voltage', (w) => (w === 255 ? 'AUTO' : `${w}V`)],
-    [3, 'Battery Type', (w) => TYPES[w] || `USER? (code ${w})`],
-    [5, 'Equalize Charge Voltage', V],
-    [6, 'Boost Charge Voltage', V],
-    [7, 'Float Charge Voltage', V],
-    [8, 'Boost Charge Reconnect Voltage', V],
+    [3, 'Battery Type', (w) => TYPES[w] || `code ${w}`],
+    [4, 'Equalize Charge Voltage', V],
+    [5, 'Boost Charge Voltage', V],
+    [6, 'Float Charge Voltage', V],
     [9, 'Over Discharge Reconnect Voltage', V],
-    [10, 'Over Discharge Disconnect Voltage', V],
-    [13, 'Boost Charge Time', (w) => `${w} mins`],
+    [11, 'Equalize Charge Duration', (w) => `${w} mins`],
+    [12, 'Boost Charge Time', (w) => `${w} mins`],
+    [13, 'Light Control Delay Time', (w) => `${w}s`],
+    [14, 'Light Control Voltage', (w) => `${w}V`],
     [16, 'Temperature Compensation', (w) => `-${w} mV/2V/°C`],
-    [17, 'Equalize Charge Duration', (w) => `${w} mins`],
+    [17, 'Equalize Charge Interval', (w) => `${w} Days`],
   ];
-  const val = (w, i) => { const k = i + (i >= 4 ? shift(w) : 0); return w[k]; };
+  // words not named yet still count for the change alert, so nothing changes unnoticed
+  const UNNAMED = [7, 8, 10, 15];
+  const val = (w, i) => w[i];
   // ---- change watch (13:51, William: "if anything changes in settings ... it should alert me that something
   // was changed in the settings and what was changed") ----
   // Only the named settings are compared, and only when both reads pass the sanity check, so a garbled or
   // mis-laid-out answer can never raise a change.
   function diff(a, b) {
     if (!sane(a) || !sane(b)) return [];
-    return MAP.filter(([i]) => val(a, i) !== val(b, i)).map(([i, label, fmt]) => ({ label, from: fmt(val(a, i)), to: fmt(val(b, i)) }));
+    return MAP.filter(([i]) => val(a, i) !== val(b, i)).map(([i, label, fmt]) => ({ label, from: fmt(val(a, i)), to: fmt(val(b, i)) }))
+      .concat(UNNAMED.filter((i) => a[i] !== b[i]).map((i) => ({ label: `A setting the page can't name yet (word ${i})`, from: String(a[i]), to: String(b[i]) })));
   }
   const LOG = 'solarhub_rdset_changes', SEEN = 'solarhub_rdset_seen';
   const getj = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || d); } catch (e) { return JSON.parse(d); } };
@@ -81,9 +88,9 @@
     if (!set || !set.w) return head('SETTINGS · READ ONLY') + '<p class="help">Not read yet. It’s read on this controller’s next turn, then every 3 hours.</p>';
     const raw = ['Raw words (0x0200…)', `<span style="font-weight:500">${set.w.map((x) => x.toString(16).padStart(4, '0')).join(' ')}</span>`];
     const when = new Date(set.at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-    if (!sane(set.w)) return head(`SETTINGS · READ ONLY · read ${when}`) + '<p class="help">These didn’t line up with the expected layout, so no numbers are shown. The raw words below will pin it down.</p>' + rows([raw]);
+    if (!sane(set.w)) return head(`SETTINGS · READ ONLY · read ${when}`) + '<p class="help">These didn’t line up with the confirmed layout, so no numbers are shown. The raw words below will pin it down.</p>' + rows([raw]);
     return head(`SETTINGS · READ ONLY · read ${when}`) +
-      '<p class="help">Being checked against the Redodo app. Change settings in the Redodo app; this page never writes to the controller.</p>' +
+      '<p class="help">Matched to the Redodo app. Boost reconnect and over-discharge disconnect aren’t pinned down yet, so they’re left off. Change settings in the Redodo app; this page never writes to the controller.</p>' +
       rows(MAP.map(([i, label, fmt]) => [label, val(set.w, i) == null ? '—' : fmt(val(set.w, i))]).concat([changeRow(id), raw]));
   }
   function changeRow(id) {
