@@ -28,6 +28,8 @@ body.radar.has-anker .strips.floor .strip { height: 100%; align-content: start; 
 body.radar.has-anker .wrap { padding-bottom: clamp(80px, calc(100vh - 520px), 242px); }
 body.radar .strips.floor .strip.anker { padding-top: 10px; padding-bottom: 6px; column-gap: 24px; }
 body.radar .strip.anker .ak-big-draw { width: auto; height: calc(100% - 4px); max-height: 220px; min-height: 60px; }
+/* Dec 9, William: on a short window the drawing ran past the bottom of the screen. Size it from the floor's own height so both units always show. */
+body.radar.has-anker .strip.anker .ak-big-draw { height: calc(clamp(77px, calc(100vh - 530px), 238px) - 18px); min-height: 0; }
 body.radar .strip.anker > h2 { margin-top: 14px; font-size: 15px; }
 body.radar .strip.anker > .stag { font-size: 12px; }
 body.radar .strip.anker > .sv b { font-size: 22px; }
