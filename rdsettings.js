@@ -9,13 +9,14 @@
 // reconnect 12.9, over-discharge reconnect 12.0 / disconnect 11.9 V, equalize 60 min, boost 30 min,
 // interval 0 days, temp comp -3 mV/2V/°C. Until a reading lines up with those, every row says so.
 (() => {
-  // 0x0200 block, CONFIRMED on Bank 3, Dec 10, 2:04 PM against William's Redodo app screenshots (1:42 PM):
-  //   0000 0001 000c 0000 0092 0090 0088 0082 0065 0078 0064 003c 001e 002d 0005 000f 0003 0000 ...
-  //   [2] 12 = 12V · [3] 0 = USER · [4] 146 equalize 14.6 · [5] 144 boost 14.4 · [6] 136 float 13.6 ·
-  //   [9] 120 over-discharge reconnect 12.0 · [11] 60 equalize min · [12] 30 boost min · [13] 45 s light delay ·
-  //   [14] 5 V light control · [16] 3 temp comp · [17] 0 equalize interval days. Voltages x0.1 V (not x0.01 as
-  //   the LiTime manual says). NOT pinned down: the app's boost reconnect 12.9 and over-discharge disconnect
-  //   11.9 have no matching word ([7] 130, [8] 101, [10] 100, [15] 15 are unnamed), so they aren't shown.
+  // 0x0200 block, CONFIRMED Dec 10 against William's Redodo app screens, word for word:
+  //   Bank 3 (2:04 PM read): 0000 0001 000c 0000 0092 0090 0088 0082 0065 0078 0064 003c 001e 002d 0005 000f 0003 0000
+  //     app: equalize 14.6, boost 14.4, float 13.6 (later 13.5), boost reconnect 13.0, over-discharge reconnect 10.1,
+  //     disconnect 10.0, equalize 60 min, boost 30 min, light delay 45 s, light 5 V, temp comp -3, interval 0
+  //   Bank 4 (2:18 PM read): 0000 0001 000c 0000 0092 0090 0087 0086 007d 0078 0077 0000 001e 000f 0005 000f 0000 0000
+  //     app: 14.6, 14.4, 13.5, boost reconnect 13.4, over-discharge 12.5 / 11.9, equalize 0 min, boost 30 min,
+  //     light delay 15 s, 5 V, temp comp -0, interval 0
+  //   Voltages x0.1 V. Word 9 (120 on both) and word 15 (15 on both) aren't on the app's screen.
   const V = (w) => (w / 10).toFixed(1) + ' V';
   const TYPES = { 0: 'USER', 1: 'Flooded', 2: 'Sealed', 3: 'Gel', 4: 'Lithium' };
   // a read counts only if it has the confirmed shape: equalize ≥ boost > float, all 12.0-16.0 V, at [4]-[6]
@@ -27,7 +28,9 @@
     [4, 'Equalize Charge Voltage', V],
     [5, 'Boost Charge Voltage', V],
     [6, 'Float Charge Voltage', V],
-    [9, 'Over Discharge Reconnect Voltage', V],
+    [7, 'Boost Charge Reconnect Voltage', V],
+    [8, 'Over Discharge Reconnect Voltage', V],
+    [10, 'Over Discharge Disconnect Voltage', V],
     [11, 'Equalize Charge Duration', (w) => `${w} mins`],
     [12, 'Boost Charge Time', (w) => `${w} mins`],
     [13, 'Light Control Delay Time', (w) => `${w}s`],
@@ -35,8 +38,8 @@
     [16, 'Temperature Compensation', (w) => `-${w} mV/2V/°C`],
     [17, 'Equalize Charge Interval', (w) => `${w} Days`],
   ];
-  // words not named yet still count for the change alert, so nothing changes unnoticed
-  const UNNAMED = [7, 8, 10, 15];
+  // words not on the app's screen still count for the change alert, so nothing changes unnoticed
+  const UNNAMED = [9, 15];
   const val = (w, i) => w[i];
   // ---- change watch (13:51, William: "if anything changes in settings ... it should alert me that something
   // was changed in the settings and what was changed") ----
@@ -90,7 +93,7 @@
     const when = new Date(set.at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
     if (!sane(set.w)) return head(`SETTINGS · READ ONLY · read ${when}`) + '<p class="help">These didn’t line up with the confirmed layout, so no numbers are shown. The raw words below will pin it down.</p>' + rows([raw]);
     return head(`SETTINGS · READ ONLY · read ${when}`) +
-      '<p class="help">Matched to the Redodo app. Boost reconnect and over-discharge disconnect aren’t pinned down yet, so they’re left off. Change settings in the Redodo app; this page never writes to the controller.</p>' +
+      '<p class="help">Matched word for word to the Redodo app on Banks 3 and 4. Change settings in the Redodo app; this page never writes to the controller.</p>' +
       rows(MAP.map(([i, label, fmt]) => [label, val(set.w, i) == null ? '—' : fmt(val(set.w, i))]).concat([changeRow(id), raw]));
   }
   function changeRow(id) {
