@@ -21,11 +21,13 @@
   // ---- the line in INFO ----
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   let ui = null, open = false, msg = '';
+  // 20:09, William: show the little upside-down-teardrop location pin Chrome puts at the top of the window
+  const PIN = '<svg class="pl-pin" viewBox="0 0 24 24" width="15" height="15" aria-label="location pin"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>';
   function paint() {
     if (!ui) return;
     ui.innerHTML = `<span class="pl-line">Sun and weather for <b>${esc(place.name)}</b></span> <button type="button" class="pl-change">${open ? 'CANCEL' : 'CHANGE'}</button>` +
       (open ? `<span class="pl-form"><input class="pl-zip" inputmode="numeric" maxlength="5" placeholder="ZIP code" aria-label="ZIP code"><button type="button" class="pl-set">SET</button><button type="button" class="pl-geo">USE MY LOCATION</button></span>` : '') +
-      (msg ? `<span class="pl-msg">${esc(msg)}</span>` : '');
+      (msg ? `<span class="pl-msg">${esc(msg).replace('[PIN]', PIN)}</span>` : '');
     if (open) { const z = ui.querySelector('.pl-zip'); if (z) z.focus(); }
   }
   async function byZip(zip) {
@@ -47,7 +49,7 @@
     try {
       const st = navigator.permissions && await navigator.permissions.query({ name: 'geolocation' });
       if (st && st.state === 'denied') {
-        msg = 'Chrome is set to Block location for Solar Hub, so it won’t ask. Open the ⋮ menu at the top right of this window → App info (or Site settings) → Location → Allow, then tap again. Or use a ZIP.';
+        msg = 'Chrome is set to Block location for Solar Hub, so it won’t ask. Click the location pin [PIN] at the top right of this window, next to the ⋮, and choose Allow (or ⋮ → App info → Location → Allow). Then tap again. Or use a ZIP.';
         return paint();
       }
     } catch (e) {}
