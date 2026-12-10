@@ -61,8 +61,25 @@
         instruction: p.instruction, sender: p.senderName, onset: p.onset || p.effective, ends: p.ends || p.expires, area: p.areaDesc,
       }));
       save();
+      speak();
     } catch (e) {}
     render();
+  }
+
+  // 16:28, William: weather warnings get a chime and a voice too, like the charge and settings alerts.
+  // Each warning is announced once (remembered by its NWS id), with SOUND on. Its chime is its own:
+  // four notes, low-high-low-high, so it can't be mistaken for a battery alert.
+  const SAID = 'solarhub_alerts_said';
+  function speak(list) {
+    let said = []; try { said = JSON.parse(localStorage.getItem(SAID) || '[]'); } catch (e) {}
+    const fresh = (list || live()).filter((x) => x.id && !said.includes(x.id));
+    if (!fresh.length) return;
+    let sound = false; try { sound = localStorage.getItem('solarpanel_sound') === 'on'; } catch (e) {}
+    if (!list) { said = said.concat(fresh.map((x) => x.id)).slice(-50); try { localStorage.setItem(SAID, JSON.stringify(said)); } catch (e) {} }
+    if (!sound || !window.ChargeWatch) return;
+    if (window.ChargeWatch.tone) window.ChargeWatch.tone([[0, 660], [0.25, 990], [0.5, 660], [0.75, 990]]);
+    const spoken = (t) => new Date(t).toLocaleString([], { weekday: 'long', hour: 'numeric', minute: '2-digit' }).replace(':00', '');
+    window.ChargeWatch.say('Weather warning. ' + fresh.map((x) => `${String(x.event).replace(/^SAMPLE · /, 'Sample. ')}${ends(x) ? `, until ${spoken(ends(x))}` : ''}`).join('. Also, ') + '. Tap the banner for details.');
   }
 
   function render() {
@@ -114,7 +131,7 @@
       description: '* WHAT...Heavy snow. Total snow accumulations of 8 to 12 inches.\n\n* WHERE...Centre County.\n\n* WHEN...From 7 AM Thursday to 7 PM Friday.\n\n* IMPACTS...Travel could be very difficult.',
       instruction: 'This is a sample so you can see the layout. Real alerts come from the National Weather Service.',
       sender: 'Solar Hub sample', onset: new Date(Date.now() + 3600e3).toISOString(), ends: new Date(Date.now() + 50 * 3600e3).toISOString() }];
-    render(); return;
+    render(); setTimeout(() => speak(saved), 1500); return;   // the sample speaks once per load (never remembered)
   }
   render();
   check();
