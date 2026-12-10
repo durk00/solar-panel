@@ -203,5 +203,5 @@
     return parts.join(' · ');
   }
 
-  window.ChargeWatch = { observe, step, stepFull, announce, say, status };
+  window.ChargeWatch = { observe, step, stepFull, announce, say, status, tone };
 })();

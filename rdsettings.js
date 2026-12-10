@@ -62,6 +62,8 @@
     const log = getj(LOG, '[]'); log.unshift({ id, at: Date.now(), list }); setj(LOG, log.slice(0, 30));
     paint();
     let sound = false; try { sound = localStorage.getItem('solarpanel_sound') === 'on'; } catch (e) {}
+    // 15:38, William didn't hear it minimized: the same ding-dong the other alerts use goes first
+    if (sound && window.ChargeWatch && window.ChargeWatch.tone) window.ChargeWatch.tone([[0, 880], [0.28, 1320], [0.56, 880]]);
     if (sound && window.ChargeWatch) window.ChargeWatch.say(`Heads up. Bank ${bankOf(id)}'s controller settings changed. ` +
       list.map((c) => `${c.label}, from ${spoken(c.from)} to ${spoken(c.to)}`).join('. ') + '.');
   }
