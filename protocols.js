@@ -90,7 +90,10 @@
     const t = w[5] ?? 0xffff, ct = t >> 8, bt = t & 0xff;
     // Confirmed Dec 8, 7:56 AM on Bank 2 against the Redodo app (23-25 V panels, 0.5 A, 6 W, 13.2 V, 25 C):
     // word 3 = charge current x0.01 A, word 4 = charge power W, word 9 = panel volts x0.1.
+    // Dec 10, 16:57: words 6-8 are the LOAD terminals (volts x0.1, amps x0.01, watts), per the LiTime manual
+    // whose live block matches ours word for word. Bank 5's controller runs William's refrigerator.
     return { volts: (w[2] ?? 0) / 10, chargeA: (w[3] ?? 0) / 100, chargeW: w[4] ?? 0, pvV: (w[9] ?? 0) / 10,
+      loadV: (w[6] ?? 0) / 10, loadA: (w[7] ?? 0) / 100, loadW: w[8] ?? 0,
       controllerC: ct === 0xff ? null : (ct & 0x80 ? -(ct & 0x7f) : ct), batteryC: bt === 0xff ? null : (bt & 0x80 ? -(bt & 0x7f) : bt), raw: w };
   }
   const RD_STAGES = ['Off', 'Starting', 'MPPT (bulk)', 'Equalizing', 'Boost (absorption)', 'Float', 'Current limiting'];

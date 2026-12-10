@@ -270,13 +270,17 @@
         aw(e, l.chargeA, l.chargeW);   // amps and watts going into the battery, as the Redodo app shows them
         set(e.l2, `PANELS ${api.f1(l.pvV)} V${l.controllerC == null ? '' : ` · CONTROLLER ${l.controllerC}°C`}`);
         if (charging(l)) { mode = 'charge'; speed = Math.max(1.2, Math.min(8, 30 / l.chargeA)); }
+        // 16:57, William: Bank 5's controller runs the refrigerator off its LOAD terminals. Something drawing
+        // there shows under the gauge, and with no sun the electron runs backward, like a battery drawn down.
+        else if (l.loadA >= 0.05) mode = 'draw';
       } else {
         e.g.needle.style.transform = `rotate(${-SWEEP / 2}deg)`;
         set(e.g.big, '—'); set(e.g.small, '');
         aw(e, null, null, true);
         set(e.l2, miss.length ? 'Tap to reconnect' : rd && rd.note ? rd.note : recs.some((r) => r.slot === `b${bank}-rd`) ? 'Waiting for the controller…' : 'Not set up');
       }
-      set(e.l3, '');
+      const ll = rd && rd.data && rd.data.live;
+      set(e.l3, ll && ll.loadA >= 0.05 ? `LOAD ${api.f2(ll.loadA)} A · ${ll.loadW} W` : '');
     }
     flow(e, mode, Math.round(speed * 10) / 10);
     // 16:08: both electrons run off one shared clock (a 6 s lap), so whenever both batteries are charging they
