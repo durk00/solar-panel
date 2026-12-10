@@ -55,7 +55,9 @@
   }
   function whTotal() {
     const d = new Date().toDateString(), got = Object.values(todayWh).filter((x) => x.day === d);
-    return { wh: got.reduce((a, x) => a + Math.max(0, x.wh - (x.carry || 0)) + (x.base || 0), 0), n: got.length };
+    // a count saved before the fix in the small hours is yesterday's, even for a bank that hasn't answered yet
+    const early = new Date().getHours() < 10;
+    return { wh: got.reduce((a, x) => a + Math.max(0, x.wh - ('carry' in x ? x.carry || 0 : early ? x.wh : 0)) + (x.base || 0), 0), n: got.length };
   }
   // out of however many controllers are set up (the Victron charge controller counts once it's paired)
   const expected = () => { try { const n = window.Link.records().filter((r) => r.family === 'redodo' || r.slot === 'vic-solar').length; return n || 5; } catch (e) { return 5; } };
