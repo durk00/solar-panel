@@ -209,3 +209,9 @@ h1 .ver { font-size: 11px; letter-spacing: 0.1em; color: var(--dim); font-weight
 .railvoice .rv-v.on { border-color: #f0a030; color: #f0a030; font-weight: 800; }
 .railvoice .rv-v.on::before { content: '● '; }
 @media (max-width: 700px) { .railinfo.railvoice { position: static; } }
+/* Dec 10, noon, William: INFO's setup steps couldn't scroll to the bottom. The box was allowed 80% of the
+   window but starts 322px down, so its end sat below the screen. Now it stops 12px above the bottom edge. */
+.railinfo { max-height: calc(100vh - 334px); }
+.railinfo.railvoice { max-height: calc(100vh - 358px); }
+.railinfo[open] { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+@media (max-width: 700px) { .railinfo, .railinfo.railvoice { max-height: none; } }
