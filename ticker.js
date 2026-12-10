@@ -33,17 +33,29 @@
   function setWh(slot, wh) {
     // 13:53: swapping a battery reboots its controller and its own "today" count restarts at zero. When a count
     // drops mid-day, what it had before is kept (base) and the new count adds on top, so the day isn't lost.
-    const d = new Date().toDateString(), was = todayWh[slot];
-    let base = was && was.day === d ? was.base || 0 : 0;
-    if (was && was.day === d && wh < was.wh - 5) base += was.wh;
-    todayWh[slot] = { wh: Math.round(wh), base, day: d };
+    // Dec 10, 00:47, William: the MONTH counter looked too high. The controllers don't zero their "today"
+    // count at midnight; they keep showing yesterday's total until they start a new day at sunup. So right
+    // after midnight the new day was handed all of yesterday again. Now, a first reading of the day that just
+    // carries on from yesterday's last count (before 10 AM) is set aside as "carry" and only what's added on
+    // top counts. When the controller rolls its day over (the count drops), carry goes away.
+    const now = new Date(), d = now.toDateString(), was = todayWh[slot];
+    const yday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1).toDateString();
+    let base = 0, carry = 0;
+    if (was && was.day === d) {
+      base = was.base || 0;
+      // saved before this fix, in the small hours: that count was yesterday's carried over
+      carry = 'carry' in was ? was.carry || 0 : now.getHours() < 10 ? was.wh : 0;
+      if (carry && wh < carry - 5) carry = 0;                                   // the controller started its new day
+      else if (wh < was.wh - 5) base += Math.max(0, was.wh - carry);           // a swap restarted its count mid-day
+    } else if (was && was.day === yday && wh >= was.wh - 5 && now.getHours() < 10) carry = Math.round(wh);
+    todayWh[slot] = { wh: Math.round(wh), base, carry, day: d };
     try { localStorage.setItem(KEY + '_wh', JSON.stringify(todayWh)); } catch (e) {}
     if (window.Odo) window.Odo.today(whTotal().wh);   // the month / year / trip counters
     render();
   }
   function whTotal() {
     const d = new Date().toDateString(), got = Object.values(todayWh).filter((x) => x.day === d);
-    return { wh: got.reduce((a, x) => a + x.wh + (x.base || 0), 0), n: got.length };
+    return { wh: got.reduce((a, x) => a + Math.max(0, x.wh - (x.carry || 0)) + (x.base || 0), 0), n: got.length };
   }
   // out of however many controllers are set up (the Victron charge controller counts once it's paired)
   const expected = () => { try { const n = window.Link.records().filter((r) => r.family === 'redodo' || r.slot === 'vic-solar').length; return n || 5; } catch (e) { return 5; } };
