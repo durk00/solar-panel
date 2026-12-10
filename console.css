@@ -192,3 +192,5 @@ body:not(.radar) .card .what { margin-bottom: 4px; }
 .railinfo .pl-form { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
 .railinfo .pl-zip { width: 9ch; padding: 4px 6px; border-radius: 6px; border: 1px solid var(--dim); background: #05080b; color: var(--text); font: 600 12px ui-monospace, monospace; }
 .railinfo .pl-msg { width: 100%; color: var(--text); font-size: 10px; }
+/* Dec 9, 19:57: version next to the title, one number per change merged on GitHub (this is #165) */
+h1 .ver { font-size: 11px; letter-spacing: 0.1em; color: var(--dim); font-weight: 600; vertical-align: middle; margin-left: 6px; text-shadow: none; }
