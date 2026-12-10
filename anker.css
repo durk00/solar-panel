@@ -80,3 +80,10 @@ body:not(.radar).has-anker .card { min-height: calc(100vh - 107px - var(--floor-
   body:not(.radar) .nums b { font-size: 18px; }
   body:not(.radar) .card .note { font-size: 12px; padding-top: 6px; }
 }
+/* 19:42: the X on the left, the warning sign right next to the words */
+.wxalert { cursor: default; padding: 6px 14px 6px 6px; gap: 6px; }
+.wxalert button { background: transparent; border: 0; color: inherit; font: inherit; cursor: pointer; }
+.wxalert .wx-x { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--dim); color: var(--text); font-size: 15px; line-height: 1; flex: none; }
+.wxalert .wx-x:hover { border-color: var(--text); background: #3a2508; }
+.wxalert .wx-open { display: flex; align-items: center; gap: 8px; padding: 2px 0; letter-spacing: 0.04em; }
+.wxalert .wx-open .wx-ico { margin-right: -2px; }

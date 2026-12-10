@@ -11,8 +11,12 @@
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} };
   const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
-  const bar = document.createElement('button');
-  bar.type = 'button'; bar.id = 'wxalert'; bar.className = 'wxalert'; bar.hidden = true;
+  // 19:42, William: an X on the left of the banner to get rid of it for good; the rest of the banner still
+  // opens the full warning. Dismissed warnings are remembered by their NWS id, so a NEW warning still shows.
+  const bar = document.createElement('div');
+  bar.id = 'wxalert'; bar.className = 'wxalert'; bar.hidden = true; bar.setAttribute('role', 'alert');
+  const GONE = 'solarhub_alerts_dismissed';
+  let gone = []; try { gone = JSON.parse(localStorage.getItem(GONE) || '[]'); } catch (e) {}
   document.body.appendChild(bar);
   // Dec 9, 19:38, William: a tap on the banner opens a full page like the forecast page, with just what
   // the warning says, and Back at the top and bottom (nothing to swipe away).
@@ -43,7 +47,7 @@
 
   const major = (p) => /warning/i.test(p.event || '') || p.severity === 'Severe' || p.severity === 'Extreme';
   const ends = (a) => Date.parse(a.ends || a.expires || '') || 0;
-  const live = () => saved.filter((a) => !ends(a) || ends(a) > Date.now());
+  const live = () => saved.filter((a) => (!ends(a) || ends(a) > Date.now()) && !gone.includes(a.id));
   const when = (t) => new Date(t).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
 
   async function check() {
@@ -65,7 +69,7 @@
     const a = live();
     if (!a.length) { bar.hidden = true; document.body.classList.remove('has-wxalert'); return; }
     const first = a[0], more = a.length > 1 ? ` · +${a.length - 1} more` : '';
-    const html = `<span class="wx-ico" aria-hidden="true">⚠</span><b>${esc(String(first.event).toUpperCase())}</b>${ends(first) ? `<span>until ${esc(when(ends(first)))}</span>` : ''}<span class="wx-tap">${esc(more)} · tap for details</span>`;
+    const html = `<button type="button" class="wx-x" aria-label="Dismiss this warning" title="Dismiss">✕</button><button type="button" class="wx-open"><span class="wx-ico" aria-hidden="true">⚠</span><b>${esc(String(first.event).toUpperCase())}</b>${ends(first) ? `<span>until ${esc(when(ends(first)))}</span>` : ''}<span class="wx-tap">${esc(more)} · tap for details</span></button>`;
     if (bar.innerHTML !== html) bar.innerHTML = html;
     bar.hidden = false; document.body.classList.add('has-wxalert');
   }
@@ -87,7 +91,16 @@
     box.classList.add('show'); box.scrollTop = 0;
   }
   const close = () => box.classList.remove('show');
-  bar.addEventListener('click', open);
+  bar.addEventListener('click', (e) => {
+    if (e.target.closest('.wx-x')) {
+      // dismissing hides every warning showing right now (the banner shows the first, "+N more" the rest)
+      live().forEach((x) => { if (x.id && !gone.includes(x.id)) gone.push(x.id); });
+      if (/[?&]alertdemo=1/.test(location.search)) { bar.hidden = true; return; }
+      gone = gone.slice(-50); try { localStorage.setItem(GONE, JSON.stringify(gone)); } catch (err) {}
+      return render();
+    }
+    if (e.target.closest('.wx-open')) open();
+  });
   box.addEventListener('click', (e) => { e.stopPropagation(); if (e.target.closest('[data-close]')) close(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && box.classList.contains('show')) close(); });
 
@@ -95,6 +108,7 @@
   // 16:01, William wanted to see what an alert looks like: ?alertdemo=1 shows a made-up one, marked SAMPLE,
   // never saved and never checked against the Weather Service.
   if (/[?&]alertdemo=1/.test(location.search)) {
+    gone = [];   // the sample can be dismissed, but it never stays dismissed (nothing about it is saved)
     saved = [{ id: 'sample', event: 'SAMPLE · Winter Storm Warning', severity: 'Severe',
       headline: 'SAMPLE ONLY, not a real alert: Winter Storm Warning until Friday 7 PM',
       description: '* WHAT...Heavy snow. Total snow accumulations of 8 to 12 inches.\n\n* WHERE...Centre County.\n\n* WHEN...From 7 AM Thursday to 7 PM Friday.\n\n* IMPACTS...Travel could be very difficult.',
