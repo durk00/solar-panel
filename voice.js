@@ -9,7 +9,7 @@
   if (!info || !('speechSynthesis' in window) || document.querySelector('.railvoice')) return;
   const box = document.createElement('details');
   box.className = 'railinfo railvoice';
-  box.innerHTML = '<summary>VOICE</summary><p class="rv-note">Tap a voice to hear it. The dings use the one you pick.</p><div class="rv-list" role="radiogroup" aria-label="Voice"></div>';
+  box.innerHTML = '<summary>VOICE</summary><p class="rv-note">Tap a voice to hear it. Alerts use the one you pick.</p><div class="rv-list" role="radiogroup" aria-label="Voice"></div>';
   info.insertAdjacentElement('afterend', box);
   const list = box.querySelector('.rv-list');
   const saved = () => { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } };
