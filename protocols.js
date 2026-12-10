@@ -74,6 +74,10 @@
   // 11:31: the controller's own "energy today" for the ticker's watt-hours line; the Renogy-style daily totals
   // sit after the live block, so 0x010E-0x0117 is read raw until a reading matched to the Redodo app pins it down.
   const RD_TODAY = readRegs(0x01, 0x010e, 0x0a);
+  // Dec 10, William: show the controller's settings (read only, never written). These controllers follow the
+  // SRNE/Renogy layout for the live block, and that layout keeps its settings at 0xE000. Read raw and matched
+  // against the Redodo app's Parameter Settings screen before any of it is trusted.
+  const RD_SET = readRegs(0x01, 0xe000, 0x20);
   function modbusFrame(buf) {
     if (buf.length < 5 || buf[1] !== 3) return null;
     const end = 3 + buf[2] + 2; if (buf.length < end) return null;
@@ -128,5 +132,5 @@
   }
 
   window.Protocols = { SVC, CH, VICTRON_ID, isReadOnly, readRegs, crc16, JBD_INFO, JBD_CELLS, jbdFrame, jbdInfo, jbdCells, protectWords,
-    RD_LIVE, RD_STAGE, RD_MORE, RD_TODAY, modbusFrame, words, redodoLive, redodoStage, redodoMore, victronDecode };
+    RD_LIVE, RD_STAGE, RD_MORE, RD_TODAY, RD_SET, modbusFrame, words, redodoLive, redodoStage, redodoMore, victronDecode };
 })();

@@ -2,9 +2,9 @@
 // The readings are all Bluetooth; only the page itself comes from GitHub. This keeps a copy of the
 // page on the Chromebook: with internet it fetches the newest version (and saves it), without
 // internet it opens the saved copy.
-const CACHE = 'solarhub-v15';
+const CACHE = 'solarhub-v16';
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', 'index.html', 'console.css', 'place.js', 'voice.js', 'protocols.js', 'link.js', 'console.js', 'wheel.js', 'ticker.js', 'odometer.js', 'radar.js', 'radar.css', 'anker.js', 'chargewatch.js', 'ankercard.js', 'clouds.js', 'alerts.js', 'wxpage.js', 'recover.js', 'anker.css', 'clouds.css', 'manifest.json', 'icon-192.png', 'icon-512.png'])).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', 'index.html', 'console.css', 'place.js', 'voice.js', 'rdsettings.js', 'protocols.js', 'link.js', 'console.js', 'wheel.js', 'ticker.js', 'odometer.js', 'radar.js', 'radar.css', 'anker.js', 'chargewatch.js', 'ankercard.js', 'clouds.js', 'alerts.js', 'wxpage.js', 'recover.js', 'anker.css', 'clouds.css', 'manifest.json', 'icon-192.png', 'icon-512.png'])).then(() => self.skipWaiting()));
 });
 // Dec 10, William: offline it came up in an old layout. Each file was being saved once per version
 // (console.css?v=23, ?v=24, ...) and offline the oldest copy won. Now there's one saved copy per file,

@@ -182,6 +182,7 @@
         await wait(400);
         const tf = await ask(ch, ch, P.RD_TODAY, P.modbusFrame);   // daily totals, raw for now
         const data = {};
+        data.settings = await settings(rec.id, ch);
         if (tf) data.today = P.words(tf);
         if (lf) data.live = P.redodoLive(P.words(lf));
         if (mf) { data.more = P.words(mf); const m = P.redodoMore(data.more); data.stage = m.stage; if (data.live) { data.live.pvW = m.pvW; data.live.todayWh = m.todayWh; } }
@@ -257,6 +258,7 @@
       await wait(800);
       const mf = await ask(ch, ch, P.RD_MORE, P.modbusFrame);   // 0x0120 is no longer asked: the stage isn't there on Redodo
       const data = {};
+      data.settings = await settings(rec.id, ch);
       if (lf) data.live = P.redodoLive(P.words(lf));
       if (mf) { data.more = P.words(mf); const m = P.redodoMore(data.more); data.stage = m.stage; if (data.live) { data.live.pvW = m.pvW; data.live.todayWh = m.todayWh; } }
       data.visitMs = Date.now() - t0;
@@ -265,6 +267,22 @@
     } catch (e) { emit(rec.id, { status: 'offline', staleAfter, note: 'Read failed; it gets another turn shortly.' }); }
     try { dev.gatt.disconnect(); } catch (e) {}
   }
+
+  // Dec 10: the controller's settings, read (never written) at most every 12 hours per controller and kept
+  // on this device; rdsettings.js shows them in the controller's detail box.
+  const SET_KEY = 'solarhub_rdset', SET_EVERY = 12 * 3600e3;
+  const setStore = () => { try { return JSON.parse(localStorage.getItem(SET_KEY) || '{}'); } catch (e) { return {}; } };
+  async function settings(id, ch) {
+    const all = setStore(), was = all[id];
+    if (!was || Date.now() - was.at > SET_EVERY) {
+      await wait(400);
+      const sf = await ask(ch, ch, P.RD_SET, P.modbusFrame, 5000);
+      if (sf) { all[id] = { at: Date.now(), w: P.words(sf) }; try { localStorage.setItem(SET_KEY, JSON.stringify(all)); } catch (e) {} }
+      else if (was) { was.tried = Date.now(); }
+    }
+    return all[id] || null;
+  }
+  window.RdSettingsStore = { get: (id) => setStore()[id] || null };
 
   // ---- Victron: heard, not connected ----
   async function listenVictron(rec, dev) {
