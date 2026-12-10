@@ -16,6 +16,11 @@
   host.className = 'strip anker'; host.id = 'anker'; host.tabIndex = 0;
   host.title = 'Tap to read the Anker C1000';
   floor.insertBefore(host, floor.firstChild);
+  // Dec 9, 19:32, William: in LITE the bottom line of every bank card ran under the floor. The floor got
+  // taller with this card, so the page now measures the floor and keeps the cards clear of it.
+  const setFloorH = () => document.documentElement.style.setProperty('--floor-h', `${floor.offsetHeight}px`);
+  try { new ResizeObserver(setFloorH).observe(floor); } catch (e) { window.addEventListener('resize', setFloorH); }
+  setFloorH();
   document.body.classList.add('has-anker');
 
   let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}

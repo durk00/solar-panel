@@ -68,3 +68,15 @@ body.radar .strips.floor #orion > .stag { order: 3; flex: 0 0 100%; text-align: 
 /* the DC-DC's words wrap before the forecast instead of running under it */
 body.radar .strips.floor #orion > .snote { white-space: normal; max-width: calc(100% - 340px); }
 @media (max-width: 900px) { body.radar .strips.floor #orion > .snote { max-width: none; } }
+/* LITE: cards end a little above the floor, with background showing between (--floor-h from ankercard.js) */
+body:not(.radar).has-anker .wrap { padding-bottom: calc(var(--floor-h, 80px) + 14px); }
+body:not(.radar).has-anker .card { min-height: calc(100vh - 107px - var(--floor-h, 80px) - 14px); }
+/* a shorter window: tighter battery cards so everything fits above the floor instead of running under it */
+@media (max-height: 740px) {
+  body:not(.radar) .card { padding: 10px 14px 24px; }
+  body:not(.radar) .card svg { width: 84px; height: 84px; margin: 0 auto 2px; }
+  body:not(.radar) .nums { gap: 2px 12px; margin-top: 2px; }
+  body:not(.radar) .nums span { font-size: 11px; }
+  body:not(.radar) .nums b { font-size: 18px; }
+  body:not(.radar) .card .note { font-size: 12px; padding-top: 6px; }
+}
