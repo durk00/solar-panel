@@ -41,7 +41,9 @@
   /** Fed by the ticker: today's total so far (Wh). Keeps the day's highest. */
   function today(wh) {
     const k = dkey();
-    if (!(wh > (st.days[k] || 0))) return;
+    // Dec 10: the ticker's day total is now right from midnight on, so take it as it is (it can come down
+    // once, when yesterday's carried-over count is set aside). Before, the day's highest was kept.
+    if (!(wh >= 0) || Math.round(wh) === st.days[k]) return;
     st.days[k] = Math.round(wh);
     // a year and a bit is plenty to keep
     const keys = Object.keys(st.days).sort(); while (keys.length > 400) delete st.days[keys.shift()];
@@ -96,6 +98,10 @@
       for (let i = 0; i < 8; i++) { const x = new Date(d); x.setDate(d.getDate() - i); st.days[dkey(x)] = 1800 + i * 137; }
       st.clear.trip = { day: dkey(new Date(d.getTime() - 3 * 864e5)), wh: 500 };
     }
+    // one time: today's entry made before this fix, in the small hours, is yesterday's total again; drop it
+    // and let the corrected count fill it back in
+    if (!st.fix1 && new Date().getHours() < 10) { delete st.days[dkey()]; }
+    if (!st.fix1) { st.fix1 = 1; save(); }
     draw();
     setInterval(draw, 60000);   // catches the roll-over at midnight and on the 1st
   });
