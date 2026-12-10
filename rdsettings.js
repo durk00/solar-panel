@@ -2,7 +2,7 @@
 //
 // William, 13:37: "when you click on one of the Redodo charge controllers... is there any way to get into the
 // settings?" Shown, never changed: link.js only ever sends read requests (Protocols.isReadOnly), and nothing
-// here writes. The settings block (0x0200, 24 words) is read every 3 hours per controller and changes are announced.
+// here writes. The settings block (0x0200, 24 words) is read every 30 minutes per controller and changes are announced.
 //
 // The layout below is the SRNE/Renogy one these controllers share for their live block. It is NOT confirmed on
 // Redodo yet: William's Redodo app (Dec 10) shows equalize 14.6, boost 14.4, float 13.6, boost
@@ -88,7 +88,7 @@
 
   function html(set, rows, id) {
     const head = (t) => `<h3 id="rdset" style="font-size:12px;color:var(--dim);margin-top:14px;scroll-margin-top:8px">${t}</h3>`;
-    if (!set || !set.w) return head('SETTINGS · READ ONLY') + '<p class="help">Not read yet. It’s read on this controller’s next turn, then every 3 hours.</p>';
+    if (!set || !set.w) return head('SETTINGS · READ ONLY') + '<p class="help">Not read yet. It’s read on this controller’s next turn, then every 30 minutes.</p>';
     const raw = ['Raw words (0x0200…)', `<span style="font-weight:500">${set.w.map((x) => x.toString(16).padStart(4, '0')).join(' ')}</span>`];
     const when = new Date(set.at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
     if (!sane(set.w)) return head(`SETTINGS · READ ONLY · read ${when}`) + '<p class="help">These didn’t line up with the confirmed layout, so no numbers are shown. The raw words below will pin it down.</p>' + rows([raw]);
@@ -98,7 +98,7 @@
   }
   function changeRow(id) {
     const c = id && lastChange(id);
-    return ['Last change seen', c ? `${new Date(c.at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}: ${c.list.map((x) => `${esc(x.label)} ${esc(x.from)} → ${esc(x.to)}`).join(' · ')}` : 'None since watching began (checked every 3 hours)'];
+    return ['Last change seen', c ? `${new Date(c.at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}: ${c.list.map((x) => `${esc(x.label)} ${esc(x.from)} → ${esc(x.to)}`).join(' · ')}` : 'None since watching began (checked every 30 minutes)'];
   }
   window.RdSettings = { html, diff, changed };
 })();

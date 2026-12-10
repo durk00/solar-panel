@@ -270,10 +270,10 @@
 
   // Dec 10: the controller's settings, read (never written) at most every 12 hours per controller and kept
   // on this device; rdsettings.js shows them in the controller's detail box.
-  // 13:51, William: if anything in the settings changes, tell me what changed. Read every 3 hours now; a
+  // 13:51, William: if anything in the settings changes, tell me what changed. Read every 30 minutes; a
   // difference is read a second time on the spot and only counts if both reads agree (no false alarms from
   // one garbled answer). rdsettings.js decides what counts as a change and raises the alert.
-  const SET_KEY = 'solarhub_rdset2', SET_EVERY = 3 * 3600e3;
+  const SET_KEY = 'solarhub_rdset2', SET_EVERY = 30 * 60e3;   // 15:04, William: every 30 minutes, to catch a change soon
   const setStore = () => { try { return JSON.parse(localStorage.getItem(SET_KEY) || '{}'); } catch (e) { return {}; } };
   async function settings(id, ch) {
     const all = setStore(), was = all[id];
