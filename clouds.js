@@ -70,11 +70,23 @@
       const g = await (await fetch(saved.grid, { headers: { Accept: 'application/geo+json' } })).json();
       const values = g && g.properties && g.properties.skyCover && g.properties.skyCover.values;
       if (!values || !values.length) return false;
+      // 21:28, William: under each day, just the gusts in mph (NWS gives them in km/h)
+      const wg = g.properties.windGust;
+      if (wg && wg.values) saved.gusts = { uom: wg.uom || '', values: wg.values };
       saved.values = values; saved.at = Date.now(); saved.place = here().name; save();
       return true;
     } catch (e) { saved.grid = null; return false; }   // the grid address can change; look it up again next time
   }
 
+  // The day's strongest gust, midnight to midnight, in mph.
+  function gustMph(date) {
+    const gs = saved.gusts; if (!gs || !gs.values) return null;
+    const d = new Date(date), a = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(), b = a + 86400000;
+    const k = /m_s/.test(gs.uom) ? 2.23694 : /mi_h|mph/.test(gs.uom) ? 1 : /kn/.test(gs.uom) ? 1.15078 : 0.621371;
+    let top = null;
+    for (const v of gs.values) { if (v.value == null) continue; const [s, e] = span(v.validTime); if (e > a && s < b) top = Math.max(top == null ? 0 : top, v.value); }
+    return top == null ? null : Math.round(top * k);
+  }
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   // If the NWS words are missing, the NWS's own sky-cover terms by percent.
   const nwsWords = (p) => p === null ? '' : p <= 5 ? 'Sunny' : p <= 25 ? 'Mostly Sunny' : p <= 50 ? 'Partly Sunny' : p <= 87 ? 'Mostly Cloudy' : 'Cloudy';
@@ -107,8 +119,8 @@
     const asOf = age > EVERY * 1.5 ? `<span class="cl-age">as of ${new Date(saved.at).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</span>` : '';
     const words = saved.words || [];
     host.innerHTML = '<span class="cl-lbl">CLOUDS</span>' + days.map((d) => {
-      const w = (words.find((x) => x.date === d.date) || {}).text || nwsWords(d.pct);
-      return `<span class="cl-day${d.pct !== null && d.pct > 50 ? ' cl-high' : ''}" title="${esc(w)}">${icon(w)}<i>${d.day}</i><small>CLOUD COVER</small><b>${d.pct === null ? '--' : d.pct + '%'}</b><em>${esc(w)}</em></span>`;
+      const w = (words.find((x) => x.date === d.date) || {}).text || nwsWords(d.pct), gu = gustMph(d.date);
+      return `<span class="cl-day${d.pct !== null && d.pct > 50 ? ' cl-high' : ''}" title="${esc(w)}">${icon(w)}<i>${d.day}</i><small>CLOUD COVER</small><b>${d.pct === null ? '--' : d.pct + '%'}</b><em>${gu == null ? 'Gusts --' : `Gusts ${gu} mph`}</em></span>`;
     }).join('') + asOf;
     requestAnimationFrame(fit);
     host.title = `Daytime cloud cover (8 AM to 4 PM) for ${here().name}, National Weather Service. Updated ${new Date(saved.at).toLocaleString()}.`;
@@ -141,7 +153,7 @@
   new MutationObserver(() => requestAnimationFrame(fit)).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
   async function tick() {
-    const wordsDue = !saved.words && !(Date.now() - (saved.wordsTry || 0) < 30 * 60000);
+    const wordsDue = (!saved.words || !saved.gusts) && !(Date.now() - (saved.wordsTry || 0) < 30 * 60000);
     if (!saved.at || Date.now() - saved.at >= EVERY || wordsDue) { saved.wordsTry = Date.now(); await fetchForecast(); }
     render();
   }
