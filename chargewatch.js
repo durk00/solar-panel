@@ -89,14 +89,15 @@
   function pickVoice() {
     try {
       const vs = speechSynthesis.getVoices();
-      return vs.find((x) => VOICE.test(x.name)) || vs.find((x) => /^en[-_]US/i.test(x.lang)) || null;
+      let pick = ''; try { pick = localStorage.getItem('solarhub_voice') || ''; } catch (e) {}   // 21:49: voice.js, the VOICE button
+      return (pick && vs.find((x) => x.name === pick)) || vs.find((x) => VOICE.test(x.name)) || vs.find((x) => /^en[-_]US/i.test(x.lang)) || null;
     } catch (e) { return null; }
   }
   try { speechSynthesis.addEventListener('voiceschanged', pickVoice); speechSynthesis.getVoices(); } catch (e) {}
   function say(text) {
     try {
       const u = new SpeechSynthesisUtterance(text); u.rate = 0.95; u.lang = 'en-US';
-      const v = pickVoice(); if (v) u.voice = v;
+      const v = pickVoice(); if (v) { u.voice = v; u.lang = v.lang; }
       setTimeout(() => speechSynthesis.speak(u), 900);
     } catch (e) {}
   }
