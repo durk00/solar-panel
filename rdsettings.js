@@ -84,7 +84,7 @@
   if (/[?&]settingsdemo=1/.test(location.search)) { bar.innerHTML = '<div><b>SETTINGS CHANGED · SAMPLE</b><br>Bank 2 controller: Float Charge Voltage 13.6 V → 13.5 V</div><button type="button">✕</button>'; bar.hidden = false; bar.style.display = 'flex'; bar.onclick = () => { bar.style.display = 'none'; }; }
 
   function html(set, rows, id) {
-    const head = (t) => `<h3 style="font-size:12px;color:var(--dim);margin-top:14px">${t}</h3>`;
+    const head = (t) => `<h3 id="rdset" style="font-size:12px;color:var(--dim);margin-top:14px;scroll-margin-top:8px">${t}</h3>`;
     if (!set || !set.w) return head('SETTINGS · READ ONLY') + '<p class="help">Not read yet. It’s read on this controller’s next turn, then every 3 hours.</p>';
     const raw = ['Raw words (0x0200…)', `<span style="font-weight:500">${set.w.map((x) => x.toString(16).padStart(4, '0')).join(' ')}</span>`];
     const when = new Date(set.at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });

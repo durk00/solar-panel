@@ -249,6 +249,8 @@
       if (showCtl && both && !(rd && rd.data && rd.data.live)) html += `<p class="help">${esc(missing.includes(`b${bank}-rd`) ? 'The controller hasn’t been reconnected yet: use the RECONNECT button above.' : (rd && rd.note) || 'Waiting for the controller; it’s read when it comes around on the wheel.')}</p>`;
       if (showCtl && rd && rd.data && rd.data.live) {
         const l = rd.data.live;
+        // 14:09, William: a SETTINGS button that goes straight to this controller's settings
+        if (window.RdSettings) html += '<p style="margin:10px 0 0"><button type="button" data-jump="rdset">SETTINGS ↓</button></p>';
         html += `<h3 style="font-size:12px;color:var(--dim);margin-top:14px">CONTROLLER · ${Date.now() - rd.at < (rd.staleAfter || 120000) ? `LIVE · read ${ago(rd.at)}` : 'STALE · last read ' + new Date(rd.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</h3>` + rows([
           ['Charging', l.chargeA >= 0.05 ? `${f2(l.chargeA)} A · ${l.chargeW} W into the battery` : 'Not right now'],
           ['Panels', `${f1(l.pvV)} V`],
@@ -285,6 +287,8 @@
     if (e.target === $('detail') || e.target.closest('[data-close]')) return $('detail').close();
     const tb = e.target.closest('[data-tab]');
     if (tb) return detail(openBank, tb.dataset.tab, true);
+    const jp = e.target.closest('[data-jump]');
+    if (jp) { const t = $('detail').querySelector('#' + jp.dataset.jump); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     const rc = e.target.closest('[data-rc]');
     if (rc) { try { await L.reconnect(rc.dataset.rc); missing = missing.filter((m) => m !== rc.dataset.rc); $('detail').close(); draw(); } catch (err) { rc.textContent = 'NOT PICKED'; } }
   });
