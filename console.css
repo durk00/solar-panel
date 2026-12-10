@@ -199,3 +199,13 @@ h1 .ver { font-size: 11px; letter-spacing: 0.1em; color: var(--dim); font-weight
 .railinfo .pl-hint .pl-pin { flex: 0 0 auto; margin-top: 1px; }
 .railinfo .pl-geo { display: inline-flex; align-items: center; gap: 5px; }   /* 20:31, William: the amber pin on the button itself */
 .railinfo .pl-geo .pl-pin { color: #f0a030; }
+/* 21:49: VOICE, a small button under INFO that opens the same way */
+.railinfo.railvoice { top: 346px; z-index: 2; }
+.railinfo.railvoice[open] { z-index: 5; }
+.railvoice .rv-note { font-size: 10px; margin: 6px 0; }
+.railvoice .rv-list { display: grid; gap: 4px; max-height: 50vh; overflow: auto; }
+.railvoice .rv-v { text-align: left; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--line); background: transparent; color: var(--dim); font: 600 11px ui-monospace, monospace; cursor: pointer; }
+.railvoice .rv-v:hover { border-color: var(--dim); color: var(--text); }
+.railvoice .rv-v.on { border-color: #f0a030; color: #f0a030; font-weight: 800; }
+.railvoice .rv-v.on::before { content: '● '; }
+@media (max-width: 700px) { .railinfo.railvoice { position: static; } }
