@@ -43,7 +43,7 @@
   #forecast dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; margin: 0; font-size: 14px; }
   #forecast dt { color: #93a4b4; }
   #forecast dd { margin: 0; color: #ffffff; font-weight: 700; }
-  #forecast .tag { display: inline-block; margin-left: 6px; padding: 0 6px; border: 2px solid #e8eef4; border-radius: 6px; font-size: 11px; font-weight: 800; }
+  #forecast .tag { position: static; display: inline-block; vertical-align: 1px; margin-left: 8px; padding: 0 6px; border: 2px solid #f0a030; border-radius: 6px; color: #f0a030; font-size: 11px; font-weight: 800; letter-spacing: 0.1em; }   /* Dec 10: the page's general .tag style floated it to the bottom corner; it belongs beside the gust number */
   #forecast .note { color: #93a4b4; font-size: 12px; line-height: 1.6; margin-top: 18px; }
   #forecast .msg { color: #cfe0ee; padding: 20px 0; }
   @media (max-width: 640px) { #forecast .halves { grid-template-columns: 1fr; } #forecast .half + .half { border-left: 0; border-top: 2px solid #1c2833; } }`;
