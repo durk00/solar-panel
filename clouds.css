@@ -36,3 +36,4 @@ body.radar .clouds.cl-compact .cl-day em { font-size: 9px; height: 1.2em; }
 /* Dec 9, 19:36, William: no weather in LITE at all ("that's why it's called LITE, you don't get everything").
    Warnings still come down in both looks; the forecast and its page are RADAR only. */
 body:not(.radar) .strips.floor .clouds { display: none; }
+body.radar .clouds .cl-day em { color: #f0a030; font-weight: 700; }   /* 21:36, William: gusts in deep amber so they stand out */
