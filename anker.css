@@ -92,3 +92,6 @@ body:not(.radar).has-anker .card { min-height: calc(100vh - 107px - var(--floor-
 /* 19:48: LITE uses the photo-style drawing too, as tall as its floor allows */
 body:not(.radar) .strip.anker .ak-big-draw { width: auto; height: 104px; }
 body:not(.radar) .strips.floor .strip.anker { padding-top: 8px; padding-bottom: 8px; }
+/* 20:43, William: the warning triangle sits against the words, with more room between it and the X */
+.wxalert { gap: 16px; }
+.wxalert .wx-open .wx-ico { margin-right: -3px; }
