@@ -20,13 +20,16 @@
 
   // ---- the line in INFO ----
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-  let ui = null, open = false, msg = '';
+  let ui = null, open = false, msg = '', geoState = '';
+  try { navigator.permissions.query({ name: 'geolocation' }).then((st) => { geoState = st.state; st.onchange = () => { geoState = st.state; paint(); }; paint(); }); } catch (e) {}
   // 20:09, William: show the little upside-down-teardrop location pin Chrome puts at the top of the window
   const PIN = '<svg class="pl-pin" viewBox="0 0 24 24" width="15" height="15" aria-label="location pin"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>';
   function paint() {
     if (!ui) return;
     ui.innerHTML = `<span class="pl-line">Sun and weather for <b>${esc(place.name)}</b></span> <button type="button" class="pl-change">${open ? 'CANCEL' : 'CHANGE'}</button>` +
       (open ? `<span class="pl-form"><input class="pl-zip" inputmode="numeric" maxlength="5" placeholder="ZIP code" aria-label="ZIP code"><button type="button" class="pl-set">SET</button><button type="button" class="pl-geo">USE MY LOCATION</button></span>` : '') +
+      // 20:25, William: the pin, in amber, right with CHANGE, and a few words on where to click. Gone once location is allowed.
+      (open && geoState !== 'granted' ? `<span class="pl-hint">${PIN}<span>For USE MY LOCATION: click this pin at the top right of the window and choose Allow.</span></span>` : '') +
       (msg ? `<span class="pl-msg">${esc(msg).replace('[PIN]', PIN)}</span>` : '');
     if (open) { const z = ui.querySelector('.pl-zip'); if (z) z.focus(); }
   }
