@@ -105,7 +105,18 @@
         g.orbit = document.createElement('div'); g.orbit.className = 'bat-orbit'; g.orbit.innerHTML = '<b class="trail"></b><i></i>';   // 15:59: an electron, a glowing core with a comet tail
         dial.appendChild(g.orbit);
         card.appendChild(dial);
-      } else card.appendChild(svg);
+      } else {
+        // Dec 10, 16:47, William: the electron on the controllers too, riding the dark gray arc while it's
+        // charging, then starting over at the beginning. Same cheap trick as the batteries: one layer that
+        // turns (the graphics chip does it, not the processor), paused whenever the controller isn't charging.
+        // A fixed mask hides the gap at the bottom, so the electron fades out at 14.8 and back in at 11.5.
+        const dial = document.createElement('div'); dial.className = 'rg-dial rg-ctl';
+        dial.appendChild(svg);
+        const mask = document.createElement('div'); mask.className = 'ctl-arcmask';
+        g.orbit = document.createElement('div'); g.orbit.className = 'bat-orbit'; g.orbit.innerHTML = '<b class="trail"></b><i></i>';
+        mask.appendChild(g.orbit); dial.appendChild(mask);
+        card.appendChild(dial);
+      }
       const t = document.createElement('div'); t.className = 'rg-text';
       t.innerHTML = '<div class="rg-name"></div><div class="rg-l1"></div><div class="rg-l2"></div><div class="rg-l3"></div><div class="rg-w"></div>';
       card.appendChild(t);
