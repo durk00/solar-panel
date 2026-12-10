@@ -161,6 +161,23 @@
     } else if (!m.full) m.fullSince = null;
     return null;
   }
+  // Dec 10, 18:55, William: a voltage alarm on the batteries and the controllers (never the DC-DC). "If a
+  // battery hits 12.2 ... that's either I forgot about something or there's an issue with the battery." He
+  // keeps them above 13. False alarms are worse than misses, so it has to stay at or under 12.2 V across
+  // readings at least a minute apart (a heavy load starting up can dip it for a moment). Once per dip;
+  // it re-arms when the voltage is back to 12.8 V or more.
+  const LOW_V = 12.2, LOW_V_REARM = 12.8, LOW_V_HOLD = 60e3;
+  function stepVolts(m, v, now) {
+    if (typeof v !== 'number' || !isFinite(v)) return null;
+    if (v >= LOW_V_REARM) { m.lowV = false; m.lowVSince = null; }
+    if (v > LOW_V + 1e-9) { m.lowVSince = null; return null; }
+    if (m.lowV) return null;
+    m.lowVSince = m.lowVSince || now;
+    if (now - m.lowVSince >= LOW_V_HOLD) { m.lowV = true; m.lowVAt = now; return 'lowV'; }
+    return null;
+  }
+  const lowVoltsAlarm = (who, v) => { if (soundOn()) { tone([[0, 1320], [0.22, 990], [0.44, 660]]); say(`Warning. ${who} is down to ${v.toFixed(1)} volts.`); } };
+
   // Dec 10, 17:39, William tops a big battery off once it's down around 68-72%: "Battery 5 is down to 70
   // percent", once per discharge. It re-arms when the battery is back up to 75% or more.
   const LOW = 70, LOW_REARM = 75;
@@ -176,6 +193,7 @@
     const m = mem[slot] = mem[slot] || {};
     if (stepFull(m, s.data.info, Date.now()) && soundOn()) { tone([[0, 880], [0.28, 1320]]); say(`Battery ${mm[1]} is full.`); }
     // its own chime: two notes going down (the "done" ding-dong goes up)
+    if (stepVolts(m, s.data.info.volts, Date.now())) lowVoltsAlarm(`Battery ${mm[1]}`, s.data.info.volts);
     if (stepLow(m, s.data.info) && soundOn()) { tone([[0, 1320], [0.28, 880]]); say(`Battery ${mm[1]} is down to ${s.data.info.soc} percent.`); }
     save();
   }
@@ -187,6 +205,7 @@
     if (!mm || !s || s.status !== 'live' || !s.data || !s.data.live) return;
     const m = mem[slot] = mem[slot] || {};
     const r = s.data.live;
+    if (stepVolts(m, r.volts, Date.now())) lowVoltsAlarm(`Bank ${mm[1]}`, r.volts);   // the controller's view of its battery
     const ev = step(m, { ...r, stage: s.data.stage ? s.data.stage.code : null }, Date.now());
     ev.forEach((k) => {
       announce(k, mm[1], r.volts);
@@ -214,5 +233,5 @@
     return parts.join(' · ');
   }
 
-  window.ChargeWatch = { observe, step, stepFull, stepLow, announce, say, status, tone };
+  window.ChargeWatch = { observe, step, stepFull, stepLow, stepVolts, announce, say, status, tone };
 })();
