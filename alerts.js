@@ -14,9 +14,32 @@
   const bar = document.createElement('button');
   bar.type = 'button'; bar.id = 'wxalert'; bar.className = 'wxalert'; bar.hidden = true;
   document.body.appendChild(bar);
-  const box = document.createElement('dialog');
-  box.id = 'wxalertBox'; box.className = 'wxbox';
+  // Dec 9, 19:38, William: a tap on the banner opens a full page like the forecast page, with just what
+  // the warning says, and Back at the top and bottom (nothing to swipe away).
+  const box = document.createElement('div');
+  box.id = 'wxalertPage'; box.className = 'wxalert-page'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Weather alert');
   document.body.appendChild(box);
+  const st = document.createElement('style');
+  st.textContent = `
+  .wxalert-page { position: fixed; inset: 0; z-index: 8; display: none; background: #0f151c; color: #e8eef4; overflow-y: auto;
+    font: 500 16px/1.5 ui-monospace, Menlo, monospace; letter-spacing: 0.03em; padding: 28px 20px 48px; }
+  .wxalert-page.show { display: block; }
+  .wxalert-page .wrap { max-width: 1100px; margin: 0 auto; }
+  .wxalert-page .back { margin-bottom: 14px; padding: 10px 16px; border-radius: 10px; border: 2px solid #ffb84a; background: #1e2a37; color: #ffb84a; font: 700 15px ui-monospace, monospace; cursor: pointer; }
+  .wxalert-page .back-bottom { margin: 18px 0 0; }
+  .wxalert-page h1 { color: #ffb84a; font-size: 22px; font-weight: 800; letter-spacing: 0.08em; margin: 0 0 4px; }
+  .wxalert-page p.sub { color: #93a4b4; font-size: 13px; margin: 0 0 16px; }
+  .wxalert-page .one { margin-bottom: 14px; border-radius: 12px; background: #151c25; border: 2px solid #e8eef4; overflow: hidden; }
+  .wxalert-page .one h2 { margin: 0; padding: 12px 16px; font-size: 19px; letter-spacing: 0.08em; color: #ffb84a; border-bottom: 2px solid #26303b; }
+  .wxalert-page .one h2 .wx-ico { margin-right: 8px; }
+  .wxalert-page .meta { color: #93a4b4; font-size: 13px; padding: 10px 16px 0; margin: 0; }
+  .wxalert-page .body { padding: 6px 16px 14px; }
+  .wxalert-page .body p { margin: 10px 0; }
+  .wxalert-page .text { white-space: pre-wrap; }
+  .wxalert-page .todo { border-top: 2px solid #26303b; padding-top: 10px; }
+  .wxalert-page .todo b { color: #ffb84a; letter-spacing: 0.08em; }
+  .wxalert-page .note { color: #93a4b4; font-size: 12px; margin-top: 14px; }`;
+  document.head.appendChild(st);
 
   const major = (p) => /warning/i.test(p.event || '') || p.severity === 'Severe' || p.severity === 'Extreme';
   const ends = (a) => Date.parse(a.ends || a.expires || '') || 0;
@@ -49,17 +72,24 @@
 
   function open() {
     const a = live(); if (!a.length) return;
-    box.innerHTML = `<h3>WEATHER ALERTS</h3>` + a.map((x) => `<section class="wx-one">
-      <h4>${esc(x.event)}</h4>
-      <p class="wx-meta">${x.onset ? 'From ' + esc(when(x.onset)) : ''}${ends(x) ? ' · until ' + esc(when(ends(x))) : ''}${x.sender ? ' · ' + esc(x.sender) : ''}</p>
-      ${x.headline ? `<p><b>${esc(x.headline)}</b></p>` : ''}
-      ${x.description ? `<p class="wx-text">${esc(x.description)}</p>` : ''}
-      ${x.instruction ? `<p class="wx-text"><b>What to do:</b> ${esc(x.instruction)}</p>` : ''}
-    </section>`).join('') + `<p class="help">For ${esc(here().name)}, from the National Weather Service. Warnings and severe alerts only.</p><button type="button" data-close>CLOSE</button>`;
-    box.showModal();
+    const back = (cls) => `<button type="button" class="back${cls}" data-close aria-label="Back to Solar Hub">← Back</button>`;
+    box.innerHTML = `<div class="wrap">${back('')}<h1>WEATHER ALERT${a.length > 1 ? 'S' : ''}</h1><p class="sub">NOAA · ${esc(String(here().name || '').toUpperCase())}</p>` +
+      a.map((x) => `<section class="one">
+        <h2><span class="wx-ico" aria-hidden="true">⚠</span>${esc(String(x.event).toUpperCase())}</h2>
+        <p class="meta">${x.onset ? 'From ' + esc(when(x.onset)) : ''}${ends(x) ? ' · until ' + esc(when(ends(x))) : ''}${x.sender ? ' · ' + esc(x.sender) : ''}</p>
+        <div class="body">
+          ${x.headline ? `<p><b>${esc(x.headline)}</b></p>` : ''}
+          ${x.description ? `<p class="text">${esc(x.description)}</p>` : ''}
+          ${x.instruction ? `<p class="text todo"><b>WHAT TO DO</b><br>${esc(x.instruction)}</p>` : ''}
+        </div>
+      </section>`).join('') +
+      `<p class="note">From the National Weather Service. Warnings and severe alerts only; it goes away by itself when the alert ends.</p>${back(' back-bottom')}</div>`;
+    box.classList.add('show'); box.scrollTop = 0;
   }
+  const close = () => box.classList.remove('show');
   bar.addEventListener('click', open);
-  box.addEventListener('click', (e) => { if (e.target === box || e.target.closest('[data-close]')) box.close(); });
+  box.addEventListener('click', (e) => { e.stopPropagation(); if (e.target.closest('[data-close]')) close(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && box.classList.contains('show')) close(); });
 
   if (window.Place) window.Place.on(() => { saved = []; save(); render(); check(); });
   // 16:01, William wanted to see what an alert looks like: ?alertdemo=1 shows a made-up one, marked SAMPLE,
