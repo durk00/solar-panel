@@ -23,6 +23,7 @@
       R = Math.round((FH / 2) / Math.tan(Math.PI / n)) + 6;   // the faces just meet around the drum
       faces.forEach((f, i) => { f.style.transform = `rotateX(${-i * step}deg) translateZ(${R}px)`; f.style.marginTop = `${-FH / 2}px`; });
       turn(false);
+      if (rolling) rest();   // a resize mid-roll stops the roll where it lands
     }
     function turn(animate, ms = ROLL) {
       drum.style.transition = animate ? `transform ${ms}ms cubic-bezier(0.65, 0, 0.35, 1)` : 'none';
@@ -61,8 +62,13 @@
       // the one going over the top keeps glowing a moment, then fades (eye candy)
       setTimeout(() => { if (rolling && leaving !== faces[idx(k)]) leaving.classList.remove('front'); }, ms * 0.35);
       turn(true, ms);
+      // Dec 9, 20:56, William: the wheel sometimes stopped until he clicked a BANK label. A roll that gets
+      // cut short (window resized, LITE/PRO switched, page hidden mid-roll) never says it finished, so the
+      // wheel waited forever. Now it carries on by itself a moment after the roll should have ended.
+      clearTimeout(restT); restT = setTimeout(() => { if (rolling) { turn(false); rest(); } }, ms + 800);
     }
-    drum.addEventListener('transitionend', (e) => { if (e.target === drum && e.propertyName === 'transform') rest(); });
+    drum.addEventListener('transitionend', (e) => { if (e.target === drum && e.propertyName === 'transform' && rolling) rest(); });
+    drum.addEventListener('transitioncancel', (e) => { if (e.target === drum && e.propertyName === 'transform' && rolling) { turn(false); rest(); } });
 
     dots.innerHTML = labels.map((l) => `<span role="button" data-go="${l}">${l === 6 ? 'VICTRON' : 'BANK ' + l}</span>`).join('');
     dots.addEventListener('click', (e) => {
