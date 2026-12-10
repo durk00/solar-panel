@@ -89,10 +89,12 @@
     </svg>`;
   }
 
+  // 19:48, William: the LITE drawing looked squished; it now uses the same drawing as RADAR, sized to LITE's floor.
+  void draw;
   function render() {
     const r = saved.reading;
     const tag = busy ? note || 'READING…' : note ? note : r ? `NUMBERS FROM ${ago(r.at).toUpperCase()}` : saved.id ? 'TAP TO GET ITS NUMBERS' : 'TAP TO SET UP';
-    host.innerHTML = `<h2>ANKER C1000</h2><span class="help stag">${tag}</span>${document.body.classList.contains('radar') ? drawBig(r) : draw(r)}` +
+    host.innerHTML = `<h2>ANKER C1000</h2><span class="help stag">${tag}</span>${drawBig(r)}` +
       (why && !busy ? `<span class="help snote ak-why">${why}</span>` : r ? `<span class="sv"><i>WATTS OUT</i><b>${r.outW === null || r.outW === undefined ? '--' : r.outW}</b></span>` : '<span class="help snote">Tap to get its numbers.</span>');
     host.classList.toggle('busy', busy);
   }
