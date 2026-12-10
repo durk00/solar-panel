@@ -52,7 +52,15 @@
         if (rl && rl.city) name = `near ${rl.city}, ${rl.state}`;
       } catch (e) {}
       open = false; msg = ''; set({ lat, lon, name });
-    }, () => { msg = 'Location not shared. A ZIP code works too.'; paint(); }, { timeout: 15000, maximumAge: 3600000 });
+    }, (err) => {
+      // Dec 9, 20:03, William: "use my location doesn't work". Say which of the three ways it failed.
+      msg = err && err.code === 1
+        ? 'Location is blocked. In ChromeOS Settings → Privacy and security → Location access, turn it on (and allow it for this page), or use a ZIP.'
+        : err && err.code === 3
+          ? 'The Chromebook took too long to find itself. Try again, or use a ZIP.'
+          : 'The Chromebook couldn’t work out where it is (it needs Wi-Fi on for that). A ZIP code works too.';
+      paint();
+    }, { timeout: 25000, maximumAge: 3600000, enableHighAccuracy: false });
   }
   function mount() {
     const tools = document.querySelector('.railinfo .ri-tools');
