@@ -182,7 +182,7 @@
         await wait(400);
         const tf = await ask(ch, ch, P.RD_TODAY, P.modbusFrame);   // daily totals, raw for now
         const data = {};
-        data.settings = await settings(rec.id, ch);
+        data.settings = await settings(rec, ch);
         if (tf) data.today = P.words(tf);
         if (lf) data.live = P.redodoLive(P.words(lf));
         if (mf) { data.more = P.words(mf); const m = P.redodoMore(data.more); data.stage = m.stage; if (data.live) { data.live.pvW = m.pvW; data.live.todayWh = m.todayWh; } }
@@ -258,7 +258,7 @@
       await wait(800);
       const mf = await ask(ch, ch, P.RD_MORE, P.modbusFrame);   // 0x0120 is no longer asked: the stage isn't there on Redodo
       const data = {};
-      data.settings = await settings(rec.id, ch);
+      data.settings = await settings(rec, ch);
       if (lf) data.live = P.redodoLive(P.words(lf));
       if (mf) { data.more = P.words(mf); const m = P.redodoMore(data.more); data.stage = m.stage; if (data.live) { data.live.pvW = m.pvW; data.live.todayWh = m.todayWh; } }
       data.visitMs = Date.now() - t0;
@@ -275,8 +275,14 @@
   // one garbled answer). rdsettings.js decides what counts as a change and raises the alert.
   const SET_KEY = 'solarhub_rdset2', SET_EVERY = 30 * 60e3;   // 15:04, William: every 30 minutes, to catch a change soon
   const setStore = () => { try { return JSON.parse(localStorage.getItem(SET_KEY) || '{}'); } catch (e) { return {}; } };
-  async function settings(id, ch) {
-    const all = setStore(), was = all[id];
+  // 15:08, William: the banner said "Bank ?" and came straight back after he closed it. The bank: the alert was
+  // given the Bluetooth id, not the slot (b3-rd). Coming back: if this device can't save the new settings, the
+  // old ones stay as "before" and every visit finds the same change again; a copy kept in memory stops that,
+  // and rdsettings.js also refuses to repeat a change it has already announced.
+  const setMem = {};
+  async function settings(rec, ch) {
+    const id = rec.id, all = setStore();
+    const was = setMem[id] && (!all[id] || setMem[id].at > all[id].at) ? setMem[id] : all[id];
     if (!was || Date.now() - was.at > SET_EVERY) {
       await wait(400);
       const sf = await ask(ch, ch, P.RD_SET, P.modbusFrame, 5000);
@@ -288,12 +294,12 @@
           const w2 = again && P.words(again);
           if (!w2 || window.RdSettings.diff(w, w2).length) { was.at = Date.now() - SET_EVERY + 600e3; changed = []; w = null; }   // didn't hold: look again in 10 min
         }
-        if (w) all[id] = { at: Date.now(), w };
-        try { localStorage.setItem(SET_KEY, JSON.stringify(all)); } catch (e) {}
-        if (changed.length) window.RdSettings.changed(id, changed);
+        if (w) all[id] = setMem[id] = { at: Date.now(), w }; else if (was) setMem[id] = was;
+        try { localStorage.setItem(SET_KEY, JSON.stringify(all)); } catch (e) { console.warn('settings not saved', e); }
+        if (changed.length) window.RdSettings.changed(rec.slot || id, changed);
       }
     }
-    return all[id] || null;
+    return setMem[id] || all[id] || null;
   }
   window.RdSettingsStore = { get: (id) => setStore()[id] || null };
 
