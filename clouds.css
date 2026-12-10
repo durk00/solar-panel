@@ -33,3 +33,6 @@ body.radar .clouds.cl-compact .cl-day small, body.radar .clouds.cl-compact .cl-d
 body.radar .clouds.cl-compact .cl-day small { font-size: 7.5px; }
 body.radar .clouds.cl-compact .cl-day b { font-size: 16px; line-height: 1.1; }
 body.radar .clouds.cl-compact .cl-day em { font-size: 9px; height: 1.2em; }
+/* Dec 9, 19:36, William: no weather in LITE at all ("that's why it's called LITE, you don't get everything").
+   Warnings still come down in both looks; the forecast and its page are RADAR only. */
+body:not(.radar) .strips.floor .clouds { display: none; }
