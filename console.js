@@ -61,9 +61,9 @@
     return l.chargeA;
   }
   function runway(i, bank) {
-    // 17:29, William: Battery 1 runs his 5 W USB lamp, so on Battery 1 a draw counts from 4 W (as on its dial)
-    // and gets a time to empty, however long; everywhere else it's 0.5 A, as before.
-    const drawing = i && (bank === 1 ? i.volts * i.amps <= -4 : i.amps <= -0.5);
+    // 17:29 / 18:13, William: on Batteries 1 and 5 a draw counts from 4 W (as on their dials) and gets a time
+    // to empty, however long.
+    const drawing = i && i.volts * i.amps <= -4;
     if (i && !drawing && Math.abs(i.amps) < 0.5) { const a = trickle(bank); if (a !== null) return `Trickle · controller in ${a.toFixed(1)} A`; }
     if (!i || (!drawing && Math.abs(i.amps) < 0.5)) return 'Resting';
     if (i.amps < 0) { const h = i.remainAh / -i.amps; return `About ${h >= 48 ? Math.round(h / 24) + ' days' : Math.round(h) + ' h'} to empty at this draw`; }
