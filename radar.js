@@ -291,7 +291,7 @@
   function setLook(radar) {
     document.body.classList.toggle('radar', radar);
     try { localStorage.setItem(KEY, radar ? 'radar' : 'plain'); } catch (e) {}
-    const b = $('look'); if (b) b.textContent = radar ? 'LITE' : 'RADAR';   // 16:49: the plain look is called LITE
+    const b = $('look'); if (b) b.textContent = radar ? 'LITE' : 'PRO';   // 16:49: the plain look is called LITE; Dec 9: the full look is PRO
     if (radar && api) { draw(api); if (wheel) wheel.refresh(); }   // the dial in the connect window gets the Bluetooth again
     else if (!radar && window.Link && window.Link.unfocus) window.Link.unfocus();
   }
