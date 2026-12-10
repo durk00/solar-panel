@@ -260,6 +260,7 @@
           ['Peak today', l.pvW != null ? `${l.pvW} W (most it's put in at once today)` : '—'],
           ['Alerts', window.ChargeWatch ? esc(window.ChargeWatch.status(`b${bank}-rd`)) : '—'],
           ['Taken in today', l.todayWh != null ? `${l.todayWh.toLocaleString()} Wh` : '—'],
+          ['Load terminals', l.loadA != null ? (l.loadA >= 0.05 ? `${f2(l.loadA)} A · ${l.loadW} W drawn (${f1(l.loadV)} V)` : 'Nothing drawing') : '—'],
           ['Battery', `${f1(l.volts)} V`],
           ['Controller temp', l.controllerC == null ? '—' : l.controllerC + '°C'],
           ['Battery sensor', l.batteryC == null ? 'None fitted' : l.batteryC + '°C'],
