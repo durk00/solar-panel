@@ -40,8 +40,17 @@
       set({ lat: +p.latitude, lon: +p.longitude, name: `${p['place name']}, ${p['state abbreviation']}` });
     } catch (e) { msg = navigator.onLine ? 'Couldn’t find that ZIP. Try USE MY LOCATION.' : 'Needs internet to look a ZIP up.'; paint(); }
   }
-  function byGeo() {
+  async function byGeo() {
     if (!navigator.geolocation) { msg = 'This browser can’t share its location.'; return paint(); }
+    // 20:05, William: the tap should bring up Chrome's Allow box. It does, unless the answer was already
+    // "Block" (then Chrome stays quiet for good, and only its settings can undo it). Say that up front.
+    try {
+      const st = navigator.permissions && await navigator.permissions.query({ name: 'geolocation' });
+      if (st && st.state === 'denied') {
+        msg = 'Chrome is set to Block location for Solar Hub, so it won’t ask. Open the ⋮ menu at the top right of this window → App info (or Site settings) → Location → Allow, then tap again. Or use a ZIP.';
+        return paint();
+      }
+    } catch (e) {}
     msg = 'Asking Chrome for your location…'; paint();
     navigator.geolocation.getCurrentPosition(async (pos) => {
       const lat = pos.coords.latitude, lon = pos.coords.longitude;
