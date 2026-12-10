@@ -153,8 +153,11 @@
   new MutationObserver(() => requestAnimationFrame(fit)).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
   async function tick() {
-    const wordsDue = (!saved.words || !saved.gusts) && !(Date.now() - (saved.wordsTry || 0) < 30 * 60000);
-    if (!saved.at || Date.now() - saved.at >= EVERY || wordsDue) { saved.wordsTry = Date.now(); await fetchForecast(); }
+    const wordsDue = !saved.words && !(Date.now() - (saved.wordsTry || 0) < 30 * 60000);
+    // 21:31: a forecast saved before gusts were added refetches right away (its own once-per-30-min guard)
+    const gustsDue = !saved.gusts && !(Date.now() - (saved.gustTry || 0) < 30 * 60000);
+    if (gustsDue) saved.gustTry = Date.now();
+    if (!saved.at || Date.now() - saved.at >= EVERY || wordsDue || gustsDue) { saved.wordsTry = Date.now(); await fetchForecast(); }
     render();
   }
   // a new place: forget the old forecast and fetch the new one now
