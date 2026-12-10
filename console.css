@@ -191,7 +191,7 @@ body:not(.radar) .card .what { margin-bottom: 4px; }
 .railinfo .ri-place button { padding: 4px 8px; border-radius: 6px; border: 1px solid var(--dim); background: transparent; color: var(--text); font: 700 10px ui-monospace, monospace; letter-spacing: 0.1em; cursor: pointer; }
 .railinfo .pl-form { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
 .railinfo .pl-zip { width: 9ch; padding: 4px 6px; border-radius: 6px; border: 1px solid var(--dim); background: #05080b; color: var(--text); font: 600 12px ui-monospace, monospace; }
-.railinfo .pl-msg { width: 100%; color: var(--text); font-size: 10px; }
+.railinfo .pl-msg { width: 100%; color: #f0a030; font-size: 10px; }   /* 20:09, William: deep amber, not white */
 /* Dec 9, 19:57: version next to the title, one number per change merged on GitHub (this is #165) */
 h1 .ver { font-size: 11px; letter-spacing: 0.1em; color: var(--dim); font-weight: 600; vertical-align: middle; margin-left: 6px; text-shadow: none; }
-.railinfo .pl-pin { vertical-align: -3px; color: var(--amber, #ffb347); margin: 0 2px; }
+.railinfo .pl-pin { vertical-align: -3px; color: #f0a030; margin: 0 2px; }
