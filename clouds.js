@@ -148,6 +148,16 @@
     }
     // still too tall at 0.8: the short-window layout, icon beside the day, everything kept
     if (host.scrollHeight > room()) { host.style.setProperty('--k', '1'); host.classList.add('cl-one', 'cl-compact'); }
+    gustFit();
+  }
+  // 01:09, William: "Gusts 21 mph" ran into the next day on his screen (his font runs wider than ours).
+  // Each gust line shrinks just enough to fit its own column, one line, never cut.
+  function gustFit() {
+    host.querySelectorAll('.cl-day em').forEach((em) => {
+      em.style.fontSize = '';
+      let f = parseFloat(getComputedStyle(em).fontSize);
+      for (let n = 0; n < 20 && em.scrollWidth > em.clientWidth + 0.5 && f > 7; n++) { f -= 0.5; em.style.fontSize = f + 'px'; }
+    });
   }
   window.addEventListener('resize', () => requestAnimationFrame(fit));
   new MutationObserver(() => requestAnimationFrame(fit)).observe(document.body, { attributes: true, attributeFilter: ['class'] });
