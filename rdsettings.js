@@ -56,6 +56,9 @@
   const bankOf = (id) => (String(id).match(/b(\d)/) || [])[1] || '?';
   const spoken = (t) => t.replace(/ V$/, ' volts').replace(/ mins$/, ' minutes').replace(/mV\/2V\/°C/, 'millivolts per degree');
   function changed(id, list) {
+    // never announce the same change twice in a row for the same controller
+    const prev = getj(LOG, '[]').find((c) => c.id === id);
+    if (prev && JSON.stringify(prev.list) === JSON.stringify(list)) return;
     const log = getj(LOG, '[]'); log.unshift({ id, at: Date.now(), list }); setj(LOG, log.slice(0, 30));
     paint();
     let sound = false; try { sound = localStorage.getItem('solarpanel_sound') === 'on'; } catch (e) {}
@@ -82,6 +85,8 @@
     bar.hidden = false; bar.style.display = 'flex';
   }
   bar.addEventListener('click', (e) => { if (e.target.closest('button')) { setj(SEEN, Date.now()); paint(); } });
+  // one time (v193): entries saved under a Bluetooth id instead of a bank were the "Bank ?" ones; drop them
+  setj(LOG, getj(LOG, '[]').filter((c) => /^b\d/.test(c.id)));
   paint();
   // ?settingsdemo=1 shows a SAMPLE banner, never saved
   if (/[?&]settingsdemo=1/.test(location.search)) { bar.innerHTML = '<div><b>SETTINGS CHANGED · SAMPLE</b><br>Bank 2 controller: Float Charge Voltage 13.6 V → 13.5 V</div><button type="button">✕</button>'; bar.hidden = false; bar.style.display = 'flex'; bar.onclick = () => { bar.style.display = 'none'; }; }
