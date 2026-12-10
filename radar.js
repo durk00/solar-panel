@@ -250,8 +250,8 @@
         set(e.l3, api.runway(i, bank));
         warn = api.batteryWarnings(wc.data);
         if (i.amps >= 0.5) { mode = 'charge'; speed = Math.max(1.2, Math.min(8, 30 / i.amps)); }
-        // 17:26, William: Battery 1 shows as drawn down from 4 W; Battery 5 keeps the old 0.5 A (about 6.5 W)
-        else if (bank === 1 ? i.volts * i.amps <= -4 : i.amps <= -0.5) { mode = 'draw'; speed = Math.max(2, Math.min(10, 40 / -i.amps)); }
+        // 17:26 / 18:13, William: Batteries 1 and 5 show as drawn down from 4 W
+        else if (i.volts * i.amps <= -4) { mode = 'draw'; speed = Math.max(2, Math.min(10, 40 / -i.amps)); }
       } else {
         e.g.arc.style.strokeDasharray = `0 ${RING}`;
         set(e.g.big, '—'); set(e.g.small, '');
