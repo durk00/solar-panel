@@ -270,15 +270,28 @@
 
   // Dec 10: the controller's settings, read (never written) at most every 12 hours per controller and kept
   // on this device; rdsettings.js shows them in the controller's detail box.
-  const SET_KEY = 'solarhub_rdset', SET_EVERY = 12 * 3600e3;
+  // 13:51, William: if anything in the settings changes, tell me what changed. Read every 3 hours now; a
+  // difference is read a second time on the spot and only counts if both reads agree (no false alarms from
+  // one garbled answer). rdsettings.js decides what counts as a change and raises the alert.
+  const SET_KEY = 'solarhub_rdset', SET_EVERY = 3 * 3600e3;
   const setStore = () => { try { return JSON.parse(localStorage.getItem(SET_KEY) || '{}'); } catch (e) { return {}; } };
   async function settings(id, ch) {
     const all = setStore(), was = all[id];
     if (!was || Date.now() - was.at > SET_EVERY) {
       await wait(400);
       const sf = await ask(ch, ch, P.RD_SET, P.modbusFrame, 5000);
-      if (sf) { all[id] = { at: Date.now(), w: P.words(sf) }; try { localStorage.setItem(SET_KEY, JSON.stringify(all)); } catch (e) {} }
-      else if (was) { was.tried = Date.now(); }
+      if (sf) {
+        let w = P.words(sf), changed = was && window.RdSettings ? window.RdSettings.diff(was.w, w) : [];
+        if (changed.length) {
+          await wait(600);
+          const again = await ask(ch, ch, P.RD_SET, P.modbusFrame, 5000);
+          const w2 = again && P.words(again);
+          if (!w2 || window.RdSettings.diff(w, w2).length) { was.at = Date.now() - SET_EVERY + 600e3; changed = []; w = null; }   // didn't hold: look again in 10 min
+        }
+        if (w) all[id] = { at: Date.now(), w };
+        try { localStorage.setItem(SET_KEY, JSON.stringify(all)); } catch (e) {}
+        if (changed.length) window.RdSettings.changed(id, changed);
+      }
     }
     return all[id] || null;
   }
