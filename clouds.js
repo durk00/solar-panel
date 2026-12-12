@@ -139,7 +139,7 @@
       return fl.bottom - 8 - top;
     };
     host.classList.remove('cl-compact');
-    let k = 1.6;
+    let k = 1.2;   // Dec 12, William: capped lower so the forecast stays compact on the shorter floor
     for (let n = 0; n < 24; n++) {
       host.style.setProperty('--k', k.toFixed(2));
       host.classList.toggle('cl-one', k < 0.95);
