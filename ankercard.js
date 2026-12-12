@@ -99,10 +99,12 @@
     host.classList.toggle('busy', busy);
   }
 
+  // Dec 11: Chrome's list of saved devices had no time limit. 3 seconds, so a tap can still open the chooser after it.
+  const limit = (p, ms, what) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(`${what} took too long`)), ms))]);
   async function findDevice(quiet) {
     if (device) return device;
     if (saved.id && navigator.bluetooth.getDevices) {
-      try { device = (await navigator.bluetooth.getDevices()).find((d) => d.id === saved.id) || null; } catch (e) {}
+      try { device = (await limit(navigator.bluetooth.getDevices(), 3000, 'finding the saved Anker')).find((d) => d.id === saved.id) || null; } catch (e) {}
       if (device) return device;
     }
     if (quiet) throw new Error('quiet: not found without asking');   // Chrome's list needs a tap
