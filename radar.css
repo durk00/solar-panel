@@ -235,3 +235,8 @@ body.radar #ticker { margin-top: 6px; }
   body.radar .rface .rg-dial.rg-ctl .rg-svg { width: 100%; }
   body.radar .rwheel { height: calc(var(--cdial) + 130px); }
 }
+/* Dec 12, 06:10, William and Chris: the outer marks on the wheel dials read dimmer than Battery 1 / 5
+   (the center dials are smaller, so their marks are thinner). Brighter only: same amber, same thickness,
+   same positions. The dial's own fade-in (dim when it arrives, full once lit) and the roll are unchanged. */
+.rface .r-tick { stroke: #ffb347; }
+.rface .r-tick.r-faint { stroke: #a8834c; }
