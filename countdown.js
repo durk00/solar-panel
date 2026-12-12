@@ -1,0 +1,24 @@
+// SOLAR HUB · COUNTDOWN TO THE WATCHDOG'S RESTART (Dec 12, 2026).
+//
+// William: "a very simple countdown until the watchdog's going to refresh", on the left, right under INFO and
+// VOICE. It has no clock of its own: it reads the time recover.js loaded and its 90 minutes
+// (window.SolarWatchdog), so it always matches the restart that will actually happen. Every reload starts a
+// fresh 90 minutes, and so does this. With ?demo=1 the watchdog is off, so there is nothing to count down.
+(() => {
+  const wd = window.SolarWatchdog;
+  if (!wd || document.querySelector('.railcount')) return;
+  const el = document.createElement('div');
+  el.className = 'railcount';
+  el.title = 'Solar Hub restarts itself 90 minutes after it loads. A reload starts the 90 minutes over.';
+  const after = document.querySelector('.railvoice') || document.querySelector('.railinfo');
+  if (after) after.insertAdjacentElement('afterend', el); else document.body.appendChild(el);
+  const pad = (n) => String(n).padStart(2, '0');
+  function paint() {
+    const left = Math.max(0, wd.restartAt - Date.now());
+    if (left <= 0) { el.innerHTML = 'RESTARTING…'; return; }
+    const s = Math.ceil(left / 1000);
+    el.innerHTML = `RESTART IN <b>${Math.floor(s / 60)}:${pad(s % 60)}</b>`;
+  }
+  paint();
+  setInterval(paint, 1000);
+})();
