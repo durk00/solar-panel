@@ -211,7 +211,7 @@
       if (d.amps >= 0.05) { mode = 'charge'; speed = Math.max(1.2, Math.min(8, 30 / d.amps)); }
     } else {
       e.g.needle.style.transform = `rotate(${-SWEEP / 2}deg)`;
-      put(e.g.big, '—'); put(e.g.small, ''); aw(e, null, null, true);
+      put(e.g.big, '—'); put(e.g.small, s && s.status === 'paused' ? 'DISCONNECTED' : ''); aw(e, null, null, true);   // Dec 12: Monitoring Off
       put(e.l2, set ? (s && s.note) || 'Listens while it’s up top' : 'Not set up yet (still on its way)');
     }
     put(e.l3, '');
@@ -235,10 +235,10 @@
       const paused = !!(wc && wc.status === 'paused');
       e.card.classList.toggle('paused', paused);
       if (paused) {
-        if (i) { e.g.arc.style.strokeDasharray = `${(RING * Math.max(0, Math.min(100, i.soc))) / 100} ${RING}`; set(e.g.big, i.soc + '%'); set(e.g.small, 'PAUSED'); }
-        else { set(e.g.big, '—'); set(e.g.small, 'PAUSED'); }
-        set(e.l1, 'Paused · double-click to wake');
-        set(e.l3, i ? `Last read ${new Date(wc.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : '');
+        // Dec 12, William: Monitoring Off says DISCONNECTED on the dial, with no old numbers on it
+        e.g.arc.style.strokeDasharray = `0 ${RING}`; set(e.g.big, '—'); set(e.g.small, 'DISCONNECTED');
+        set(e.l1, 'Monitoring off');
+        set(e.l3, '');
       } else if (i) {
         { const c = socColor(i.soc).join(','); e.g.arc.style.stroke = `rgb(${c})`; e.g.arc.style.filter = `drop-shadow(0 0 4px rgba(${c},0.5))`;
           // 13:17, William: the outer ring matches the inner ring's color (green at 86%+, and the rest too)
@@ -278,7 +278,7 @@
         else if (l.loadW >= LOAD_W) mode = 'draw';
       } else {
         e.g.needle.style.transform = `rotate(${-SWEEP / 2}deg)`;
-        set(e.g.big, '—'); set(e.g.small, '');
+        set(e.g.big, '—'); set(e.g.small, rd && rd.status === 'paused' ? 'DISCONNECTED' : '');   // Dec 12: Monitoring Off
         aw(e, null, null, true);
         set(e.l2, miss.length ? 'Tap to reconnect' : rd && rd.note ? rd.note : recs.some((r) => r.slot === `b${bank}-rd`) ? 'Waiting for the controller…' : 'Not set up');
       }

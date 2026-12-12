@@ -90,8 +90,8 @@
     if (!s) return;
     const me = seen[slot] || (seen[slot] = { first: true }), name = nameOf(slot);
     // connection lost / back (only after it has been heard from)
-    if (s.status === 'paused' && !me.paused) { me.paused = true; if (!me.first) add(`${name} paused`); return; }
-    if (s.status !== 'paused' && me.paused) { me.paused = false; add(`${name} resumed`); }
+    if (s.status === 'paused' && !me.paused) { me.paused = true; if (!me.first) add(`${name} monitoring off`); return; }
+    if (s.status !== 'paused' && me.paused) { me.paused = false; add(`${name} monitoring on`); }
     const up = s.status === 'live' || (s.at && Date.now() - s.at < (s.staleAfter || 120000));
     if (!me.first && me.up && !up && s.status === 'offline' && slot.endsWith('-wc')) add(`${name} lost its connection`);
     if (!me.first && me.up === false && up && slot.endsWith('-wc')) add(`${name} back`);

@@ -32,6 +32,7 @@
   const wait = (ms) => new Promise((r) => later(r, ms));
   /** Gives up on a Bluetooth step after `ms`, so one stuck device can't freeze the rest. */
   const limit = (p, ms) => Promise.race([p, new Promise((_, no) => later(() => no(new Error('timed out')), ms))]);
+  const OFF_NOTE = 'Monitoring off';
   let listeners = [], records = [], handles = new Map(), handedBack = null;   // id -> BluetoothDevice
 
   const load = () => { try { records = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { records = []; } return records; };
@@ -94,7 +95,7 @@
       // Paused: disconnected and left alone, across reloads, until it's double-clicked again.
       if (rec.paused) {
         try { dev.gatt.disconnect(); } catch (e) {}
-        emit(rec.id, { status: 'paused', note: 'Paused · double-click to wake' });
+        emit(rec.id, { status: 'paused', note: OFF_NOTE });
         while (rec.paused && handles.get(rec.id) === dev) await wait(500);
         continue;
       }
@@ -115,6 +116,7 @@
         }
       } catch (e) { /* dropped: loop and reconnect */ }
       try { dev.gatt.disconnect(); } catch (e) {}
+      if (rec.paused) continue;   // Monitoring Off: the top of the loop says so
       emit(rec.id, { status: 'offline', note: 'Lost the connection; trying again.' });
       await wait(5000);
     }
@@ -156,7 +158,7 @@
   }
   async function dwell(rec, stay) {
     const dev = handles.get(rec.id); if (!dev) return;
-    const slot = rec.slot, here = () => (stay ? stay() : focused === slot && !peeking) && handles.get(rec.id) === dev;
+    const slot = rec.slot, here = () => (stay ? stay() : focused === slot && !peeking) && handles.get(rec.id) === dev && !rec.paused;
     emit(rec.id, { status: 'connecting', staleAfter: WHEEL_STALE, note: 'Connecting…' });
     let server = null;
     // 12:29: everything (batteries too) froze while Bank 1's controller sat on "Connecting…": retrying a
@@ -188,6 +190,7 @@
         if (lf) data.live = P.redodoLive(P.words(lf));
         if (mf) { data.more = P.words(mf); const m = P.redodoMore(data.more); data.stage = m.stage; if (data.live) { data.live.pvW = m.pvW; data.live.todayWh = m.todayWh; } }
         data.visitMs = Date.now() - t0;
+        if (rec.paused) break;
         if (data.live) { emit(rec.id, { status: 'live', staleAfter: WHEEL_STALE, data, at: Date.now(), connected: true }); if (!stay) break; }
         for (let i = 0; i < 8 && here(); i++) await wait(500);   // no answer yet: ask again shortly
       }
@@ -197,7 +200,7 @@
     try { dev.gatt.disconnect(); } catch (e) {}
     if (!stay) while (here()) await wait(500);   // its turn isn't over: don't connect it again this pass
     const st = { status: 'live', connected: false, staleAfter: WHEEL_STALE };
-    emit(rec.id, st);   // gone dark: keeps its last numbers
+    if (!rec.paused) emit(rec.id, st);   // gone dark: keeps its last numbers; turned off meanwhile: stays DISCONNECTED
   }
   // 9:47, William: Bank 1's and Bank 5's controllers connect only on demand, while their CONTROLLER view
   // is open in the box, and the connection is dropped the moment it's closed. Nothing reads them otherwise.
@@ -205,13 +208,13 @@
   const peek = (slot) => { peeking = slot; };
   const unpeek = () => { peeking = null; };
   async function sideVisit() {
-    const slot = SIDE[sideNext++ % 2], rec = records.find((r) => r.slot === slot && handles.get(r.id));
+    const slot = SIDE[sideNext++ % 2], rec = records.find((r) => r.slot === slot && !r.paused && handles.get(r.id));
     if (rec) await visit(rec);
   }
   async function visitRedodos() {
     if (visiting) return; visiting = true;
     while (true) {
-      const rds = records.filter((r) => r.family === 'redodo' && handles.get(r.id));
+      const rds = records.filter((r) => r.family === 'redodo' && !r.paused && handles.get(r.id));   // Monitoring Off: skipped entirely
       if (!rds.length) { await wait(5000); continue; }
       // Dec 9, William: the heads-up and done dings are what keep the sun from going to waste, so they
       // have to work minimized too. With SOUND ON, minimized still checks the controllers, just slowly:
@@ -246,10 +249,11 @@
     }
   }
   async function visit(rec) {
-    const dev = handles.get(rec.id); if (!dev) return;
+    const dev = handles.get(rec.id); if (!dev || rec.paused) return;
     const staleAfter = staleOf(rec), t0 = Date.now();
     // Listen for it first (Chrome often won't connect until it has just heard it), then up to two quick tries.
     const server = await connect(dev, 2, 10000, 3000);   // straight to connect; listens only if the first try fails
+    if (server && rec.paused) { try { dev.gatt.disconnect(); } catch (e) {} return; }   // turned off while it was connecting
     if (!server) { emit(rec.id, { status: 'offline', staleAfter, note: 'Missed it this time (Bluetooth busy, or the Redodo app holding it). It gets another turn shortly.' }); due.set(rec.id, Date.now() + Math.min(everyOf(rec), 45000)); return; }
     try {
       const svc = await limit(server.getPrimaryService(P.SVC.redodo), 8000);
@@ -263,9 +267,10 @@
       if (lf) data.live = P.redodoLive(P.words(lf));
       if (mf) { data.more = P.words(mf); const m = P.redodoMore(data.more); data.stage = m.stage; if (data.live) { data.live.pvW = m.pvW; data.live.todayWh = m.todayWh; } }
       data.visitMs = Date.now() - t0;
-      if (data.live) emit(rec.id, { status: 'live', staleAfter, data, at: Date.now() });
+      if (rec.paused) { /* turned off during the visit: nothing shown */ }
+      else if (data.live) emit(rec.id, { status: 'live', staleAfter, data, at: Date.now() });
       else emit(rec.id, { status: 'offline', staleAfter, note: 'It connected but didn’t answer this time.' });
-    } catch (e) { emit(rec.id, { status: 'offline', staleAfter, note: 'Read failed; it gets another turn shortly.' }); }
+    } catch (e) { if (!rec.paused) emit(rec.id, { status: 'offline', staleAfter, note: 'Read failed; it gets another turn shortly.' }); }
     try { dev.gatt.disconnect(); } catch (e) {}
   }
 
@@ -306,8 +311,8 @@
 
   // ---- Victron: heard, not connected ----
   async function listenVictron(rec, dev) {
-    if (!dev.watchAdvertisements) { emit(rec.id, { status: 'offline', note: 'Turn on chrome://flags “Experimental Web Platform features” to hear Victron.' }); return; }
-    if (!rec.key) { emit(rec.id, { status: 'offline', note: 'Needs its Instant Readout key (VictronConnect → Product info).' }); return; }
+    if (!dev.watchAdvertisements) { if (rec.paused) return; emit(rec.id, { status: 'offline', note: 'Turn on chrome://flags “Experimental Web Platform features” to hear Victron.' }); return; }
+    if (!rec.key && !rec.paused) { emit(rec.id, { status: 'offline', note: 'Needs its Instant Readout key (VictronConnect → Product info).' }); return; }
     let heard = 0, withData = 0;
     later(() => {
       if (!vwatch.has(rec.id)) return;   // not being listened to right now (B6 waiting its turn on the wheel)
@@ -315,11 +320,13 @@
       else if (!withData) emit(rec.id, { status: 'offline', note: 'Hearing it, but Chrome isn’t passing its readings. FORGET it in SET UP DEVICES and pick it again.' });
     }, 20000);
     dev.addEventListener('advertisementreceived', async (ev) => {
+      if (rec.paused) return;   // Monitoring Off: a broadcast already on its way is ignored
       heard++;
       const md = ev.manufacturerData.get(P.VICTRON_ID); if (!md) return;
       withData++;
       try {
         const d = await P.victronDecode(new Uint8Array(md.buffer, md.byteOffset, md.byteLength), rec.key);
+        if (rec.paused) return;
         if (d && d.error) emit(rec.id, { status: 'offline', note: `Key problem: ${d.error}.` });
         else if (d && d.kind !== 'other') { emit(rec.id, { status: 'live', data: d, at: Date.now(), connected: true, staleAfter: wheelMode ? WHEEL_STALE : 120000 }); heardAt.set(rec.id, Date.now()); applyVictronWatch(rec); }
         else if (d && d.kind === 'other') emit(rec.id, { status: 'offline', note: `Hearing it (record type ${d.record}), but that kind isn’t decoded yet.` });
@@ -337,6 +344,7 @@
   let resting = false, dcdcAsk = 0;
   function wantVictron(rec) {
     if (stopped) return false;   // the watchdog is restarting the page
+    if (rec.paused) return false;   // Monitoring Off
     // Dec 9: with SOUND ON the DC-DC can still be listened for minimized, so its dings come through.
     if (resting && !(rec.slot === 'vic-dcdc' && watchHidden())) return false;
     if (held) return false;   // the Anker is reading
@@ -348,7 +356,7 @@
   // Dec 9, 17:21, William: if it doesn't hear the DC-DC, try once more by itself (a second tap usually
   // works), and if that misses too, just say tap to try again.
   function askDcdc(again) {
-    const rec = records.find((r) => r.slot === 'vic-dcdc'); if (!rec) return;
+    const rec = records.find((r) => r.slot === 'vic-dcdc'); if (!rec || rec.paused) return;
     dcdcAsk = Date.now();
     emit(rec.id, { status: 'connecting', note: again ? 'Listening again…' : 'Listening for the DC-DC charger…' });
     applyVictronWatch(rec);
@@ -381,6 +389,7 @@
   function start(rec, dev) {
     handles.set(rec.id, dev);
     dev.addEventListener('gattserverdisconnected', () => {});
+    if (rec.paused && rec.family !== 'wattcycle') emit(rec.id, { status: 'paused', note: OFF_NOTE });   // the WattCycle loop says it itself
     if (rec.family === 'wattcycle') runWattCycle(rec, dev);
     else if (rec.family === 'redodo') visitRedodos();
     else if (rec.family === 'victron') listenVictron(rec, dev);
@@ -405,14 +414,25 @@
     const rec = { id: dev.id, name: dev.name || '', family, slot, key: key || '' };
     records.push(rec); save(); start(rec, dev); return rec;
   }
-  /** Turn a battery off (true) or back on (false). Remembered with the device. */
+  /** Monitoring Off (true) or On (false) for one device: batteries, Redodo controllers and both Victrons.
+      Dec 12, William: "I don't need to watch that battery ... turn it off, so it's not listening anymore. So I
+      can take some of the load off." Off: the page lets go of it, never visits, listens for or reconnects to
+      it, and its dial says DISCONNECTED. Remembered with the device, so a refresh and the 90-minute restart
+      leave it off. This is the page only: nothing is sent to the gear, its charging carries on as normal. */
   function pause(slot, on) {
-    const r = records.find((x) => x.slot === slot); if (!r) return;
+    const r = records.find((x) => x.slot === slot); if (!r) return false;
     r.paused = !!on; save();
-    if (on) {   // 13:31: right away, not at the next 15 s read
-      const dev = handles.get(r.id); try { dev && dev.gatt.connected && dev.gatt.disconnect(); } catch (e) {}
-      emit(r.id, { status: 'paused', note: 'Paused · double-click to wake' });
-    } else emit(r.id, { status: 'connecting', note: 'Waking up…' });
+    const dev = handles.get(r.id);
+    if (on) {   // 13:31: right away, not at the next read
+      try { dev && dev.gatt && dev.gatt.connected && dev.gatt.disconnect(); } catch (e) {}
+      if (r.family === 'victron') applyVictronWatch(r);
+      emit(r.id, { status: 'paused', note: OFF_NOTE });
+      return true;
+    }
+    if (!dev) { emit(r.id, { status: 'offline', note: 'Monitoring on · Chrome didn’t hand it back: tap RECONNECT.', reconnect: true }); return false; }
+    emit(r.id, { status: 'connecting', note: 'Monitoring on · connecting…' });
+    if (r.family === 'victron') { if (r.slot === 'vic-dcdc') askDcdc(); else applyVictronWatch(r); }
+    return true;
   }
   function forget(slot) {
     const r = records.find((x) => x.slot === slot); if (!r) return;
@@ -429,7 +449,9 @@
     const missing = [];
     for (const rec of records) {
       const dev = known.find((d) => d.id === rec.id);
-      if (dev) start(rec, dev); else missing.push(rec.slot);
+      if (dev) start(rec, dev);
+      else if (rec.paused) emit(rec.id, { status: 'paused', note: OFF_NOTE });   // off: not asked to reconnect
+      else missing.push(rec.slot);
     }
     return missing;
   }
