@@ -90,7 +90,7 @@
       <text x="60" y="66" text-anchor="middle" fill="#f3fbff" font-size="24" font-weight="800" font-family="ui-monospace,monospace">${pct == null ? '—' : pct + '%'}</text></svg>`;
   }
   const numCell = (k, v) => `<div><span>${k}</span><b>${v}</b></div>`;
-  const tagFor = (s) => !s ? '' : (s.status === 'live' || (s.at && Date.now() - s.at < (s.staleAfter || 120000))) ? (Date.now() - s.at > (s.staleAfter || 120000) ? `STALE · ${ago(s.at)}` : `LIVE · ${ago(s.at)}`) : s.status === 'connecting' ? 'CONNECTING…' : 'OFFLINE';
+  const tagFor = (s) => !s ? '' : s.status === 'paused' ? 'DISCONNECTED' : (s.status === 'live' || (s.at && Date.now() - s.at < (s.staleAfter || 120000))) ? (Date.now() - s.at > (s.staleAfter || 120000) ? `STALE · ${ago(s.at)}` : `LIVE · ${ago(s.at)}`) : s.status === 'connecting' ? 'CONNECTING…' : 'OFFLINE';
 
   function bankCard(bank) {
     const wcS = SLOTS.find((x) => x.bank === bank && x.family === 'wattcycle');
@@ -216,18 +216,25 @@
     const showBat = !both || openTab === 'battery', showCtl = !both || openTab === 'controller';
     const rows = (pairs) => `<dl class="rows">${pairs.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
     let html = '';
+    // Dec 12, William: a MONITORING ON / OFF button right beside SETTINGS. Off, the page stops listening to
+    // that one device (cloudy day, a battery he doesn't need to watch) and its dial says DISCONNECTED.
+    // The page only: nothing is sent to the device, and its charging carries on as normal.
+    const monSlot = bank === 'V' ? 'vic-solar' : bank === 'O' ? 'vic-dcdc' : both && openTab === 'battery' ? `b${bank}-wc` : `b${bank}-rd`;
+    const monRec = L.records().find((r) => r.slot === monSlot);
+    const monBtn = monRec ? `<button type="button" data-mon="${monSlot}" aria-pressed="${!monRec.paused}">${monRec.paused ? 'MONITORING OFF' : 'MONITORING ON'}</button>` : '';
+    let monDone = false;
     const missHere = SLOTS.filter((x) => String(x.bank) === String(bank) && missing.includes(x.slot));
     if (missHere.length) html += `<p class="help">Chrome didn’t hand these back on its own: ${missHere.map((x) => `<button type="button" data-rc="${x.slot}">RECONNECT ${esc(x.label.toUpperCase())}</button>`).join(' ')}</p>`;
     if (bank === 'V' || bank === 'O') {
       const s = state[bank === 'V' ? 'vic-solar' : 'vic-dcdc'];
       html = `<h3>${bank === 'V' ? 'VICTRON CHARGE CONTROLLER' : 'VICTRON DC-DC CHARGER'}</h3>` + html +
-        (s && s.data ? rows(Object.entries(s.data).filter(([k]) => k !== 'kind').map(([k, v]) => [esc(k), esc(v)])) : `<p class="help">${esc(s?.note || 'No broadcast heard yet.')}</p>`);
+        (s && s.status === 'paused' ? '' : s && s.data ? rows(Object.entries(s.data).filter(([k]) => k !== 'kind').map(([k, v]) => [esc(k), esc(v)])) : `<p class="help">${esc(s?.note || 'No broadcast heard yet.')}</p>`);
     } else {
       // 10:56, William: Battery 1 / Battery 5 open to just the battery, with no CONTROLLER button; their
       // controllers ride the wheel and open on their own. So the box shows one or the other, no tabs.
       html = `<h3>${both && openTab === 'battery' ? `BATTERY ${bank}` : both ? `BANK ${bank} · CONTROLLER` : `BANK ${bank}`}</h3>` + html;
       const wc = state[`b${bank}-wc`];
-      if (showBat && wc && !(wc.data && wc.data.info)) html += `<p class="help">${esc(wc.note || 'Waiting for the battery…')}</p>`;
+      if (showBat && wc && wc.status !== 'paused' && !(wc.data && wc.data.info)) html += `<p class="help">${esc(wc.note || 'Waiting for the battery…')}</p>`;
       if (showBat && wc && wc.data && wc.data.info) {
         const i = wc.data.info, cells = wc.data.cells || [];
         const hi = Math.max(...cells), lo = Math.min(...cells);
@@ -249,11 +256,11 @@
         ]);
       }
       const rd = state[`b${bank}-rd`];
-      if (showCtl && both && !(rd && rd.data && rd.data.live)) html += `<p class="help">${esc(missing.includes(`b${bank}-rd`) ? 'The controller hasn’t been reconnected yet: use the RECONNECT button above.' : (rd && rd.note) || 'Waiting for the controller; it’s read when it comes around on the wheel.')}</p>`;
+      if (showCtl && both && !(rd && rd.status === 'paused') && !(rd && rd.data && rd.data.live)) html += `<p class="help">${esc(missing.includes(`b${bank}-rd`) ? 'The controller hasn’t been reconnected yet: use the RECONNECT button above.' : (rd && rd.note) || 'Waiting for the controller; it’s read when it comes around on the wheel.')}</p>`;
       if (showCtl && rd && rd.data && rd.data.live) {
         const l = rd.data.live;
         // 14:09, William: a SETTINGS button that goes straight to this controller's settings
-        if (window.RdSettings) html += '<p style="margin:10px 0 0"><button type="button" data-jump="rdset">SETTINGS ↓</button></p>';
+        if (window.RdSettings) { html += `<p style="margin:10px 0 0"><button type="button" data-jump="rdset">SETTINGS ↓</button> ${monBtn}</p>`; monDone = true; }
         html += `<h3 style="font-size:12px;color:var(--dim);margin-top:14px">CONTROLLER · ${Date.now() - rd.at < (rd.staleAfter || 120000) ? `LIVE · read ${ago(rd.at)}` : 'STALE · last read ' + new Date(rd.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</h3>` + rows([
           ['Charging', l.chargeA >= 0.05 ? `${f2(l.chargeA)} A · ${l.chargeW} W into the battery` : 'Not right now'],
           ['Panels', `${f1(l.pvV)} V`],
@@ -274,8 +281,10 @@
         ]);
         if (window.RdSettings) html += window.RdSettings.html(rd.data.settings || (window.RdSettingsStore && window.RdSettingsStore.get(`b${bank}-rd`)), rows, `b${bank}-rd`);   // Dec 10: settings, read only
       }
-      if (!both && !(rd && rd.data)) html += `<p class="help">${esc((rd && rd.note) || 'No readings yet.')}</p>`;
+      if (!both && !(rd && rd.status === 'paused') && !(rd && rd.data)) html += `<p class="help">${esc((rd && rd.note) || 'No readings yet.')}</p>`;
     }
+    if (monBtn && !monDone) { const at = html.indexOf('</h3>') + 5; html = html.slice(0, at) + `<p style="margin:10px 0 0">${monBtn}</p>` + html.slice(at); }
+    if (monRec && monRec.paused) { const at = html.indexOf('</p>', html.indexOf('data-mon=')) + 4; html = html.slice(0, at) + '<p class="help">Monitoring off: Solar Hub isn’t connecting to it or listening for it, and its alerts are paused. The device itself carries on charging as normal. Tap MONITORING OFF to turn it back on.</p>' + html.slice(at); }
     html += '<p style="margin-top:14px"><button type="button" data-close>CLOSE</button></p>';
     // Redraw only when something changed, and never just after a press: replacing a button between
     // press and release loses the click.
@@ -293,6 +302,14 @@
     if (tb) return detail(openBank, tb.dataset.tab, true);
     const jp = e.target.closest('[data-jump]');
     if (jp) { const t = $('detail').querySelector('#' + jp.dataset.jump); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    const mb = e.target.closest('[data-mon]');
+    if (mb) {
+      const sl = mb.dataset.mon, rec = L.records().find((r) => r.slot === sl); if (!rec) return;
+      const off = !rec.paused;
+      if (!L.pause(sl, off) && !off && !missing.includes(sl)) missing = [...missing, sl];   // Chrome didn't hand it back: RECONNECT shows
+      pressedAt = 0; lastDetail = ''; detail(openBank, openTab, true); draw();
+      return;
+    }
     const rc = e.target.closest('[data-rc]');
     if (rc) { try { await L.reconnect(rc.dataset.rc); missing = missing.filter((m) => m !== rc.dataset.rc); $('detail').close(); draw(); } catch (err) { rc.textContent = 'NOT PICKED'; } }
   });
@@ -364,7 +381,8 @@
   L.on((id, s) => {
     const sl = slotOfId(id); if (!sl) return;
     const prev = state[sl];
-    const keep = prev && prev.data && !s.data ? { data: prev.data, at: prev.at } : {};   // a message without numbers keeps the last ones
+    // a message without numbers keeps the last ones; Monitoring Off drops them, so nothing old looks live
+    const keep = prev && prev.data && !s.data && s.status !== 'paused' ? { data: prev.data, at: prev.at } : {};
     state[sl] = { ...keep, ...s };
     // 12:58: Bank 4 went Boost -> Float between two visits and no ding. Float only comes after Boost, so a
     // controller seen going from charging straight to Float counts as reaching absorption too.
