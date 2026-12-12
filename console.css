@@ -219,4 +219,7 @@ h1 .ver { font-size: 11px; letter-spacing: 0.1em; color: var(--dim); font-weight
    Same small lettering as those two. The narrow layout has no side rail, so it isn't shown there. */
 .railcount { position: fixed; left: 10px; top: 370px; z-index: 1; font-size: 10px; letter-spacing: 0.16em; color: var(--dim); padding: 2px 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .railcount b { color: var(--text); font-weight: 600; }
+/* Later Dec 12, William: the counter goes "right underneath where it says restart in", in "that darker amber
+   color like you have it": the same deep amber as the place notes and the chosen voice (#f0a030). */
+.railcount b { display: block; margin-top: 2px; color: #f0a030; }
 @media (max-width: 700px) { .railcount { display: none; } }
