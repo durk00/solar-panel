@@ -417,7 +417,7 @@
   /** Monitoring Off (true) or On (false) for one device: batteries, Redodo controllers and both Victrons.
       Dec 12, William: "I don't need to watch that battery ... turn it off, so it's not listening anymore. So I
       can take some of the load off." Off: the page lets go of it, never visits, listens for or reconnects to
-      it, and its dial says DISCONNECTED. Remembered with the device, so a refresh and the 90-minute restart
+      it, and its dial says DISCONNECTED. Remembered with the device, so a refresh and the 60-minute restart
       leave it off. This is the page only: nothing is sent to the gear, its charging carries on as normal. */
   function pause(slot, on) {
     const r = records.find((x) => x.slot === slot); if (!r) return false;
