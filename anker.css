@@ -100,3 +100,15 @@ body:not(.radar) .strips.floor .strip.anker { padding-top: 8px; padding-bottom: 
 body.radar .strips.floor { height: clamp(77px, calc(100vh - 530px), 238px); }
 body.radar .strips.floor .strip { height: 100%; align-content: start; }
 body.radar .wrap { padding-bottom: clamp(80px, calc(100vh - 520px), 242px); }
+/* Dec 12, 03:30, William: the floor was only that tall for the Anker and Solax drawings, which are gone.
+   It drops to about 100px (from up to 238px): the DC-DC sits tighter and the forecast is half as tall.
+   The room it gives back goes to Battery 1 and Battery 5: their dials grow by the room freed, up to 300px. */
+/* wide windows only; under 900px the page stacks and keeps its old floor */
+@media (min-width: 901px) {
+  body.radar { --floor-h: clamp(77px, calc(100vh - 530px), 100px); }
+  body.radar .strips.floor { height: var(--floor-h); }
+  body.radar .wrap { padding-bottom: calc(var(--floor-h) + 3px); }
+  body.radar .strips.floor .strip { padding-top: 10px; padding-bottom: 8px; row-gap: 2px; }
+  body.radar .rside .rg-dial { width: min(100%, clamp(210px, calc(100vh - 420px), 300px)); }
+  body.radar #rbanks .rside .rg-dial .rg-svg { width: 100%; }
+}

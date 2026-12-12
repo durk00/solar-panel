@@ -45,3 +45,14 @@ body.radar .clouds .cl-day em { align-self: stretch; overflow: hidden; text-alig
 body.radar .strips.floor .clouds { padding-left: calc(12px * var(--k)); }
 body.radar .clouds .cl-day { width: calc(10.4ch * var(--k)); }
 body.radar .clouds.cl-compact .cl-day { width: 10.4ch; }
+/* Dec 12, 03:30, William: half the height, and the percentages and pictures no longer swamp the floor.
+   The picture sits beside the day's name; the cover, its label and the gusts stack under it. */
+@media (min-width: 901px) {
+  body.radar .clouds .cl-day { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: calc(5px * var(--k)); row-gap: 0; width: calc(10.4ch * var(--k)); }
+  body.radar .clouds .cl-ico { width: calc(18px * var(--k)); height: calc(18px * var(--k)); }
+  body.radar .clouds .cl-day i { font-size: calc(12px * var(--k)); }
+  body.radar .clouds .cl-day small, body.radar .clouds .cl-day b, body.radar .clouds .cl-day em { flex: 0 0 100%; text-align: center; }
+  body.radar .clouds .cl-day small { font-size: max(7.5px, calc(8px * var(--k))); }
+  body.radar .clouds .cl-day b { font-size: calc(15px * var(--k)); line-height: 1.1; }
+  body.radar .clouds .cl-day em { font-size: max(9px, calc(9.5px * var(--k))); }
+}
