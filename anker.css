@@ -95,3 +95,8 @@ body:not(.radar) .strips.floor .strip.anker { padding-top: 8px; padding-bottom: 
 /* 20:43, William: the warning triangle sits against the words, with more room between it and the X */
 .wxalert { gap: 16px; }
 .wxalert .wx-open .wx-ico { margin-right: -3px; }
+/* Dec 11, 23:53, William: the Anker comes off the page completely. The floor keeps the height it had, so the
+   4-day forecast stays big, and the Victron DC-DC moves over to where the Anker was. */
+body.radar .strips.floor { height: clamp(77px, calc(100vh - 530px), 238px); }
+body.radar .strips.floor .strip { height: 100%; align-content: start; }
+body.radar .wrap { padding-bottom: clamp(80px, calc(100vh - 520px), 242px); }
