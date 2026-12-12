@@ -305,14 +305,15 @@
       let svc = null, cmdCh, pair = null;
       for (const t of TRANSPORTS) { try { svc = await limit(server.getPrimaryService(t.svc), 8000, 'service'); pair = t; break; } catch (e) {} }
       if (!svc) {
-        let seen = []; try { seen = (await server.getPrimaryServices()).map((x) => x.uuid.startsWith('0000') ? x.uuid.slice(4, 8) : x.uuid.slice(0, 8)); } catch (e) {}
+        let seen = []; try { seen = (await limit(server.getPrimaryServices(), 8000, 'listing its services')).map((x) => x.uuid.startsWith('0000') ? x.uuid.slice(4, 8) : x.uuid.slice(0, 8)); } catch (e) {}
         const legacy = seen.includes('1780');
         throw new Error(legacy ? `older Anker protocol (service 1780) · ${device.name || ''}`
           : `no Anker service on "${device.name || 'this device'}" · it has: ${seen.slice(0, 8).join(' ') || 'none visible'}`);
       }
       log(`Using service ${pair.svc.slice(0, 8)}`);
-      cmdCh = await svc.getCharacteristic(pair.cmd);
-      tel = await svc.getCharacteristic(pair.tel);
+      // Dec 11, William: the card sat on CONNECTING for five hours. These two had no time limit; now they do.
+      cmdCh = await limit(svc.getCharacteristic(pair.cmd), 8000, 'finding its command line');
+      tel = await limit(svc.getCharacteristic(pair.tel), 8000, 'finding its readings line');
       const write = (b) => (cmdCh.properties.write ? cmdCh.writeValueWithResponse(b) : cmdCh.writeValueWithoutResponse(b));
       const gen2 = /gen ?2|plus/i.test(device.name || '');
       session = Session({ outer, write, log,

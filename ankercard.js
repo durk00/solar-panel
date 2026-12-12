@@ -99,10 +99,12 @@
     host.classList.toggle('busy', busy);
   }
 
+  // Dec 11: Chrome's list of saved devices had no time limit. 3 seconds, so a tap can still open the chooser after it.
+  const limit = (p, ms, what) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(`${what} took too long`)), ms))]);
   async function findDevice(quiet) {
     if (device) return device;
     if (saved.id && navigator.bluetooth.getDevices) {
-      try { device = (await navigator.bluetooth.getDevices()).find((d) => d.id === saved.id) || null; } catch (e) {}
+      try { device = (await limit(navigator.bluetooth.getDevices(), 3000, 'finding the saved Anker')).find((d) => d.id === saved.id) || null; } catch (e) {}
       if (device) return device;
     }
     if (quiet) throw new Error('quiet: not found without asking');   // Chrome's list needs a tap
@@ -113,7 +115,7 @@
 
   async function tap(auto) {
     if (busy || !navigator.bluetooth) return;
-    auto = auto === true; lastTry = Date.now();
+    auto = auto === true;
     busy = true; note = auto ? 'CHECKING ON ITS OWN…' : 'CONNECTING…'; if (!auto) why = ''; steps = []; render();
     if (L && L.hold) L.hold(true); else if (L && L.rest) L.rest(true);    // hold the wheel's controller visits so there's room for one more link
     try {
@@ -166,15 +168,8 @@
 
   host.addEventListener('click', () => tap());
   host.addEventListener('keydown', (e) => { if (e.key === 'Enter') tap(); });
-  // 18:24, William: "even every 45 minutes would be fine." It checks on its own every 45 minutes
-  // while the page is open on screen (not when it's minimized), after a tap has set it up. If a
-  // check fails (the Anker app has it, it's out of range) it waits 10 minutes and tries again.
-  const EVERY = 45 * 60000, RETRY = 10 * 60000;
-  let lastTry = 0;
-  setInterval(() => {
-    if (busy || document.hidden || !saved.id || !saved.reading) return;
-    if (Date.now() - saved.reading.at >= EVERY && Date.now() - lastTry >= RETRY) tap(true);
-  }, 60000);
+  // Dec 11, William: the Anker is click to listen only. The 45-minute check on its own is gone; it
+  // reads only when he taps the card (or presses Enter on it).
   render();
   setInterval(() => { if (!busy) render(); }, 30000);
   new MutationObserver(() => { if (!busy) render(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
