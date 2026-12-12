@@ -18,10 +18,19 @@
     wheel.appendChild(drum);
     const idx = (i) => ((i % n) + n) % n;
 
+    // Dec 12, William: on the roll some dials looked a different size and up to half of the next controller
+    // showed at the bottom. Each face used to be as tall as its own text (a LOAD or warning line makes it
+    // taller, "Not set up" shorter), and the drum was sized from Bank 1's height at load time, so faces
+    // turned about different centers. Now every face is the same box (the dial plus three text lines, the
+    // same for all six, sized like the Victron's); extra lines hang below it. The gap pushes the next dial
+    // down so only a sliver of its top shows under the one on top.
+    const TEXT = 72, GAP = window.WHEEL_GAP != null ? window.WHEEL_GAP : 18;
     function geometry() {
-      const FH = faces[0] ? faces[0].offsetHeight : 300;
-      R = Math.round((FH / 2) / Math.tan(Math.PI / n)) + 6;   // the faces just meet around the drum
-      faces.forEach((f, i) => { f.style.transform = `rotateX(${-i * step}deg) translateZ(${R}px)`; f.style.marginTop = `${-FH / 2}px`; });
+      const dial = faces[n - 1] && faces[n - 1].querySelector('.rg-dial');   // the Victron's dial sets the size
+      const FH = dial && dial.offsetHeight ? dial.offsetHeight + TEXT : 300;
+      R = Math.round((FH / 2) / Math.tan(Math.PI / n)) + GAP;
+      faces.forEach((f, i) => { f.style.boxSizing = 'border-box'; f.style.height = `${FH}px`; f.style.overflow = 'visible';
+        f.style.transform = `rotateX(${-i * step}deg) translateZ(${R}px)`; f.style.marginTop = `${-FH / 2}px`; });
       turn(false);
       if (rolling) rest();   // a resize mid-roll stops the roll where it lands
     }
