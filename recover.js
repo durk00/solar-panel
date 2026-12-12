@@ -21,6 +21,9 @@
   const M = 60000, PLANNED = 60 * M, NOTE = 'solarhub_restart_note';
   const loadedAt = Date.now();
   let restarting = false;
+  // Dec 12: the countdown in the side rail (countdown.js) reads these, so it shows this watchdog's own
+  // clock and the two can't drift apart.
+  window.SolarWatchdog = Object.freeze({ loadedAt, planned: PLANNED, restartAt: loadedAt + PLANNED });
   const get = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const put = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (e) {} };
   // the old watchdogs' dropout bookkeeping is no longer used
