@@ -1,21 +1,24 @@
-// SOLAR HUB · THE WATCHDOG: A FULL RESTART EVERY 90 MINUTES, NO MATTER WHAT (Dec 9, rebuilt Dec 12, 2026).
+// SOLAR HUB · THE WATCHDOG: A FULL RESTART EVERY 60 MINUTES, NO MATTER WHAT (Dec 9, rebuilt Dec 12, 2026).
 //
 // Dec 9, William: everything dropped (0 OF 8 ANSWERING) and stayed down until he hit refresh.
 // Dec 12, William: "No three minute." "Every ninety minutes ... no matter what ... I don't care if things are
 // connected or not ... reset the entire system." So there is ONE rule and no dropout checks at all:
-//   - 90 minutes after the page loads, it restarts. Connected or not, answering or not, a box open or not,
+// Dec 12, later, William: "Everything fell off. So, I think 90 minutes is too long. I would set it for 60
+// minutes ... Let's try 60 minutes and see if that helps out." So the interval is now 60 minutes; nothing
+// else about the restart changed.
+//   - 60 minutes after the page loads, it restarts. Connected or not, answering or not, a box open or not,
 //     minimized or not, Bluetooth on or off. Nothing holds it up and nothing triggers it early.
 //   - The restart is one he can SEE: a full-screen RESTARTING panel shows, every connection is cut on purpose,
 //     then the page reloads normally and the dials start over empty and fill back in, like closing and
-//     reopening the app. The reload starts the next 90 minutes.
+//     reopening the app. The reload starts the next 60 minutes.
 //   - For 3 minutes afterwards a line under the status says when it restarted and why.
 // What a page can't do: quit Chrome, reset the Chromebook's Bluetooth, or clear Chrome's whole cache. A device
 // Chrome doesn't hand back by itself after the reload still needs a tap on RECONNECT (Chrome's rule: picking a
-// device needs a person's tap). While the Chromebook sleeps nothing runs; if 90 minutes have passed by the time
+// device needs a person's tap). While the Chromebook sleeps nothing runs; if 60 minutes have passed by the time
 // it wakes, the restart happens within about 20 seconds of waking.
 (() => {
   if (/[?&]demo=1/.test(location.search)) return;
-  const M = 60000, PLANNED = 90 * M, NOTE = 'solarhub_restart_note';
+  const M = 60000, PLANNED = 60 * M, NOTE = 'solarhub_restart_note';
   const loadedAt = Date.now();
   let restarting = false;
   const get = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -60,7 +63,7 @@
   function tick() {
     if (restarting) return;
     const now = Date.now();
-    if (now - loadedAt >= PLANNED) return restart('Planned restart (every 90 minutes)');
+    if (now - loadedAt >= PLANNED) return restart('Planned restart (every 60 minutes)');
     const next = `AUTO-RESTART ${clock(loadedAt + PLANNED)}`;
     if (showUntil && now < showUntil) note(`<b>RESTARTED ${clock(shown.at)}</b> · ${shown.why.toUpperCase()} · NEXT ${clock(loadedAt + PLANNED)}`);
     else note(next);

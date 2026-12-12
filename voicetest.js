@@ -5,7 +5,7 @@
 //
 // When it runs (each one ONCE, then never again; reloading again does not repeat it):
 //   1. The first load of this version (the hard refresh after the merge).
-//   2. The first automatic 90-minute restart after that (recover.js leaves a note just before it reloads;
+//   2. The first automatic 60-minute restart after that (recover.js leaves a note just before it reloads;
 //      the test only counts it if the page came back within a minute of that note).
 //   Add ?voicetest=1 to the address to run it again by hand.
 // About 5 seconds after the page loads it says "Solar Hub voice check." It runs whether SOUND is on or off,
@@ -62,7 +62,7 @@
     let rn = null; try { rn = JSON.parse(get(RESTART_NOTE) || 'null'); } catch (e) {}
     const afterRestart = rn && rn.at && loadedAt - rn.at < 60000;
     if (get(SEEN) !== VER) { why = 'First load of ' + VER; put(SEEN, VER); }
-    else if (afterRestart && get(AUTO) !== VER) { why = 'After the 90-minute restart'; put(AUTO, VER); }
+    else if (afterRestart && get(AUTO) !== VER) { why = 'After the 60-minute restart'; put(AUTO, VER); }
   }
   paintBox(); setTimeout(paintBox, 1500);
   if (!why) return;
