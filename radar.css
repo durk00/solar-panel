@@ -224,3 +224,14 @@ body.radar #ticker { margin-top: 6px; }
   -webkit-mask-image: conic-gradient(#000 0deg 108deg, transparent 122deg 238deg, #000 252deg 360deg); mask-image: conic-gradient(#000 0deg 108deg, transparent 122deg 238deg, #000 252deg 360deg); }
 .ctl-arcmask .bat-orbit { animation-name: ctl-orbit; animation-duration: 4s; }
 @keyframes ctl-orbit { from { transform: rotate(-125deg); } to { transform: rotate(125deg); } }
+/* Dec 12, 04:00, William: the dials on the wheel looked teeny next to Battery 1 and 5 (those grew in v209).
+   A little bigger, not as big as the side dials: 200px up to 240px across, growing with the window's height
+   (about 213px on a 1366x657 window, the full 240px from about 725px tall; short windows keep 200px).
+   The face, the wheel and the gap to the next dial grow with them, so nothing crowds. Wide windows only. */
+@media (min-width: 901px) {
+  body.radar { --cdial: clamp(200px, calc(40vh - 50px), 240px); }
+  body.radar .rface { width: calc(var(--cdial) + 50px); margin-left: calc(var(--cdial) / -2 - 25px); }
+  body.radar .rface .rg-svg, body.radar .rface .rg-dial.rg-ctl { width: var(--cdial); }
+  body.radar .rface .rg-dial.rg-ctl .rg-svg { width: 100%; }
+  body.radar .rwheel { height: calc(var(--cdial) + 130px); }
+}
