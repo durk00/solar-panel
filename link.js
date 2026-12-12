@@ -37,10 +37,6 @@
   const load = () => { try { records = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { records = []; } return records; };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(records)); } catch (e) {} };
   const emit = (id, state) => listeners.forEach((f) => f(id, state));
-  // Dec 12: when a device last sent a NEW reading (not a repeat of old numbers). The watchdog goes by this,
-  // so a page that looks live with frozen numbers still counts as nothing answering.
-  let lastHeard = 0;
-  const heard = () => { lastHeard = Date.now(); };
   const nonBlank = (dv) => new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength).some((b) => b);
 
   async function send(ch, msg) {
@@ -112,7 +108,7 @@
         while (dev.gatt.connected && handles.get(rec.id) === dev && !rec.paused) {
           const f = await ask(tx, rx, P.JBD_INFO, P.jbdFrame);
           const info = f && P.jbdInfo(f);
-          if (info) { last.info = info; misses = 0; batOk.set(rec.id, Date.now()); heard(); } else if (++misses >= 4) break;
+          if (info) { last.info = info; misses = 0; batOk.set(rec.id, Date.now()); } else if (++misses >= 4) break;
           if (tick++ % 3 === 0) { const c = await ask(tx, rx, P.JBD_CELLS, P.jbdFrame); const cells = c && P.jbdCells(c); if (cells) last.cells = cells; }
           if (last.info) emit(rec.id, { status: 'live', staleAfter: 60000, data: { ...last }, at: Date.now() });
           for (let i = 0; i < 30 && !rec.paused && dev.gatt.connected; i++) await wait(500);   // every 15 s (10:41); a pause or wake is noticed within half a second
@@ -192,7 +188,7 @@
         if (lf) data.live = P.redodoLive(P.words(lf));
         if (mf) { data.more = P.words(mf); const m = P.redodoMore(data.more); data.stage = m.stage; if (data.live) { data.live.pvW = m.pvW; data.live.todayWh = m.todayWh; } }
         data.visitMs = Date.now() - t0;
-        if (data.live) { heard(); emit(rec.id, { status: 'live', staleAfter: WHEEL_STALE, data, at: Date.now(), connected: true }); if (!stay) break; }
+        if (data.live) { emit(rec.id, { status: 'live', staleAfter: WHEEL_STALE, data, at: Date.now(), connected: true }); if (!stay) break; }
         for (let i = 0; i < 8 && here(); i++) await wait(500);   // no answer yet: ask again shortly
       }
     } catch (e) {}
@@ -267,7 +263,7 @@
       if (lf) data.live = P.redodoLive(P.words(lf));
       if (mf) { data.more = P.words(mf); const m = P.redodoMore(data.more); data.stage = m.stage; if (data.live) { data.live.pvW = m.pvW; data.live.todayWh = m.todayWh; } }
       data.visitMs = Date.now() - t0;
-      if (data.live) { heard(); emit(rec.id, { status: 'live', staleAfter, data, at: Date.now() }); }
+      if (data.live) emit(rec.id, { status: 'live', staleAfter, data, at: Date.now() });
       else emit(rec.id, { status: 'offline', staleAfter, note: 'It connected but didn’t answer this time.' });
     } catch (e) { emit(rec.id, { status: 'offline', staleAfter, note: 'Read failed; it gets another turn shortly.' }); }
     try { dev.gatt.disconnect(); } catch (e) {}
@@ -325,7 +321,7 @@
       try {
         const d = await P.victronDecode(new Uint8Array(md.buffer, md.byteOffset, md.byteLength), rec.key);
         if (d && d.error) emit(rec.id, { status: 'offline', note: `Key problem: ${d.error}.` });
-        else if (d && d.kind !== 'other') { emit(rec.id, { status: 'live', data: d, at: Date.now(), connected: true, staleAfter: wheelMode ? WHEEL_STALE : 120000 }); heardAt.set(rec.id, Date.now()); heard(); applyVictronWatch(rec); }
+        else if (d && d.kind !== 'other') { emit(rec.id, { status: 'live', data: d, at: Date.now(), connected: true, staleAfter: wheelMode ? WHEEL_STALE : 120000 }); heardAt.set(rec.id, Date.now()); applyVictronWatch(rec); }
         else if (d && d.kind === 'other') emit(rec.id, { status: 'offline', note: `Hearing it (record type ${d.record}), but that kind isn’t decoded yet.` });
       } catch (e) {}
     });
@@ -460,5 +456,5 @@
     return devs.length;
   }
 
-  window.Link = { shutdown, lastHeard: () => lastHeard, held: () => handles.size, askDcdc, rest, hold, pause, focus, release, unfocus, peek, unpeek, since: () => focusSince, on: (f) => listeners.push(f), pick, remember, forget, resume, reconnect, records: () => records, handedBack: () => handedBack };
+  window.Link = { shutdown, askDcdc, rest, hold, pause, focus, release, unfocus, peek, unpeek, since: () => focusSince, on: (f) => listeners.push(f), pick, remember, forget, resume, reconnect, records: () => records, handedBack: () => handedBack };
 })();
