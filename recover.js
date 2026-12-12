@@ -1,41 +1,70 @@
-// SOLAR PANEL · GET BACK ON ITS FEET BY ITSELF (Dec 9, 2026).
+// SOLAR HUB · THE WATCHDOG: A FULL RESTART EVERY 90 MINUTES, NO MATTER WHAT (Dec 9, rebuilt Dec 12, 2026).
 //
-// William, 17:17: everything dropped (0 OF 8 ANSWERING) and stayed down until he hit refresh, which
-// brought it all straight back. When the Chromebook's Bluetooth hiccups, the page's hold on every device
-// goes stale, and a refresh is what gets fresh ones. So the page does that refresh itself:
-//   - only after things HAD been answering, and then NOTHING has answered for 2 minutes;
-//   - only if Bluetooth is switched on (no point refreshing into a dead radio);
-//   - not while the Anker card is in the middle of a reading;
-//   - at most once every 10 minutes, so it can never get stuck refreshing over and over;
-//   - minimized, only with SOUND ON (that's when the dings are counting on it).
+// Dec 9, William: everything dropped (0 OF 8 ANSWERING) and stayed down until he hit refresh.
+// Dec 12, William: "No three minute." "Every ninety minutes ... no matter what ... I don't care if things are
+// connected or not ... reset the entire system." So there is ONE rule and no dropout checks at all:
+//   - 90 minutes after the page loads, it restarts. Connected or not, answering or not, a box open or not,
+//     minimized or not, Bluetooth on or off. Nothing holds it up and nothing triggers it early.
+//   - The restart is one he can SEE: a full-screen RESTARTING panel shows, every connection is cut on purpose,
+//     then the page reloads normally and the dials start over empty and fill back in, like closing and
+//     reopening the app. The reload starts the next 90 minutes.
+//   - For 3 minutes afterwards a line under the status says when it restarted and why.
+// What a page can't do: quit Chrome, reset the Chromebook's Bluetooth, or clear Chrome's whole cache. A device
+// Chrome doesn't hand back by itself after the reload still needs a tap on RECONNECT (Chrome's rule: picking a
+// device needs a person's tap). While the Chromebook sleeps nothing runs; if 90 minutes have passed by the time
+// it wakes, the restart happens within about 20 seconds of waking.
 (() => {
-  const QUIET = 2 * 60000, GAP = 10 * 60000, KEY = 'solarhub_recovered';
-  let seenAnswering = false, zeroSince = 0;
+  if (/[?&]demo=1/.test(location.search)) return;
+  const M = 60000, PLANNED = 90 * M, NOTE = 'solarhub_restart_note';
+  const loadedAt = Date.now();
+  let restarting = false;
+  const get = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const put = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (e) {} };
+  // the old watchdogs' dropout bookkeeping is no longer used
+  ['solarhub_recovered', 'solarhub_recover_tries'].forEach((k) => { try { localStorage.removeItem(k); } catch (e) {} });
+  const clock = (t) => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
-  function answering() {
-    const m = /(\d+)\s+OF\s+(\d+)\s+ANSWERING/i.exec((document.getElementById('status') || {}).textContent || '');
-    return m ? { live: +m[1], total: +m[2] } : null;
+  // a small line under the status line: when the next restart is, or that one just happened
+  let noteEl = null;
+  function note(html) {
+    if (!noteEl) {
+      const s = document.getElementById('status'); if (!s) return;
+      noteEl = document.createElement('div'); noteEl.id = 'wdnote'; noteEl.className = 'status';
+      noteEl.style.cssText = 'font-size:11px;opacity:.8';
+      s.insertAdjacentElement('afterend', noteEl);
+    }
+    noteEl.innerHTML = html;
   }
-  async function bluetoothOn() {
-    try { return navigator.bluetooth && navigator.bluetooth.getAvailability ? await navigator.bluetooth.getAvailability() : true; } catch (e) { return true; }
+
+  function restart(why) {
+    if (restarting) return;
+    restarting = true;
+    const now = Date.now();
+    put(NOTE, JSON.stringify({ at: now, why }));
+    console.log(`Solar Hub watchdog: ${why}. Disconnecting everything and reloading.`);
+    const o = document.createElement('div'); o.id = 'wdrestart';
+    o.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(4,7,10,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font:600 14px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.2em;color:#ffb84a;text-align:center';
+    o.innerHTML = `<div style="font-size:26px">RESTARTING SOLAR HUB</div><div style="color:#b0926a">${why.toUpperCase()}</div><div id="wdstep">DISCONNECTING EVERYTHING…</div>`;
+    document.body.appendChild(o);
+    let n = 0; try { n = window.Link && window.Link.shutdown ? window.Link.shutdown() : 0; } catch (e) {}
+    const s = document.getElementById('status'); if (s) s.textContent = 'RESTARTING · DISCONNECTING EVERYTHING…';
+    // give the disconnects a moment to settle, then a normal reload
+    setTimeout(() => { const st = document.getElementById('wdstep'); if (st) st.textContent = `${n} DISCONNECTED · RELOADING…`; }, 2500);
+    setTimeout(() => location.reload(), 3500);
   }
-  async function check() {
-    const a = answering(); if (!a || !a.total) return;
-    if (a.live > 0) { seenAnswering = true; zeroSince = 0; return; }
-    if (!seenAnswering) return;
-    if (!zeroSince) { zeroSince = Date.now(); return; }
-    if (Date.now() - zeroSince < QUIET) return;
-    let last = 0; try { last = +localStorage.getItem(KEY) || 0; } catch (e) {}
-    if (Date.now() - last < GAP) return;
-    if (document.querySelector('#anker.busy')) return;
-    // minimized with SOUND OFF, the controllers rest on purpose and paused batteries say nothing: wait till it's up
-    let sound = false; try { sound = localStorage.getItem('solarpanel_sound') === 'on'; } catch (e) {}
-    if (document.hidden && !sound) return;
-    if (!(await bluetoothOn())) return;
-    try { localStorage.setItem(KEY, String(Date.now())); } catch (e) {}
-    console.log('Solar Hub watchdog: nothing answering for 2 minutes, refreshing the page');
-    const s = document.getElementById('status'); if (s) s.textContent = 'NOTHING ANSWERING · RECONNECTING EVERYTHING…';
-    setTimeout(() => location.reload(), 1500);
+
+  // after a restart: say so for 3 minutes, so it's clear it happened
+  let shown = null; try { shown = JSON.parse(get(NOTE) || 'null'); } catch (e) {}
+  const showUntil = shown && shown.at && Date.now() - shown.at < 60000 ? Date.now() + 3 * M : 0;
+
+  function tick() {
+    if (restarting) return;
+    const now = Date.now();
+    if (now - loadedAt >= PLANNED) return restart('Planned restart (every 90 minutes)');
+    const next = `AUTO-RESTART ${clock(loadedAt + PLANNED)}`;
+    if (showUntil && now < showUntil) note(`<b>RESTARTED ${clock(shown.at)}</b> · ${shown.why.toUpperCase()} · NEXT ${clock(loadedAt + PLANNED)}`);
+    else note(next);
   }
-  if (!/[?&]demo=1/.test(location.search)) setInterval(check, 20000);
+  setTimeout(tick, 1000);
+  setInterval(tick, 20000);
 })();

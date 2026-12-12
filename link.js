@@ -71,7 +71,8 @@
   }
   async function connect(dev, tries = 3, ms = 15000, listenMs = 10000) {
     for (let t = 1; t <= tries; t++) {
-      try { return await limit(dev.gatt.connect(), ms); } catch (e) { try { dev.gatt.disconnect(); } catch (x) {} if (t < tries) await heardNearby(dev, listenMs); }
+      if (stopped) return null;   // the watchdog is restarting the page: no new connections
+      try { const s = await limit(dev.gatt.connect(), ms); if (stopped) { try { dev.gatt.disconnect(); } catch (x) {} return null; } return s; } catch (e) { try { dev.gatt.disconnect(); } catch (x) {} if (t < tries) await heardNearby(dev, listenMs); }
     }
     return null;
   }
@@ -335,6 +336,7 @@
   // turn at the top of the wheel. And minimized is rest mode: no controllers, no Victrons, no scanning.
   let resting = false, dcdcAsk = 0;
   function wantVictron(rec) {
+    if (stopped) return false;   // the watchdog is restarting the page
     // Dec 9: with SOUND ON the DC-DC can still be listened for minimized, so its dings come through.
     if (resting && !(rec.slot === 'vic-dcdc' && watchHidden())) return false;
     if (held) return false;   // the Anker is reading
@@ -441,5 +443,18 @@
     start(rec, dev);
   }
 
-  window.Link = { askDcdc, rest, hold, pause, focus, release, unfocus, peek, unpeek, since: () => focusSince, on: (f) => listeners.push(f), pick, remember, forget, resume, reconnect, records: () => records, handedBack: () => handedBack };
+  // Dec 12, William: when the watchdog restarts the page, it first cuts every connection on purpose, as close
+  // as a page gets to closing the app and opening it again. Every loop stops (its device is no longer held),
+  // every Victron listen is stopped, and no new connection is started until the page has reloaded.
+  let stopped = false;
+  function shutdown() {
+    stopped = true;
+    for (const ac of vwatch.values()) { try { ac.abort(); } catch (e) {} }
+    vwatch.clear();
+    const devs = [...handles.values()]; handles.clear();
+    devs.forEach((d) => { try { if (d.gatt && d.gatt.connected) d.gatt.disconnect(); } catch (e) {} });
+    return devs.length;
+  }
+
+  window.Link = { shutdown, askDcdc, rest, hold, pause, focus, release, unfocus, peek, unpeek, since: () => focusSince, on: (f) => listeners.push(f), pick, remember, forget, resume, reconnect, records: () => records, handedBack: () => handedBack };
 })();
