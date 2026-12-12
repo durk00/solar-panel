@@ -112,3 +112,7 @@ body.radar .wrap { padding-bottom: clamp(80px, calc(100vh - 520px), 242px); }
   body.radar .rside .rg-dial { width: min(100%, clamp(210px, calc(100vh - 420px), 300px)); }
   body.radar #rbanks .rside .rg-dial .rg-svg { width: 100%; }
 }
+/* Dec 12, 04:34, William: test for the thin white line that blinks at the very bottom edge. The PRO floor is pushed
+   2px past the bottom of the window (its last 2px are blank floor colour, off screen). If the line goes away, a strip
+   at the edge was showing through. A test only, easy to take out. */
+body.radar .strips.floor { bottom: -2px; padding-bottom: 2px; }
