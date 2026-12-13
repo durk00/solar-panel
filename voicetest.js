@@ -1,23 +1,22 @@
-// SOLAR HUB · AUTOMATIC VOICE TEST AFTER A RELOAD (Dec 12, 2026).
+// SOLAR HUB · AUTOMATIC VOICE CHECK ON EVERY LOAD (Dec 12, 2026; changed Dec 13).
 //
 // William, Dec 12: no button. After a reload the page should try to talk by itself, with nobody touching
 // anything, to find out whether Chrome's autoplay rule blocks speech on a freshly loaded page.
-//
-// When it runs (each one ONCE, then never again; reloading again does not repeat it):
-//   1. The first load of this version (the hard refresh after the merge).
-//   2. The first automatic 60-minute restart after that (recover.js leaves a note just before it reloads;
-//      the test only counts it if the page came back within a minute of that note).
-//   Add ?voicetest=1 to the address to run it again by hand.
-// About 5 seconds after the page loads it says "Solar Hub voice check." It runs whether SOUND is on or off,
-// because the question is whether Chrome lets the page speak at all.
+// Dec 13, William: on every refresh, manual or automatic (the 60-minute restart), the voice says just
+// "Voice check." Hearing it after an automatic restart proves the voice works unattended. It goes through
+// ChargeWatch.say, the same call the bank and Victron alerts use (same voice, same 0.9 s pause), and
+// only with SOUND on; with SOUND off it says nothing and logs SKIPPED. Once per load, about 5 seconds in.
+// Not in ?demo=1.
 //
 // What it reports, and how it knows (nothing is marked SPOKE just because the page asked to speak):
 //   SPOKE      Chrome fired the utterance's start event: it really began speaking.
 //   BLOCKED    Chrome answered with the error "not-allowed": the autoplay rule stopped it.
 //   ERROR      Chrome answered with another error (named).
 //   NO ANSWER  12 seconds passed with no start and no error: unknown, Chrome said nothing either way.
-// It also notes whether the page had been touched before the attempt (then the test isn't clean),
-// and whether Chrome's sound engine came up "running" or "suspended" on its own (a second hint; no sound).
+//   SKIPPED    SOUND was off, so it didn't try.
+// Each result says whether that load came from the automatic restart or a manual refresh, whether the page
+// had been touched before the attempt (then the test isn't clean), and whether Chrome's sound engine came up
+// "running" or "suspended" on its own (a second hint; no sound).
 // The result shows as a short tag in the top right corner for 30 minutes (hover it for the detail), and
 // the last three are listed, with the detail, at the bottom of the VOICE box in the side rail.
 // Nothing is sent to the gear; the alerts and the SOUND setting are not changed.
@@ -56,29 +55,20 @@
   }
 
   // which test, if any, this load is for
-  let why = '';
-  if (/[?&]voicetest=1/.test(location.search)) why = 'Run by hand (?voicetest=1)';
-  else {
-    let rn = null; try { rn = JSON.parse(get(RESTART_NOTE) || 'null'); } catch (e) {}
-    const afterRestart = rn && rn.at && loadedAt - rn.at < 60000;
-    if (get(SEEN) !== VER) { why = 'First load of ' + VER; put(SEEN, VER); }
-    else if (afterRestart && get(AUTO) !== VER) { why = 'After the 60-minute restart'; put(AUTO, VER); }
-  }
+  // Dec 13, William: every load, manual or automatic, gets its one check. The log says which it was.
+  let rn = null; try { rn = JSON.parse(get(RESTART_NOTE) || 'null'); } catch (e) {}
+  const afterRestart = rn && rn.at && loadedAt - rn.at < 60000 && get(AUTO) !== String(rn.at);
+  if (afterRestart) put(AUTO, rn.at);
+  put(SEEN, VER);   // (the old once-per-version test is no longer used)
+  const why = afterRestart ? 'After the 60-minute restart' : 'Page loaded (manual refresh)';
   paintBox(); setTimeout(paintBox, 1500);
-  if (!why) return;
+  if (get('solarpanel_sound') !== 'on') { keep({ at: loadedAt, why, result: 'SKIPPED', detail: 'SOUND off' }); line('VOICE CHECK: SKIPPED (SOUND OFF)', why + ': SOUND is off, so it stayed quiet'); setTimeout(() => { if (lineEl) { lineEl.remove(); lineEl = null; } }, 30 * 60000); return; }
   if (!('speechSynthesis' in window)) { keep({ at: loadedAt, why, result: 'ERROR', detail: 'this browser has no speech' }); line('VOICE TEST: ERROR', 'This browser has no speech'); return; }
 
   line("VOICE TEST IN 5 SEC · DON'T TOUCH", 'Automatic voice test: ' + why);
   const touched = () => { try { return !!(navigator.userActivation && navigator.userActivation.hasBeenActive); } catch (e) { return false; } };
   let engine = '';
   try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) { const ac = new AC(); engine = ac.state; setTimeout(() => { try { ac.close(); } catch (e) {} }, 500); } } catch (e) {}
-
-  function voice() {
-    try {
-      const vs = speechSynthesis.getVoices(), pick = get('solarhub_voice') || '';
-      return (pick && vs.find((x) => x.name === pick)) || vs.find((x) => /chrome ?os us english 6\b/i.test(x.name)) || vs.find((x) => /^en[-_]US/i.test(x.lang)) || null;
-    } catch (e) { return null; }
-  }
 
   function attempt() {
     const wasTouched = touched();
@@ -95,11 +85,11 @@
     };
     line('VOICE TEST · TRYING…', 'Automatic voice test: ' + why);
     try {
-      const u = new SpeechSynthesisUtterance('Solar Hub voice check.'); u.rate = 0.95; u.lang = 'en-US';
-      const v = voice(); if (v) { u.voice = v; u.lang = v.lang; }
-      u.onstart = () => finish('SPOKE', 'Chrome started speaking');
-      u.onerror = (e) => { const er = (e && e.error) || 'unknown'; finish(er === 'not-allowed' ? 'BLOCKED' : 'ERROR', er === 'not-allowed' ? 'Chrome said not-allowed (autoplay rule)' : 'Chrome error: ' + er); };
-      speechSynthesis.speak(u);
+      if (!window.ChargeWatch || !window.ChargeWatch.say) return finish('ERROR', 'the alert voice (chargewatch.js) did not load');
+      window.ChargeWatch.say('Voice check.', {
+        onstart: () => finish('SPOKE', 'Chrome started speaking'),
+        onerror: (e) => { const er = (e && e.error) || 'unknown'; finish(er === 'not-allowed' ? 'BLOCKED' : 'ERROR', er === 'not-allowed' ? 'Chrome said not-allowed (autoplay rule)' : 'Chrome error: ' + er); },
+      });
     } catch (e) { finish('ERROR', 'could not start: ' + (e && e.message || e)); }
     setTimeout(() => finish('NO ANSWER', 'no start and no error from Chrome in 12 seconds'), 12000);
   }
