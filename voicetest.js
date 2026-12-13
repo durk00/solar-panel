@@ -17,13 +17,6 @@
 // Each result says whether that load came from the automatic restart or a manual refresh, whether the page
 // had been touched before the attempt (then the test isn't clean), and whether Chrome's sound engine came up
 // "running" or "suspended" on its own (a second hint; no sound).
-// Dec 13, William: "it has to be honest... it can't just be wrong." "Touched" now means only a click, tap or
-// key press the page itself saw after this load and before the voice attempt (pointerdown, mousedown,
-// touchstart, keydown, caught in the capture phase). Moving or hovering the mouse doesn't count. Chrome's
-// navigator.userActivation.hasBeenActive is no longer used for this: Chrome carries it over from earlier
-// clicks on the site across a reload, so after an automatic restart nobody touched, it still said "touched".
-// When Chrome says that but the page saw no touch, the detail adds a separate note, "Chrome remembers
-// earlier use of this site (not a touch on this load)". That note is information only, never a touch.
 // The result shows as a short tag in the top right corner for 30 minutes (hover it for the detail), and
 // the last three are listed, with the detail, at the bottom of the VOICE box in the side rail.
 // Nothing is sent to the gear; the alerts and the SOUND setting are not changed.
@@ -35,15 +28,6 @@
   const put = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (e) {} };
   const clock = (t) => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   const loadedAt = Date.now();
-
-  // touches this load: only input the page itself sees after it loaded (mouse movement and hover don't count)
-  let firstTouch = null;   // { at, how } of the first click/tap/key after load
-  const seeTouch = (e) => {
-    if (firstTouch) return;
-    firstTouch = { at: Date.now(), how: e.type === 'keydown' ? 'keyed' : (e.type === 'touchstart' ? 'tapped' : 'clicked') };
-  };
-  ['pointerdown', 'mousedown', 'touchstart', 'keydown'].forEach((t) => { try { window.addEventListener(t, seeTouch, { capture: true, passive: true }); } catch (e) {} });
-  const clockSec = (t) => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' });
 
   function log() { try { return JSON.parse(get(LOG) || '[]'); } catch (e) { return []; } }
   function keep(r) { const l = log().concat(r).slice(-6); put(LOG, JSON.stringify(l)); paintBox(); }
@@ -82,17 +66,14 @@
   if (!('speechSynthesis' in window)) { keep({ at: loadedAt, why, result: 'ERROR', detail: 'this browser has no speech' }); line('VOICE TEST: ERROR', 'This browser has no speech'); return; }
 
   line("VOICE TEST IN 5 SEC · DON'T TOUCH", 'Automatic voice test: ' + why);
-  // Chrome's own memory of earlier use of the site (it survives a reload): an informational note only
-  const chromeRemembers = () => { try { return !!(navigator.userActivation && navigator.userActivation.hasBeenActive); } catch (e) { return false; } };
+  const touched = () => { try { return !!(navigator.userActivation && navigator.userActivation.hasBeenActive); } catch (e) { return false; } };
   let engine = '';
   try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) { const ac = new AC(); engine = ac.state; setTimeout(() => { try { ac.close(); } catch (e) {} }, 500); } } catch (e) {}
 
   function attempt() {
-    const touch = firstTouch ? { ...firstTouch } : null;   // what was seen up to this moment, not after
-    const remembered = !touch && chromeRemembers();
+    const wasTouched = touched();
     const r = { at: Date.now(), why, result: 'NO ANSWER', detail: '' };
-    const touchText = touch ? `page was touched after it loaded (${touch.how} at ${clockSec(touch.at)}), not a clean test` : 'nobody touched the page since it loaded';
-    const extra = () => [touchText, remembered ? 'note: Chrome remembers earlier use of this site (not a touch on this load)' : '', engine ? 'sound engine ' + engine : '', 'SOUND ' + (get('solarpanel_sound') === 'on' ? 'on' : 'off')].filter(Boolean).join(' · ');
+    const extra = () => [wasTouched ? 'page was touched first, not a clean test' : 'nobody touched the page', engine ? 'sound engine ' + engine : '', 'SOUND ' + (get('solarpanel_sound') === 'on' ? 'on' : 'off')].filter(Boolean).join(' · ');
     let done = false;
     const finish = (result, detail) => {
       if (done) return; done = true;
