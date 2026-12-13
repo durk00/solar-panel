@@ -64,7 +64,11 @@
   const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
   const RING = 2 * Math.PI * 70;
   const VMIN = 11.5, VMAX = 14.8, SWEEP = 240;       // voltmeter scale
-  const vAngle = (v) => -SWEEP / 2 + (Math.max(VMIN, Math.min(VMAX, v)) - VMIN) / (VMAX - VMIN) * SWEEP;
+  // Dec 13, William: "the sender gauge says 13.2, the needle's sitting at 13.1." The needle and the fill now
+  // take the volts as printed (to the tenth), so a Victron reading of 13.16 that prints 13.2 puts the needle
+  // on 13.2, not 13.16. (The Redodos report tenths already.) The fill's round end is gone too; see radar.css.
+  const vTenth = (v) => Math.round(v * 10) / 10;
+  const vAngle = (v) => -SWEEP / 2 + (Math.max(VMIN, Math.min(VMAX, vTenth(v))) - VMIN) / (VMAX - VMIN) * SWEEP;
   function build() {
     const host = $('rbanks');
     // 10:34, William: Battery 1 on the left, Battery 5 on the right (the WattCycles only); all five
@@ -217,7 +221,7 @@
     e.g.dots.style.animationDuration = mode ? speed + 's' : '';
   }
   /** The centre dials' track: how far along the voltage scale, blue charging, amber drawn down, empty idle. */
-  const vPct = (v) => (Math.max(VMIN, Math.min(VMAX, v)) - VMIN) / (VMAX - VMIN) * 100;
+  const vPct = (v) => (Math.max(VMIN, Math.min(VMAX, vTenth(v))) - VMIN) / (VMAX - VMIN) * 100;
   function ctlFill(e, volts, mode, full) {
     const f = e.g.fill; if (!f) return;
     const kind = volts == null ? '' : mode === 'draw' ? 'draw' : mode === 'charge' || full ? 'charge' : '';

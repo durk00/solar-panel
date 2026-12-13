@@ -9,7 +9,7 @@
 // Chrome does every frame on its graphics side; the page draws nothing per frame, during rests or rolls.
 // (Moving each dial from script every frame was what spiked the Chromebook's CPU to ~27% on each roll.)
 (() => {
-  const REST = 6000, ROLL = 4000;   // 15:04: rest 6 s on top, then a 4 s roll
+  const REST = 8000, ROLL = 4000;   // 15:04: rest on top, then a 4 s roll. Dec 13, William: a full 8 s on top (was 6 s; he counted 6-7)
   function mount(wheel, faces, labels, dots, hooks) {
     const n = faces.length, step = 360 / n;
     let k = 0, held = false, owner = null, restT = 0, rolling = false, R = 0;
@@ -49,6 +49,8 @@
         f.tabIndex = i === top ? 0 : -1;
       });
       wheel.dataset.front = labels[top];
+      // Dec 13, William: the BANK row marks the dial on top (underlined and outlined, not by colour alone)
+      if (dots) dots.querySelectorAll('[data-go]').forEach((d) => d.classList.toggle('on', +d.dataset.go === labels[top]));
     }
     // The Bluetooth follows the wheel: while a dial rests on top, the next one connects.
     function handOff() {
