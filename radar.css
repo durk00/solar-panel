@@ -252,6 +252,9 @@ body.radar #ticker { margin-top: 6px; }
 /* Battery 1 / 5: the 240° % arc like the centre dials, with 0 / 50 / 100 marks so the fill reads without colour */
 .r-soclab { font-size: 10px; }
 .rface .r-soclab, .rside .r-soclab { fill: var(--dim); }
+/* Dec 13, William: the centre dials' fill on their new track. Same blue and amber as everywhere else, both far
+   brighter than the grey track; the needle, the 12/13/14 marks and the volts tell it without colour. */
+.r-ctlfill { filter: none; transition: stroke-dasharray 1.6s ease-in-out, stroke 1s ease-in-out, opacity 1s ease-in-out; }
 @media (max-width: 900px) { body.radar .rside .rg-dial { width: min(100%, 200px); } }
 /* Dec 13, William: a glass face, like looking at a control-room console through its glass. All still (no
    blur, no animation, nothing redrawn per frame): a faint dark well behind the dial for depth, a thin bezel
@@ -262,3 +265,15 @@ body.radar #ticker { margin-top: 6px; }
   box-shadow: inset 0 0 0 1px rgba(150,172,196,0.22), inset 0 3px 8px rgba(0,0,0,0.55), 0 0 0 1px rgba(0,0,0,0.5); }
 .rg-dial::after { content: ''; position: absolute; inset: 1%; border-radius: 50%; pointer-events: none;
   background: radial-gradient(ellipse 62% 34% at 38% 16%, rgba(255,255,255,0.10) 0, rgba(255,255,255,0.04) 55%, rgba(255,255,255,0) 72%); }
+/* Dec 13, William: the lettering on the centre dials and on the buttons back to the amber. The pale cream and
+   pale gold (#ffe3b3 / #ffd59a / #ffcf87, since Dec 8) read as white and washed out against the grey. Same
+   amber as the ticks and names (#ffb347), about 10 to 1 against the page. Battery 1 / 5 are left as they are. */
+.rface .r-big, .rface .r-lab { fill: var(--amber); }
+.rface .rg-text, .rface .rg-l1, .rface .rg-name, .rface .rg-aw, .rface .rg-aw i { color: var(--amber); }
+body.radar button { color: var(--amber); }
+/* ...and every voltage readout in the same amber: the big volts on the centre dials (above) and the volts under
+   the % on Battery 1 / 5 (was the dim tan). Only that text's colour changes on the battery dials. */
+.rside .rg-svg > text.r-lab:not(.r-soclab) { fill: var(--amber); }
+/* Dec 13, William: the centre dials' volts a bit heavier, closer to the bold % on Battery 1 / 5 but smaller:
+   22 -> 24 (dial units), and a thin amber outline thickens each stroke. It clears the needle and the arc ends. */
+.rface .r-big.r-mid { font-size: 24px; font-weight: 900; stroke: var(--amber); stroke-width: 0.6px; paint-order: stroke; stroke-linejoin: round; }

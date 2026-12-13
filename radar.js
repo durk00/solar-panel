@@ -95,6 +95,12 @@
         g.big = el('text', { x: 100, y: 112, class: 'r-big', 'text-anchor': 'middle' }, svg);
         g.small = el('text', { x: 100, y: 152, class: 'r-lab', 'text-anchor': 'middle' }, svg);
       } else {
+        // Dec 13, William: the centre dials get the same half grey track as Battery 1 / 5 (240°, over the top,
+        // gap at the bottom), with the electron riding it. It fills blue along the voltage scale while charging
+        // (all blue once the controller says Float), amber while the load output draws, grey only when idle.
+        el('path', { d: arcPath(70), class: 'r-track', fill: 'none' }, svg);
+        g.fill = el('path', { d: arcPath(70), class: 'r-arc r-ctlfill', fill: 'none', pathLength: 100, 'stroke-dasharray': '0 100' }, svg);
+        g.fill.style.opacity = '0';
         [12, 13, 14].forEach((v) => { const a = vAngle(v) * rad; el('text', { x: 100 + Math.sin(a) * 54, y: 104 - Math.cos(a) * 54, class: 'r-lab', 'text-anchor': 'middle' }, svg).textContent = v; });
         g.needle = el('line', { x1: 100, y1: 100, x2: 100, y2: 36, class: 'r-needle' }, svg);
         g.needle.style.transform = `rotate(${-SWEEP / 2}deg)`;
@@ -210,6 +216,18 @@
     e.g.dots.setAttribute('class', 'r-dots' + (mode && !e.solid ? ' r-' + mode : ''));
     e.g.dots.style.animationDuration = mode ? speed + 's' : '';
   }
+  /** The centre dials' track: how far along the voltage scale, blue charging, amber drawn down, empty idle. */
+  const vPct = (v) => (Math.max(VMIN, Math.min(VMAX, v)) - VMIN) / (VMAX - VMIN) * 100;
+  function ctlFill(e, volts, mode, full) {
+    const f = e.g.fill; if (!f) return;
+    const kind = volts == null ? '' : mode === 'draw' ? 'draw' : mode === 'charge' || full ? 'charge' : '';
+    const pct = kind ? (kind === 'charge' && full ? 100 : Math.round(vPct(volts) * 10) / 10) : 0;
+    const dash = `${pct} 100`, col = kind === 'draw' ? 'var(--amber)' : 'var(--blue)';
+    if (f.style.strokeDasharray !== dash) f.style.strokeDasharray = dash;
+    if (f.style.stroke !== col) f.style.stroke = col;
+    f.style.opacity = kind && pct > 0 ? '1' : '0';
+    f.dataset.kind = kind; f.dataset.pct = pct;
+  }
   function updateVictron(e) {
     const s = api.state['vic-solar'], d = s && s.data && s.data.kind === 'solar' ? s.data : null, set = api.records().some((r) => r.slot === 'vic-solar');
     put(e.name, 'B6 · VICTRON SOLAR');
@@ -220,7 +238,9 @@
       aw(e, d.amps, d.pvW);
       put(e.l2, d.yieldKWh != null ? `TODAY ${api.f2(d.yieldKWh)} kWh` : '');
       if (d.amps >= 0.05) { mode = 'charge'; speed = Math.max(1.2, Math.min(8, 30 / d.amps)); }
+      ctlFill(e, d.volts, mode, d.state === 'Float');
     } else {
+      ctlFill(e, null, '');
       e.g.needle.style.transform = `rotate(${-SWEEP / 2}deg)`;
       put(e.g.big, '—'); put(e.g.small, s && s.status === 'paused' ? 'DISCONNECTED' : ''); aw(e, null, null, true);   // Dec 12: Monitoring Off
       put(e.l2, set ? (s && s.note) || 'Listens while it’s up top' : 'Not set up yet (still on its way)');
@@ -290,7 +310,10 @@
         // 16:57, William: Bank 5's controller runs the refrigerator off its LOAD terminals. Something drawing
         // there shows under the gauge, and with no sun the electron runs backward, like a battery drawn down.
         else if (l.loadW >= LOAD_W) mode = 'draw';
+        const stg = rd.data.stage;
+        ctlFill(e, l.volts, mode, mode !== 'draw' && !!(stg && !stg.unconfirmed && stg.code === 5));
       } else {
+        ctlFill(e, null, '');
         e.g.needle.style.transform = `rotate(${-SWEEP / 2}deg)`;
         set(e.g.big, '—'); set(e.g.small, rd && rd.status === 'paused' ? 'DISCONNECTED' : '');   // Dec 12: Monitoring Off
         aw(e, null, null, true);
