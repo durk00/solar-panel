@@ -223,3 +223,8 @@ h1 .ver { font-size: 11px; letter-spacing: 0.1em; color: var(--dim); font-weight
    color like you have it": the same deep amber as the place notes and the chosen voice (#f0a030). */
 .railcount b { display: block; margin-top: 2px; color: #f0a030; }
 @media (max-width: 700px) { .railcount { display: none; } }
+/* Dec 13, William: the page's own scrollbars stay hidden, so a redraw never flashes a light line down the
+   right edge or along the bottom. A narrow window still scrolls (touchpad, wheel, touch, keys); only the bar
+   is gone. Boxes that scroll inside the page (INFO, VOICE, the logs, dialogs) keep their own as they were. */
+html { scrollbar-width: none; }
+html::-webkit-scrollbar { display: none; }
