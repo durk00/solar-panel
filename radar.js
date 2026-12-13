@@ -216,6 +216,9 @@
     }
     put(e.l3, '');
     flow(e, mode, Math.round(speed * 10) / 10);
+    // Dec 13, William: the Victron's electron was built with the dial but never switched on here, so its ring
+    // turned blue with nothing riding it. Same line, same shared 6 s clock, as the other controllers.
+    if (e.g.orbit) { const cls = 'bat-orbit' + (mode ? ' ' + mode : ''); if (e.g.orbit.className !== cls) { e.g.orbit.style.animationDelay = `-${(Date.now() % 6000) / 1000}s`; e.g.orbit.className = cls; } }
     const w = d && d.error ? `ERROR ${d.error}` : '';
     put(e.w, w); e.g.warn.setAttribute('class', 'r-warn' + (w ? ' r-on' : ''));
     e.card.classList.toggle('lit', api.DEMO || !!(s && s.at && s.at >= +(e.card.dataset.since || 0)));
