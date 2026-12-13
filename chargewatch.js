@@ -94,19 +94,25 @@
     } catch (e) { return null; }
   }
   try { speechSynthesis.addEventListener('voiceschanged', pickVoice); speechSynthesis.getVoices(); } catch (e) {}
-  function say(text) {
+  // Dec 13: hooks (optional) lets the voice check after a restart (voicetest.js) hear whether Chrome
+  // really started speaking, on this same path the alerts use. The alerts pass none.
+  function say(text, hooks) {
     try {
       const u = new SpeechSynthesisUtterance(text); u.rate = 0.95; u.lang = 'en-US';
       const v = pickVoice(); if (v) { u.voice = v; u.lang = v.lang; }
+      if (hooks && hooks.onstart) u.onstart = hooks.onstart;
+      if (hooks && hooks.onerror) u.onerror = hooks.onerror;
       setTimeout(() => speechSynthesis.speak(u), 900);
     } catch (e) {}
   }
   const soundOn = () => { try { return localStorage.getItem('solarpanel_sound') === 'on'; } catch (e) { return false; } };
 
+  // Dec 13: a bank number says "Bank 3"; a name ("Victron") is said as it is.
   function announce(kind, bank, v) {
     if (!soundOn()) return;
-    if (kind === 'heads-up') { tone([[0, 880]]); say(`Bank ${bank} at ${v.toFixed(1)}. About an hour and a half to go.`); }
-    else { tone([[0, 880], [0.28, 1320]]); say(`Bank ${bank} is done. It's on float.`); }
+    const who = /^\d+$/.test(String(bank)) ? `Bank ${bank}` : String(bank);
+    if (kind === 'heads-up') { tone([[0, 880]]); say(`${who} at ${v.toFixed(1)}. About an hour and a half to go.`); }
+    else { tone([[0, 880], [0.28, 1320]]); say(`${who} is done. It's on float.`); }
   }
 
   // Dec 9, William tops off at night with the Victron Orion DC-DC. It reports its own charge state,
@@ -198,8 +204,28 @@
     save();
   }
 
+  // Dec 13, William: the Victron SmartSolar 100/30 gets the same heads-up and done calls as the banks,
+  // through the same step(), announce(), tone and voice, so anything that fixes the bank calls (after the
+  // hourly restart, minimized) fixes these too. Its own charge state stands in for the Redodo stage number:
+  // Bulk = MPPT (2), Absorption = Boost (4), Float = Float (5); with no state, the voltage rules decide.
+  // It broadcasts no panel volts, so "panels up" means it's charging or holding (Bulk/Absorption/Float/
+  // Equalize) or putting in watts; Off at night starts it over, like the banks' dark panels.
+  // Monitoring Off: a paused Victron is never 'live', so it stays silent.
+  const VIC_STAGE = { 3: 2, 4: 4, 5: 5, 7: 4 };
+  function observeVicSolar(s) {
+    if (!s || s.status !== 'live' || !s.data || s.data.kind !== 'solar') return;
+    const d = s.data, m = mem['vic-solar'] = mem['vic-solar'] || {};
+    if (typeof d.volts !== 'number') return;
+    const up = d.pvW > 0 || [3, 4, 5, 7].includes(d.stateCode);
+    const stage = VIC_STAGE[d.stateCode] ?? null;
+    const ev = step(m, { volts: d.volts, chargeA: d.amps || 0, pvV: up ? d.volts + 5 : 0, stage }, Date.now());
+    ev.forEach((k) => announce(k, 'Victron', d.volts));
+    save();
+  }
+
   function observe(slot, s) {
     if (slot === 'vic-dcdc') return observeDcdc(s);
+    if (slot === 'vic-solar') return observeVicSolar(s);
     if (/-wc$/.test(slot)) return observeBattery(slot, s);
     const mm = /^b(\d)-rd$/.exec(slot);
     if (!mm || !s || s.status !== 'live' || !s.data || !s.data.live) return;
