@@ -109,7 +109,8 @@ body.radar .wrap { padding-bottom: clamp(80px, calc(100vh - 520px), 242px); }
   body.radar .strips.floor { height: var(--floor-h); }
   body.radar .wrap { padding-bottom: calc(var(--floor-h) + 3px); }
   body.radar .strips.floor .strip { padding-top: 10px; padding-bottom: 8px; row-gap: 2px; }
-  body.radar .rside .rg-dial { width: min(100%, clamp(210px, calc(100vh - 420px), 300px)); }
+  /* Dec 13, William: Battery 1 / 5 now the same size as the centre dials (--cdial, radar.css), not up to 300px */
+  body.radar .rside .rg-dial { width: min(100%, var(--cdial, 200px)); }
   body.radar #rbanks .rside .rg-dial .rg-svg { width: 100%; }
 }
 /* Dec 12, 04:34, William: test for the thin white line that blinks at the very bottom edge. The PRO floor is pushed

@@ -84,14 +84,17 @@
       g.flow = el('circle', { cx: 100, cy: 100, r: 80, class: 'r-flow', fill: 'none' }, svg);
       g.dots = el('circle', { cx: 100, cy: 100, r: 80, class: 'r-dots', fill: 'none' }, svg);   // a dark dot in the middle of each blue piece
       g.warn = el('circle', { cx: 100, cy: 100, r: 97, class: 'r-warn', fill: 'none' }, svg);
+      const arcPath = (r) => { const a0 = -SWEEP / 2 * rad, a1 = SWEEP / 2 * rad; return `M${100 + Math.sin(a0) * r},${100 - Math.cos(a0) * r} A${r},${r} 0 1 1 ${100 + Math.sin(a1) * r},${100 - Math.cos(a1) * r}`; };
       if (battery) {
-        el('circle', { cx: 100, cy: 100, r: 70, class: 'r-track', fill: 'none' }, svg);
-        g.arc = el('circle', { cx: 100, cy: 100, r: 70, class: 'r-arc', fill: 'none', transform: 'rotate(-90 100 100)', 'stroke-dasharray': `0 ${RING}` }, svg);
-        g.big = el('text', { x: 100, y: 108, class: 'r-big', 'text-anchor': 'middle' }, svg);
-        g.small = el('text', { x: 100, y: 132, class: 'r-lab', 'text-anchor': 'middle' }, svg);
-      } else {
-        const arcPath = (r) => { const a0 = -SWEEP / 2 * rad, a1 = SWEEP / 2 * rad; return `M${100 + Math.sin(a0) * r},${100 - Math.cos(a0) * r} A${r},${r} 0 1 1 ${100 + Math.sin(a1) * r},${100 - Math.cos(a1) * r}`; };
+        // Dec 13, William: Battery 1 / 5 match the centre dials. No full thick circle: the same 240° arc inside
+        // the marks, over the top with the gap at the bottom. It fills with the % the battery's BMS reports
+        // (0% at the left end, 100% at the right end), not a voltage guess. The % is written in the middle.
         el('path', { d: arcPath(70), class: 'r-track', fill: 'none' }, svg);
+        g.arc = el('path', { d: arcPath(70), class: 'r-arc r-socarc', fill: 'none', pathLength: 100, 'stroke-dasharray': '0 100' }, svg);
+        [0, 50, 100].forEach((p) => { const a = (-SWEEP / 2 + p / 100 * SWEEP) * rad; el('text', { x: 100 + Math.sin(a) * 52, y: 104 - Math.cos(a) * 52, class: 'r-lab r-soclab', 'text-anchor': 'middle' }, svg).textContent = p; });
+        g.big = el('text', { x: 100, y: 112, class: 'r-big', 'text-anchor': 'middle' }, svg);
+        g.small = el('text', { x: 100, y: 152, class: 'r-lab', 'text-anchor': 'middle' }, svg);
+      } else {
         [12, 13, 14].forEach((v) => { const a = vAngle(v) * rad; el('text', { x: 100 + Math.sin(a) * 54, y: 104 - Math.cos(a) * 54, class: 'r-lab', 'text-anchor': 'middle' }, svg).textContent = v; });
         g.needle = el('line', { x1: 100, y1: 100, x2: 100, y2: 36, class: 'r-needle' }, svg);
         g.needle.style.transform = `rotate(${-SWEEP / 2}deg)`;
@@ -107,7 +110,10 @@
         // square that turns, and at 45° its corners reach about a fifth past the dial; with Battery 5 against
         // the right edge of a narrow window that made the page a few pixels too wide, so Chrome flashed its
         // scrollbars. It now turns inside a still box that clips those empty corners. Nothing visible is cut.
-        const box = document.createElement('div'); box.className = 'orbit-box';
+        // Dec 13 (later): the arc is 240° now, so the electron rides it like the controllers' does, inside the
+        // same still mask (which also keeps its turning corners from widening the page).
+        dial.classList.add('rg-ctl', 'rg-bat');
+        const box = document.createElement('div'); box.className = 'ctl-arcmask';
         box.appendChild(g.orbit); dial.appendChild(box);
         card.appendChild(dial);
       } else {
@@ -244,14 +250,14 @@
       e.card.classList.toggle('paused', paused);
       if (paused) {
         // Dec 12, William: Monitoring Off says DISCONNECTED on the dial, with no old numbers on it
-        e.g.arc.style.strokeDasharray = `0 ${RING}`; set(e.g.big, '—'); set(e.g.small, 'DISCONNECTED');
+        e.g.arc.style.strokeDasharray = '0 100'; e.g.arc.style.opacity = '0'; set(e.g.big, '—'); set(e.g.small, 'DISCONNECTED');
         set(e.l1, 'Monitoring off');
         set(e.l3, '');
       } else if (i) {
-        { const c = socColor(i.soc).join(','); e.g.arc.style.stroke = `rgb(${c})`; e.g.arc.style.filter = `drop-shadow(0 0 4px rgba(${c},0.5))`;
-          // 13:17, William: the outer ring matches the inner ring's color (green at 86%+, and the rest too)
-          e.g.flow.style.stroke = `rgb(${c})`; }
-        e.g.arc.style.strokeDasharray = `${(RING * Math.max(0, Math.min(100, i.soc))) / 100} ${RING}`;
+        { const c = socColor(i.soc).join(','); e.g.arc.style.stroke = `rgb(${c})`; e.g.arc.style.filter = `drop-shadow(0 0 4px rgba(${c},0.5))`; }
+        // Dec 13: the outer ring now works like the centre dials' (blue while charging, dim amber while drawn
+        // down), so the battery dials read the same way as the rest; the arc keeps the % colours.
+        e.g.arc.style.strokeDasharray = `${Math.max(0, Math.min(100, i.soc))} 100`; e.g.arc.style.opacity = i.soc > 0 ? '1' : '0';
         set(e.g.big, i.soc + '%');
         set(e.g.small, `${api.f2(i.volts)} V`);
         set(e.l1, `${i.amps > 0 ? '+' : ''}${api.f2(i.amps)} A · ${Math.round(i.volts * i.amps)} W · ${i.tempsC.length ? api.f1(Math.max(...i.tempsC)) + '°C' : ''}`);
@@ -261,7 +267,7 @@
         // 17:26 / 18:13, William: Batteries 1 and 5 show as drawn down from 4 W
         else if (i.volts * i.amps <= -4) { mode = 'draw'; speed = Math.max(2, Math.min(10, 40 / -i.amps)); }
       } else {
-        e.g.arc.style.strokeDasharray = `0 ${RING}`;
+        e.g.arc.style.strokeDasharray = '0 100'; e.g.arc.style.opacity = '0';
         set(e.g.big, '—'); set(e.g.small, '');
         set(e.l1, miss.includes(`b${bank}-wc`) ? 'Battery: tap to reconnect' : recs.some((r) => r.slot === `b${bank}-wc`) ? 'Waiting for the battery…' : 'Battery not set up');
         set(e.l3, '');
