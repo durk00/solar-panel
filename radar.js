@@ -103,7 +103,12 @@
         const dial = document.createElement('div'); dial.className = 'rg-dial';
         dial.appendChild(svg);
         g.orbit = document.createElement('div'); g.orbit.className = 'bat-orbit'; g.orbit.innerHTML = '<b class="trail"></b><i></i>';   // 15:59: an electron, a glowing core with a comet tail
-        dial.appendChild(g.orbit);
+        // Dec 13, William: the white line flashing along the bottom and right edge. The electron's layer is a
+        // square that turns, and at 45° its corners reach about a fifth past the dial; with Battery 5 against
+        // the right edge of a narrow window that made the page a few pixels too wide, so Chrome flashed its
+        // scrollbars. It now turns inside a still box that clips those empty corners. Nothing visible is cut.
+        const box = document.createElement('div'); box.className = 'orbit-box';
+        box.appendChild(g.orbit); dial.appendChild(box);
         card.appendChild(dial);
       } else {
         // Dec 10, 16:47, William: the electron on the controllers too, riding the dark gray arc while it's
