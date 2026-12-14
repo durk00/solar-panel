@@ -255,6 +255,10 @@ body.radar #ticker { margin-top: 6px; }
 /* Dec 13, William: the centre dials' fill on their new track. Same blue and amber as everywhere else, both far
    brighter than the grey track; the needle, the 12/13/14 marks and the volts tell it without colour. */
 .r-ctlfill { filter: none; transition: stroke-dasharray 1.6s ease-in-out, stroke 1s ease-in-out, opacity 1s ease-in-out; }
+/* Dec 13, William: "the sender gauge says 13.2, the needle's sitting at 13.1." The fill kept the round end
+   from the battery arcs: 12 wide, so its cap ran 6 units (about 5 degrees, 0.07 V) past the true end, ahead of
+   the needle, and the needle read about a tenth behind it. A square end stops the fill exactly at the needle. */
+.r-ctlfill { stroke-linecap: butt; }
 @media (max-width: 900px) { body.radar .rside .rg-dial { width: min(100%, 200px); } }
 /* Dec 13, William: a glass face, like looking at a control-room console through its glass. All still (no
    blur, no animation, nothing redrawn per frame): a faint dark well behind the dial for depth, a thin bezel
@@ -277,3 +281,10 @@ body.radar button { color: var(--amber); }
 /* Dec 13, William: the centre dials' volts a bit heavier, closer to the bold % on Battery 1 / 5 but smaller:
    22 -> 24 (dial units), and a thin amber outline thickens each stroke. It clears the needle and the arc ends. */
 .rface .r-big.r-mid { font-size: 24px; font-weight: 900; stroke: var(--amber); stroke-width: 0.6px; paint-order: stroke; stroke-linejoin: round; }
+/* Dec 13, William: the BANK 1 ... VICTRON row under the wheel read like small print. Full amber, heavier and a
+   bit larger, still one line. The dial on top is marked by an outline and an underline, not by colour alone. */
+body.radar .rdots { gap: 10px; flex-wrap: nowrap; }
+body.radar .rdots span, body.radar .rdots span.on { color: var(--amber); font-size: 11.5px; font-weight: 800; letter-spacing: 0.12em; padding: 2px 7px; white-space: nowrap; border-color: transparent; text-decoration: none; }
+body.radar .rdots span.on { font-weight: 900; border-color: var(--amber); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+body.radar .rdots span:hover { color: var(--amber); border-color: var(--amber-dim); }
+body.radar .rdots span.on:hover { border-color: var(--amber); }
