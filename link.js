@@ -478,5 +478,22 @@
     return devs.length;
   }
 
-  window.Link = { shutdown, askDcdc, rest, hold, pause, focus, release, unfocus, peek, unpeek, since: () => focusSince, on: (f) => listeners.push(f), pick, remember, forget, resume, reconnect, records: () => records, handedBack: () => handedBack };
+  /** Dec 13: the devices the page is trying to read right now, for the dropout watchdog (dropwatch.js): monitoring
+      on, handed back by Chrome, and not left alone on purpose. Left out: paused devices, ones still waiting for a
+      RECONNECT tap, the DC-DC charger (heard only when its bar is tapped), and while minimized, whatever rest mode
+      stops reading (the controllers unless SOUND is on, and the Victron charge controller). */
+  function watching() {
+    if (stopped) return [];
+    return records.filter((r) => !r.paused && handles.has(r.id) && r.slot !== 'vic-dcdc'
+      && (r.family === 'wattcycle' || !resting || (r.family === 'redodo' && watchHidden()))).map((r) => r.slot);
+  }
+
+  /** Dec 13: how many Bluetooth links the page holds open right now, for the dropout log (Victrons are only heard,
+      never linked, so they aren't in it). */
+  function linked() {
+    let n = 0; for (const d of handles.values()) { try { if (d.gatt && d.gatt.connected) n++; } catch (e) {} }
+    return n;
+  }
+
+  window.Link = { watching, linked, shutdown, askDcdc, rest, hold, pause, focus, release, unfocus, peek, unpeek, since: () => focusSince, on: (f) => listeners.push(f), pick, remember, forget, resume, reconnect, records: () => records, handedBack: () => handedBack };
 })();
