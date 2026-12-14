@@ -12,15 +12,47 @@
 // restarts. With no pick (or a pick out of season), it shows the date's default: Christmas through Dec 30,
 // New Year from Dec 31.
 //
-// To add a message later (Happy Easter, hump day): add one line to MESSAGES with its words, look and dates.
+// Dec 13, William added the major holidays: Easter in white and gold (the Church's colour for Easter Sunday),
+// the 4th of July in red, white and blue, and the rest. Each is one line in MESSAGES with its words, look and dates.
 (() => {
-  const inXmas = (d) => (d.getMonth() === 11 && d.getDate() >= 1) || (d.getMonth() === 0 && d.getDate() <= 6);     // Dec 1 – Jan 6
-  const inNY = (d) => (d.getMonth() === 11 && d.getDate() >= 1) || (d.getMonth() === 0 && d.getDate() <= 15);       // Dec 1 – Jan 15
+  // date helpers: Easter moves (computed), some holidays are "the Nth / last <weekday> of a month"
+  const ymd = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const easter = (y) => { const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3),
+    h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451),
+    mo = Math.floor((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1; return new Date(y, mo - 1, da); };
+  const nthDow = (y, mo, dow, n) => { const f = new Date(y, mo, 1); return new Date(y, mo, 1 + ((dow - f.getDay() + 7) % 7) + (n - 1) * 7); };
+  const lastDow = (y, mo, dow) => { const l = new Date(y, mo + 1, 0); return new Date(y, mo, l.getDate() - ((l.getDay() - dow + 7) % 7)); };
+  const near = (fn, before, after = 0) => (d) => { const t = ymd(d), h = fn(t.getFullYear()), ms = 864e5; return t >= new Date(h - before * ms) && t <= new Date(+h + after * ms); };
+  const span = (m1, d1, m2, d2) => (d) => { const v = d.getMonth() * 100 + d.getDate(), lo = m1 * 100 + d1, hi = m2 * 100 + d2; return lo <= hi ? v >= lo && v <= hi : v >= lo || v <= hi; };
+  const inXmas = span(11, 1, 0, 6), inNY = span(11, 1, 0, 15);
+  // Each line: the words, the look (see LOOKS), when it's in the menu, and when it's the default with no pick.
+  // Holidays come before Hump Day, so a holiday that falls on a Wednesday wins the default.
   const MESSAGES = [
-    { id: 'xmas', text: 'Merry Christmas', look: 'red', when: inXmas, def: (d) => d.getMonth() === 11 && d.getDate() <= 30 },
-    { id: 'newyear', text: 'Happy New Year', look: 'gold', when: inNY, def: (d) => (d.getMonth() === 11 && d.getDate() === 31) || d.getMonth() === 0 },
-    // { id: 'humpday', text: 'Hump Day', look: 'gold', when: (d) => d.getDay() === 3, def: (d) => d.getDay() === 3 },
+    { id: 'xmas', text: 'Merry Christmas', look: 'red', when: inXmas, def: span(11, 1, 11, 30) },
+    { id: 'newyear', text: 'Happy New Year', look: 'gold', when: inNY, def: span(11, 31, 0, 15) },
+    { id: 'valentine', text: "Happy Valentine's Day", look: 'valentine', when: span(1, 7, 1, 14), def: span(1, 7, 1, 14) },
+    { id: 'stpat', text: "Happy St. Patrick's Day", look: 'shamrock', when: span(2, 10, 2, 17), def: span(2, 10, 2, 17) },
+    { id: 'easter', text: 'Happy Easter', look: 'easter', when: near(easter, 7, 1), def: near(easter, 7, 1) },           // Palm Sunday to the Monday after
+    { id: 'memorial', text: 'Memorial Day', look: 'usa', when: near((y) => lastDow(y, 4, 1), 3), def: near((y) => lastDow(y, 4, 1), 3) },
+    { id: 'pride', text: 'Happy Pride', look: 'pride', when: span(5, 1, 5, 30), def: span(5, 1, 5, 30) },
+    { id: 'july4', text: 'Happy 4th of July', look: 'usa', when: span(5, 28, 6, 5), def: span(6, 1, 6, 5) },
+    { id: 'halloween', text: 'Happy Halloween', look: 'halloween', when: span(9, 20, 9, 31), def: span(9, 20, 9, 31) },
+    { id: 'veterans', text: 'Happy Veterans Day', look: 'usa', when: span(10, 8, 10, 11), def: span(10, 8, 10, 11) },
+    { id: 'thanks', text: 'Happy Thanksgiving', look: 'autumn', when: near((y) => nthDow(y, 10, 4, 4), 4, 1), def: near((y) => nthDow(y, 10, 4, 4), 4, 1) },
+    { id: 'humpday', text: 'Hump Day', look: 'amber', when: (d) => d.getDay() === 3, def: (d) => d.getDay() === 3 },
   ];
+  // Looks other than red and gold: fill stops left to right, spark colours (flash, mid, fade), glow, sheen, flicker.
+  // Everything is bright on dark, so each reads by brightness as well as colour.
+  const LOOKS = {
+    valentine: { stops: [[0, '#ff4f8b'], [0.5, '#ff9cc0'], [1, '#e0144a']], sparks: ['#ffffff', '#ffd0e0', '#ff4f8b'], glow: 'rgba(255,80,140,0.6)' },
+    shamrock: { stops: [[0, '#2ee86a'], [0.5, '#8dffb0'], [1, '#19c457']], sparks: ['#ffffff', '#fff0b0', '#ffc23a'], glow: 'rgba(60,240,120,0.55)' },
+    easter: { stops: [[0, '#ffffff'], [0.45, '#fff8e4'], [0.7, '#f6d57a'], [1, '#ffffff']], stroke: '#c9971f', sparks: ['#ffffff', '#fff0b0', '#e7b437'], glow: 'rgba(255,225,150,0.7)', sheen: true },
+    usa: { stops: [[0, '#e8283a'], [0.333, '#e8283a'], [0.333, '#ffffff'], [0.667, '#ffffff'], [0.667, '#3d7dff'], [1, '#3d7dff']], sparks: ['#ffffff', '#ffffff', '#9cc0ff'], glow: 'rgba(255,255,255,0.45)' },
+    pride: { stops: [[0, '#ff3b3b'], [0.167, '#ff3b3b'], [0.167, '#ff9a2e'], [0.333, '#ff9a2e'], [0.333, '#ffe53b'], [0.5, '#ffe53b'], [0.5, '#3bd65c'], [0.667, '#3bd65c'], [0.667, '#3d8bff'], [0.833, '#3d8bff'], [0.833, '#a35cff'], [1, '#a35cff']], sparks: ['#ffffff', '#ffffff', '#ffe53b'], glow: 'rgba(255,255,255,0.4)' },
+    halloween: { stops: [[0, '#ff7a1a'], [0.5, '#ffb04a'], [1, '#ff6a00']], sparks: ['#fff3c0', '#ffb04a', '#a35cff'], glow: 'rgba(150,70,255,0.75)', flicker: true },
+    autumn: { stops: [[0, '#e36414'], [0.5, '#f4b942'], [1, '#c0392b']], sparks: ['#ffffff', '#ffd27a', '#e36414'], glow: 'rgba(240,160,60,0.55)' },
+    amber: { stops: [[0, '#ffb84a'], [1, '#ffd27a']], sparks: ['#ffffff', '#ffe2a8', '#ffb84a'], glow: 'rgba(255,184,74,0.55)' },
+  };
   const NS = 'http://www.w3.org/2000/svg';
   const PICK = 'solarhub_arch_pick';                     // a message id, or 'off'
   const getPick = () => { try { return localStorage.getItem(PICK) || (localStorage.getItem('solarhub_arch_xmas') === 'off' ? 'off' : null); } catch (e) { return null; } };   // v228's tap-off still counts
@@ -97,10 +129,19 @@
     const defs = el('defs', {}, svg);
     if (!cur.off) {
       const m = cur.m;
-      if (m.look === 'gold') goldDefs(defs);
-      const words = el('g', { class: `am-words am-${m.look}` }, svg);
-      letters(m, 'am-body', words);
-      if (m.look === 'gold') letters(m, 'am-shine', words);
+      const L = LOOKS[m.look];
+      if (m.look === 'gold' || (L && L.sheen)) goldDefs(defs);
+      const words = el('g', { class: `am-words am-${m.look}${L && L.flicker ? ' am-flicker' : ''}` }, svg);
+      const body = letters(m, 'am-body', words);
+      if (L) {
+        const g = el('linearGradient', { id: 'am-fill', x1: '0', y1: '0', x2: '1', y2: '0', gradientUnits: 'objectBoundingBox' }, defs);
+        L.stops.forEach(([o, c]) => el('stop', { offset: o, 'stop-color': c }, g));
+        body.setAttribute('fill', 'url(#am-fill)');
+        if (L.stroke) { body.setAttribute('stroke', L.stroke); body.setAttribute('stroke-width', '0.7'); }
+        words.style.filter = `drop-shadow(0 0 3px ${L.glow})`;
+        ['--n1', '--n2', '--n3'].forEach((k, i) => words.style.setProperty(k, L.sparks[i]));
+      }
+      if (m.look === 'gold' || (L && L.sheen)) letters(m, 'am-shine', words);
       const clip = el('clipPath', { id: 'am-clip' }, defs);
       letters(m, 'am-clipt', clip);
       const novas = el('g', { class: 'am-novas', 'clip-path': 'url(#am-clip)' }, words);

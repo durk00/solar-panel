@@ -12,7 +12,7 @@
 #archmsg .am-red { filter: drop-shadow(0 0 3px rgba(200, 20, 30, 0.55)); }
 /* Happy New Year: shiny gold foil, like the window signs and party masks, with a sheen sweeping across */
 #archmsg .am-gold .am-body { fill: url(#am-gold); stroke: #6b440c; stroke-width: 0.6; }
-#archmsg .am-gold .am-shine { fill: url(#am-sheen); }
+#archmsg .am-shine { fill: url(#am-sheen); }
 #archmsg .am-gold { filter: drop-shadow(0 0 3px rgba(255, 200, 80, 0.6)); }
 #archmsg .am-gold .am-nova { --n1: #ffffff; --n2: #fff0b0; --n3: #ffc23a; }
 
@@ -27,7 +27,10 @@
   88%     { opacity: 0; transform: scale(0.4) rotate(50deg); fill: var(--n3, #ff7060); }
   100%    { opacity: 0; transform: scale(0.1) rotate(50deg); }
 }
-#archmsg.paused .am-nova { animation-play-state: paused; }
+#archmsg.paused .am-nova, #archmsg.paused .am-flicker { animation-play-state: paused; }
+/* Halloween: a slow, uneven flicker like a candle in a jack-o'-lantern (never goes dark) */
+#archmsg .am-flicker .am-body { animation: am-flick 3.7s ease-in-out infinite; }
+@keyframes am-flick { 0%, 100% { opacity: 1; } 20% { opacity: 0.82; } 27% { opacity: 0.97; } 55% { opacity: 0.86; } 70% { opacity: 1; } 82% { opacity: 0.9; } }
 
 @media (prefers-reduced-motion: reduce) {
   #archmsg .am-nova { animation-duration: calc(var(--nd) * 3); }
