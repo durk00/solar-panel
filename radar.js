@@ -63,7 +63,13 @@
   // ---- one round instrument per bank ----
   const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
   const RING = 2 * Math.PI * 70;
-  const VMIN = 11.5, VMAX = 14.8, SWEEP = 240;       // voltmeter scale
+  // Dec 13, 19:25, William: "the needle looks one notch behind the actual reading." The outer ring was 60
+  // decorative marks, 6° apart with a big one at 12 o'clock, while the scale ran 11.5–14.8 V over 240° (72.7° a
+  // volt), so 13.0 sat 10.9° left of the top mark and 13.2 landed just past it: read against the ring, 13.1.
+  // The ring is a true scale now: 13.0 V on the top mark, one mark per 0.1 V (7.5°, so 75° a volt), a long mark
+  // on every whole volt with its label, a middle one on each half volt. 11.4–14.6 V is exactly ±1.6 V = ±120°,
+  // so the arc keeps its 240° and its gap at the bottom; above 14.6 the needle rests on the end mark.
+  const VMIN = 11.4, VMAX = 14.6, SWEEP = 240;       // voltmeter scale: 0.1 V = 7.5°, 13.0 V straight up
   // Dec 13, William: "the sender gauge says 13.2, the needle's sitting at 13.1." The needle and the fill now
   // take the volts as printed (to the tenth), so a Victron reading of 13.16 that prints 13.2 puts the needle
   // on 13.2, not 13.16. (The Redodos report tenths already.) The fill's round end is gone too; see radar.css.
@@ -81,9 +87,12 @@
       card.dataset.tab = !battery && (bank === 1 || bank === 5) ? 'controller' : 'battery';
       const svg = el('svg', { viewBox: '0 0 200 200', class: 'rg-svg', 'aria-hidden': 'true' });
       const g = {};
-      for (let i = 0; i < 60; i++) {   // tick marks around the dial
+      if (battery) for (let i = 0; i < 60; i++) {   // tick marks around the dial (6° = 2.5%; 0 / 50 / 100 sit on long ones)
         const a = (i * 6) * rad, long = i % 5 === 0, r1 = long ? 86 : 89;
         el('line', { x1: 100 + Math.sin(a) * r1, y1: 100 - Math.cos(a) * r1, x2: 100 + Math.sin(a) * 94, y2: 100 - Math.cos(a) * 94, class: long ? 'r-tick' : 'r-tick r-faint' }, svg);
+      } else for (let n = Math.round(VMIN * 10); n <= Math.round(VMAX * 10); n++) {   // the voltmeter's scale: one mark per 0.1 V
+        const a = vAngle(n / 10) * rad, whole = n % 10 === 0, half = n % 5 === 0, r1 = whole ? 82 : half ? 86 : 89;
+        el('line', { x1: 100 + Math.sin(a) * r1, y1: 100 - Math.cos(a) * r1, x2: 100 + Math.sin(a) * 94, y2: 100 - Math.cos(a) * 94, class: whole ? 'r-tick r-major' : half ? 'r-tick' : 'r-tick r-faint', 'data-v': (n / 10).toFixed(1) }, svg);
       }
       g.flow = el('circle', { cx: 100, cy: 100, r: 80, class: 'r-flow', fill: 'none' }, svg);
       g.dots = el('circle', { cx: 100, cy: 100, r: 80, class: 'r-dots', fill: 'none' }, svg);   // a dark dot in the middle of each blue piece
@@ -130,7 +139,7 @@
         // Dec 10, 16:47, William: the electron on the controllers too, riding the dark gray arc while it's
         // charging, then starting over at the beginning. Same cheap trick as the batteries: one layer that
         // turns (the graphics chip does it, not the processor), paused whenever the controller isn't charging.
-        // A fixed mask hides the gap at the bottom, so the electron fades out at 14.8 and back in at 11.5.
+        // A fixed mask hides the gap at the bottom, so the electron fades out at the top of the scale and back in at the bottom.
         const dial = document.createElement('div'); dial.className = 'rg-dial rg-ctl';
         dial.appendChild(svg);
         const mask = document.createElement('div'); mask.className = 'ctl-arcmask';
