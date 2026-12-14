@@ -23,7 +23,9 @@
   let restarting = false;
   // Dec 12: the countdown in the side rail (countdown.js) reads these, so it shows this watchdog's own
   // clock and the two can't drift apart.
-  window.SolarWatchdog = Object.freeze({ loadedAt, planned: PLANNED, restartAt: loadedAt + PLANNED });
+  // Dec 13: dropwatch.js uses restart() for its early restart when every watched device has gone silent, so both
+  // restarts take the same path (RESTARTING panel, everything cut, normal reload, voice check, offline copy).
+  window.SolarWatchdog = Object.freeze({ loadedAt, planned: PLANNED, restartAt: loadedAt + PLANNED, restart: (why) => restart(why, 'watchdog') });
   const get = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const put = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (e) {} };
   // the old watchdogs' dropout bookkeeping is no longer used
@@ -42,11 +44,11 @@
     noteEl.innerHTML = html;
   }
 
-  function restart(why) {
-    if (restarting) return;
+  function restart(why, src = 'planned') {
+    if (restarting) return false;
     restarting = true;
     const now = Date.now();
-    put(NOTE, JSON.stringify({ at: now, why }));
+    put(NOTE, JSON.stringify({ at: now, why, src }));
     console.log(`Solar Hub watchdog: ${why}. Disconnecting everything and reloading.`);
     const o = document.createElement('div'); o.id = 'wdrestart';
     o.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(4,7,10,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font:600 14px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.2em;color:#ffb84a;text-align:center';
@@ -57,6 +59,7 @@
     // give the disconnects a moment to settle, then a normal reload
     setTimeout(() => { const st = document.getElementById('wdstep'); if (st) st.textContent = `${n} DISCONNECTED · RELOADING…`; }, 2500);
     setTimeout(() => location.reload(), 3500);
+    return true;
   }
 
   // after a restart: say so for 3 minutes, so it's clear it happened

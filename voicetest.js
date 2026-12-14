@@ -76,7 +76,8 @@
   const afterRestart = rn && rn.at && loadedAt - rn.at < 60000 && get(AUTO) !== String(rn.at);
   if (afterRestart) put(AUTO, rn.at);
   put(SEEN, VER);   // (the old once-per-version test is no longer used)
-  const why = afterRestart ? 'After the 60-minute restart' : 'Page loaded (manual refresh)';
+  // Dec 13: a restart from the dropout watchdog (dropwatch.js) says so, so the tag tells the two restarts apart
+  const why = afterRestart ? (rn.src === 'watchdog' ? 'After a watchdog restart (all devices silent)' : 'After the 60-minute restart') : 'Page loaded (manual refresh)';
   paintBox(); setTimeout(paintBox, 1500);
   if (get('solarpanel_sound') !== 'on') { keep({ at: loadedAt, why, result: 'SKIPPED', detail: 'SOUND off' }); line('VOICE CHECK: SKIPPED (SOUND OFF)', why + ': SOUND is off, so it stayed quiet'); setTimeout(() => { if (lineEl) { lineEl.remove(); lineEl = null; } }, 30 * 60000); return; }
   if (!('speechSynthesis' in window)) { keep({ at: loadedAt, why, result: 'ERROR', detail: 'this browser has no speech' }); line('VOICE TEST: ERROR', 'This browser has no speech'); return; }
