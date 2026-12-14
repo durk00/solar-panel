@@ -8,18 +8,23 @@
 
 #archmsg text { font: italic 700 33px Georgia, 'Times New Roman', serif; }
 /* Dec 13, William: solid deep red, like Santa's suit, close to blood red but not quite */
-#archmsg .am-body { fill: #b3121f; }
-#archmsg .am-words { filter: drop-shadow(0 0 3px rgba(200, 20, 30, 0.55)); }
+#archmsg .am-red .am-body { fill: #b3121f; }
+#archmsg .am-red { filter: drop-shadow(0 0 3px rgba(200, 20, 30, 0.55)); }
+/* Happy New Year: shiny gold foil, like the window signs and party masks, with a sheen sweeping across */
+#archmsg .am-gold .am-body { fill: url(#am-gold); stroke: #6b440c; stroke-width: 0.6; }
+#archmsg .am-gold .am-shine { fill: url(#am-sheen); }
+#archmsg .am-gold { filter: drop-shadow(0 0 3px rgba(255, 200, 80, 0.6)); }
+#archmsg .am-gold .am-nova { --n1: #ffffff; --n2: #fff0b0; --n3: #ffc23a; }
 
 /* "little tiny supernovas" going off inside the letters: each spark flares bright and fast, then fades.
    Out of step, so a few are always going off somewhere. The flare is in brightness, so it reads for William. */
 #archmsg .am-nova { fill: #fff4e0; opacity: 0; transform-box: fill-box; transform-origin: center; transform: scale(0.1);
   animation: am-nova var(--nd) ease-out infinite; animation-delay: var(--nl); }
 @keyframes am-nova {
-  0%, 50% { opacity: 0; transform: scale(0.1) rotate(0deg); fill: #fff4e0; }
-  55%     { opacity: 1; transform: scale(1.35) rotate(20deg); fill: #ffffff; }
-  68%     { opacity: 0.9; transform: scale(0.95) rotate(35deg); fill: #ffd2b0; }
-  88%     { opacity: 0; transform: scale(0.4) rotate(50deg); fill: #ff7060; }
+  0%, 50% { opacity: 0; transform: scale(0.1) rotate(0deg); fill: var(--n1, #fff4e0); }
+  55%     { opacity: 1; transform: scale(1.35) rotate(20deg); fill: var(--n1, #ffffff); }
+  68%     { opacity: 0.9; transform: scale(0.95) rotate(35deg); fill: var(--n2, #ffd2b0); }
+  88%     { opacity: 0; transform: scale(0.4) rotate(50deg); fill: var(--n3, #ff7060); }
   100%    { opacity: 0; transform: scale(0.1) rotate(50deg); }
 }
 #archmsg.paused .am-nova { animation-play-state: paused; }
@@ -27,3 +32,11 @@
 @media (prefers-reduced-motion: reduce) {
   #archmsg .am-nova { animation-duration: calc(var(--nd) * 3); }
 }
+
+/* the menu that opens when the middle of the arch is tapped: amber on dark, the current one marked with ▸ */
+#archmenu { position: absolute; left: 50%; transform: translateX(-50%); z-index: 20; display: flex; flex-direction: column; gap: 4px;
+  padding: 8px; background: #0b131b; border: 2px solid var(--amber); border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,0.7); }
+#archmenu button { font: 600 16px system-ui, sans-serif; color: var(--amber); background: #121c26; border: 1px solid #3a4a58; border-radius: 6px;
+  padding: 8px 18px; text-align: left; cursor: pointer; min-width: 190px; }
+#archmenu button.on { background: #2a2010; border-color: var(--amber); font-weight: 800; }
+#archmenu button:hover, #archmenu button:focus-visible { background: #1e2a36; outline: 2px solid var(--amber); outline-offset: 1px; }
