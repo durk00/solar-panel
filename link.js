@@ -349,15 +349,30 @@
     if (resting && !(rec.slot === 'vic-dcdc' && watchHidden())) return false;
     if (held) return false;   // the Anker is reading
     const heardSince = (t) => (heardAt.get(rec.id) || 0) >= t;
-    if (rec.slot === 'vic-dcdc') return dcdcAsk > 0 && Date.now() - dcdcAsk < 25000 && !heardSince(dcdcAsk);
+    if (rec.slot === 'vic-dcdc') return dcdcAsk > 0 && Date.now() - dcdcAsk < dcdcWindow && !heardSince(dcdcAsk);
     if (wheelMode) return focused === 'vic-solar' && !heardSince(focusSince);
     return true;   // plain look, window up: B6 heard steadily
   }
   // Dec 9, 17:21, William: if it doesn't hear the DC-DC, try once more by itself (a second tap usually
   // works), and if that misses too, just say tap to try again.
+  // Dec 14, William: after the page opens or restarts (the hourly restart included), listen for the DC-DC by
+  // itself for about 12 seconds; it's usually heard almost at once. If it isn't (engine off), stay quiet:
+  // the bar just says tap to check, as before.
+  let dcdcWindow = 25000;
+  function autoDcdc() {
+    const rec = records.find((r) => r.slot === 'vic-dcdc'); if (!rec || rec.paused) return;
+    dcdcAsk = Date.now(); dcdcWindow = 12000;
+    emit(rec.id, { status: 'connecting', note: 'Listening for the DC-DC charger…' });
+    applyVictronWatch(rec);
+    const asked = dcdcAsk;
+    later(() => {
+      dcdcWindow = 25000; applyVictronWatch(rec);
+      if (asked === dcdcAsk && !((heardAt.get(rec.id) || 0) >= asked)) emit(rec.id, { status: 'offline', note: 'Tap to check the DC-DC charger.' });
+    }, 12500);
+  }
   function askDcdc(again) {
     const rec = records.find((r) => r.slot === 'vic-dcdc'); if (!rec || rec.paused) return;
-    dcdcAsk = Date.now();
+    dcdcAsk = Date.now(); dcdcWindow = 25000;
     emit(rec.id, { status: 'connecting', note: again ? 'Listening again…' : 'Listening for the DC-DC charger…' });
     applyVictronWatch(rec);
     const asked = dcdcAsk;
@@ -392,7 +407,7 @@
     if (rec.paused && rec.family !== 'wattcycle') emit(rec.id, { status: 'paused', note: OFF_NOTE });   // the WattCycle loop says it itself
     if (rec.family === 'wattcycle') runWattCycle(rec, dev);
     else if (rec.family === 'redodo') visitRedodos();
-    else if (rec.family === 'victron') listenVictron(rec, dev);
+    else if (rec.family === 'victron') { listenVictron(rec, dev); if (rec.slot === 'vic-dcdc') later(autoDcdc, 6000); }
   }
 
   /** Chrome's list: pick one device. Returns { dev, family } for the page to place in a slot. */
