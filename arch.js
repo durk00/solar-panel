@@ -31,7 +31,8 @@
   // 1000 x 92). The words run x 315–685 with their base at y 64, under the arc and clear of the sun and the
   // RISE / SET / SUN line below.
   const X0 = 315, X1 = 685, BASE = 64;
-  const PALETTE = 5;                                       // red, green, blue, silver, gold: see arch.css
+  const PALETTE = 5;
+  const NOVAS = 90;                                        // sparks inside the letters; most land on a letter, the rest are clipped away
   const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
 
   let host, svg, shown = null;
@@ -62,10 +63,19 @@
     align();
     if (shown === m && host.classList.contains('off') === isOff(m)) return;
     shown = m; svg.textContent = '';
+    // Dec 13, William: solid deep red, Santa's-suit red, with "little tiny supernovas" going off inside the
+    // letters instead of lights around the edges. The sparks are clipped to the letter shapes.
     const words = el('g', { class: 'am-words' }, svg);
     letters(m, 'am-body', words);
-    letters(m, 'am-bulbs am-a', words);
-    letters(m, 'am-bulbs am-b', words);
+    const clip = el('clipPath', { id: 'am-clip' }, el('defs', {}, svg));
+    letters(m, 'am-clipt', clip);
+    const novas = el('g', { class: 'am-novas', 'clip-path': 'url(#am-clip)' }, words);
+    for (let i = 0; i < NOVAS; i++) {
+      const g = el('g', { transform: `translate(${(X0 + Math.random() * (X1 - X0)).toFixed(1)} ${(38 + Math.random() * 27).toFixed(1)})` }, novas);
+      const p = el('path', { d: 'M0,-6 L1.1,-1.1 L6,0 L1.1,1.1 L0,6 L-1.1,1.1 L-6,0 L-1.1,-1.1 Z', class: 'am-nova' }, g);
+      p.style.setProperty('--nd', `${(2.2 + Math.random() * 3.3).toFixed(2)}s`);
+      p.style.setProperty('--nl', `${(-Math.random() * 6).toFixed(2)}s`);
+    }
     // the tap spot: the middle of the arch, there whether the words are lit or not
     const hit = el('rect', { x: X0 - 10, y: 24, width: X1 - X0 + 20, height: 48, class: 'am-hit', tabindex: 0, role: 'button' }, svg);
     const label = () => hit.setAttribute('aria-label', isOff(m) ? `Turn ${m.text} back on` : `Turn ${m.text} off`);

@@ -7,24 +7,23 @@
 #archmsg.off .am-words { display: none; }
 
 #archmsg text { font: italic 700 33px Georgia, 'Times New Roman', serif; }
-/* the letter's body: dim, so the bulbs read as the lights and the word still reads when small */
-#archmsg .am-body tspan { fill: #d0152f; fill-opacity: 0.6; }
-/* the bulbs: dots along each letter's outline, in two strings that twinkle out of step */
-#archmsg .am-bulbs { fill: none; stroke: #ff4a4a; stroke-width: 3.8; stroke-linecap: round; stroke-dasharray: 0.01 5.2; }
-#archmsg .am-b { stroke-dashoffset: 2.6; }
-#archmsg .am-bulbs tspan { animation: am-twinkle var(--tw) ease-in-out infinite alternate; animation-delay: var(--td); }
-#archmsg .am-b tspan { animation-duration: calc(var(--tw) * 1.3); }
-#archmsg .am-words { filter: drop-shadow(0 0 2px rgba(255, 120, 110, 0.95)) drop-shadow(0 0 7px rgba(255, 40, 40, 0.65)); }
-#archmsg.paused tspan { animation-play-state: paused; }
+/* Dec 13, William: solid deep red, like Santa's suit, close to blood red but not quite */
+#archmsg .am-body { fill: #b3121f; }
+#archmsg .am-words { filter: drop-shadow(0 0 3px rgba(200, 20, 30, 0.55)); }
 
-/* red, green, blue, silver, gold: about 5 s each with a 1 s blend; silver and gold are the brightest so they stand out to William */
-@keyframes am-color  { 0%, 16% { fill: #ff5a5a; } 20%, 36% { fill: #3fe07a; } 40%, 56% { fill: #6cb6ff; } 60%, 76% { fill: #eef3fa; } 80%, 96% { fill: #ffbf4d; } 100% { fill: #ff5a5a; } }
-@keyframes am-stroke { 0%, 16% { stroke: #ff6e6e; } 20%, 36% { stroke: #5cf090; } 40%, 56% { stroke: #8cc8ff; } 60%, 76% { stroke: #ffffff; } 80%, 96% { stroke: #ffc966; } 100% { stroke: #ff6e6e; } }
-/* soft brightness swell, never off and never a hard flash */
-@keyframes am-twinkle { 0% { stroke-opacity: 0.25; stroke: #b0101f; } 100% { stroke-opacity: 1; stroke: #ff7a6e; } }
+/* "little tiny supernovas" going off inside the letters: each spark flares bright and fast, then fades.
+   Out of step, so a few are always going off somewhere. The flare is in brightness, so it reads for William. */
+#archmsg .am-nova { fill: #fff4e0; opacity: 0; transform-box: fill-box; transform-origin: center; transform: scale(0.1);
+  animation: am-nova var(--nd) ease-out infinite; animation-delay: var(--nl); }
+@keyframes am-nova {
+  0%, 50% { opacity: 0; transform: scale(0.1) rotate(0deg); fill: #fff4e0; }
+  55%     { opacity: 1; transform: scale(1.35) rotate(20deg); fill: #ffffff; }
+  68%     { opacity: 0.9; transform: scale(0.95) rotate(35deg); fill: #ffd2b0; }
+  88%     { opacity: 0; transform: scale(0.4) rotate(50deg); fill: #ff7060; }
+  100%    { opacity: 0; transform: scale(0.1) rotate(50deg); }
+}
+#archmsg.paused .am-nova { animation-play-state: paused; }
 
 @media (prefers-reduced-motion: reduce) {
-  #archmsg .am-bulbs tspan { animation-duration: calc(var(--tw) * 3); }
-  #archmsg .am-b tspan { animation-duration: calc(var(--tw) * 3.9); }
-  @keyframes am-twinkle { 0% { stroke-opacity: 0.65; } 100% { stroke-opacity: 1; } }
+  #archmsg .am-nova { animation-duration: calc(var(--nd) * 3); }
 }
