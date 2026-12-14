@@ -240,6 +240,10 @@ body.radar #ticker { margin-top: 6px; }
    same positions. The dial's own fade-in (dim when it arrives, full once lit) and the roll are unchanged. */
 .rface .r-tick { stroke: #ffb347; }
 .rface .r-tick.r-faint { stroke: #a8834c; }
+/* Dec 13, 19:25, William: the centre dials' ring is a true scale now (one mark per 0.1 V). Whole volts are the
+   longest and heaviest marks, half volts middling, tenths short and dimmer, so they read by length and
+   weight, not colour. Same amber. */
+.rface .r-tick.r-major { stroke: #ffb347; stroke-width: 3; }
 /* Dec 13, William: no more white line flashing at the bottom and right edge. The electrons' turning layers
    are clipped to their still box (Battery 1 / 5: .orbit-box; the controllers: the arc mask), so their
    corners never make the page wider than the window. The electron and its tail sit well inside, uncut. */
