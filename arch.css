@@ -5,8 +5,12 @@
 #archmsg .am-hit { fill: transparent; pointer-events: all; cursor: pointer; outline: none; }
 #archmsg .am-hit:focus-visible { stroke: var(--amber-dim); stroke-width: 1; stroke-dasharray: 3 4; }
 #archmsg.off .am-words { display: none; }
+/* the dropdown arrow under the words, and the first-time "Tap to change" hint: amber on dark, readable by brightness */
+#archmsg .am-mark { font: 700 12px system-ui, sans-serif; fill: var(--amber, #ffb84a); fill-opacity: 0.75; letter-spacing: 0.5px; }
+#archmsg .am-hint { animation: am-hint 2.4s ease-in-out infinite; }
+@keyframes am-hint { 0%, 100% { fill-opacity: 0.45; } 50% { fill-opacity: 1; } }
 
-#archmsg text { font: italic 700 33px Georgia, 'Times New Roman', serif; }
+#archmsg text:not(.am-mark) { font: italic 700 33px Georgia, 'Times New Roman', serif; }
 /* Dec 13, William: solid deep red, like Santa's suit, close to blood red but not quite */
 #archmsg .am-red .am-body { fill: #b3121f; }
 #archmsg .am-red { filter: drop-shadow(0 0 3px rgba(200, 20, 30, 0.55)); }

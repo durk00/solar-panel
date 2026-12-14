@@ -152,9 +152,19 @@
         p.style.setProperty('--nl', `${(-Math.random() * 6).toFixed(2)}s`);
       }
     }
+    // Dec 13, William: other people won't know to tap the arch. A small down-arrow sits centred under the words,
+    // like a dropdown, always. Until this device's first tap it reads "▾ Tap to change" and pulses gently.
+    const SEEN = 'solarhub_arch_seen';
+    const seen = () => { try { return localStorage.getItem(SEEN) === '1'; } catch (e) { return true; } };
+    const mark = el('text', { x: (X0 + X1) / 2, y: 73.5, 'text-anchor': 'middle', class: seen() ? 'am-mark' : 'am-mark am-hint' }, svg);
+    mark.textContent = seen() ? '▾' : '▾ Tap to change';
     // the tap spot: the middle of the arch, there whether words are showing or not; it opens the menu
-    const hit = el('rect', { x: X0 - 10, y: 24, width: X1 - X0 + 20, height: 48, class: 'am-hit', tabindex: 0, role: 'button', 'aria-label': 'Choose the arch message' }, svg);
-    const toggle = (e) => { if (e) e.stopPropagation(); menu ? closeMenu() : openMenu(); };
+    const hit = el('rect', { x: X0 - 10, y: 24, width: X1 - X0 + 20, height: 52, class: 'am-hit', tabindex: 0, role: 'button', 'aria-label': 'Choose the arch message' }, svg);
+    const toggle = (e) => {
+      if (e) e.stopPropagation();
+      if (!seen()) { try { localStorage.setItem(SEEN, '1'); } catch (er) {} mark.textContent = '\u25be'; mark.setAttribute('class', 'am-mark'); }
+      menu ? closeMenu() : openMenu();
+    };
     hit.addEventListener('click', toggle);
     hit.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(e); } });
   }
