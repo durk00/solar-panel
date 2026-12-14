@@ -8,24 +8,23 @@
 
 #archmsg text { font: italic 700 33px Georgia, 'Times New Roman', serif; }
 /* the letter's body: dim, so the bulbs read as the lights and the word still reads when small */
-#archmsg .am-body tspan { fill-opacity: 0.32; animation: am-color 30s linear infinite; animation-delay: var(--c); }
+#archmsg .am-body tspan { fill: #d0152f; fill-opacity: 0.6; }
 /* the bulbs: dots along each letter's outline, in two strings that twinkle out of step */
-#archmsg .am-bulbs { fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 0.01 5.2; }
+#archmsg .am-bulbs { fill: none; stroke: #ff4a4a; stroke-width: 3.8; stroke-linecap: round; stroke-dasharray: 0.01 5.2; }
 #archmsg .am-b { stroke-dashoffset: 2.6; }
-#archmsg .am-bulbs tspan { animation: am-stroke 30s linear infinite, am-twinkle var(--tw) ease-in-out infinite alternate; animation-delay: var(--c), var(--td); }
-#archmsg .am-b tspan { animation-duration: 30s, calc(var(--tw) * 1.3); }
-#archmsg .am-words { filter: drop-shadow(0 0 2.5px rgba(255, 240, 210, 0.55)); }
+#archmsg .am-bulbs tspan { animation: am-twinkle var(--tw) ease-in-out infinite alternate; animation-delay: var(--td); }
+#archmsg .am-b tspan { animation-duration: calc(var(--tw) * 1.3); }
+#archmsg .am-words { filter: drop-shadow(0 0 2px rgba(255, 120, 110, 0.95)) drop-shadow(0 0 7px rgba(255, 40, 40, 0.65)); }
 #archmsg.paused tspan { animation-play-state: paused; }
 
 /* red, green, blue, silver, gold: about 5 s each with a 1 s blend; silver and gold are the brightest so they stand out to William */
 @keyframes am-color  { 0%, 16% { fill: #ff5a5a; } 20%, 36% { fill: #3fe07a; } 40%, 56% { fill: #6cb6ff; } 60%, 76% { fill: #eef3fa; } 80%, 96% { fill: #ffbf4d; } 100% { fill: #ff5a5a; } }
 @keyframes am-stroke { 0%, 16% { stroke: #ff6e6e; } 20%, 36% { stroke: #5cf090; } 40%, 56% { stroke: #8cc8ff; } 60%, 76% { stroke: #ffffff; } 80%, 96% { stroke: #ffc966; } 100% { stroke: #ff6e6e; } }
 /* soft brightness swell, never off and never a hard flash */
-@keyframes am-twinkle { 0% { stroke-opacity: 0.35; } 100% { stroke-opacity: 1; } }
+@keyframes am-twinkle { 0% { stroke-opacity: 0.25; stroke: #b0101f; } 100% { stroke-opacity: 1; stroke: #ff7a6e; } }
 
 @media (prefers-reduced-motion: reduce) {
-  #archmsg .am-bulbs tspan { animation-duration: 90s, calc(var(--tw) * 3); }
-  #archmsg .am-b tspan { animation-duration: 90s, calc(var(--tw) * 3.9); }
-  #archmsg .am-body tspan { animation-duration: 90s; }
+  #archmsg .am-bulbs tspan { animation-duration: calc(var(--tw) * 3); }
+  #archmsg .am-b tspan { animation-duration: calc(var(--tw) * 3.9); }
   @keyframes am-twinkle { 0% { stroke-opacity: 0.65; } 100% { stroke-opacity: 1; } }
 }
