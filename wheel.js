@@ -90,7 +90,22 @@
       roll(k + ahead, Math.min(ROLL * 1.5, ROLL * 0.6 * ahead));
     });
     // Holds only with the pointer on the dial on top.
-    const hold = (on) => { if (held !== on) { held = on; wheel.classList.toggle('held', on); } };
+    // Dec 14, William: hovering the dial on top keeps it live and at full brightness. Normally, halfway
+    // through its rest the Bluetooth moves on to the next one down; while the pointer is on the dial, the
+    // dial on top keeps it (and keeps updating). Let go and the next one picks up as usual.
+    const hold = (on) => {
+      if (held === on) return;
+      held = on; wheel.classList.toggle('held', on);
+      // the Bluetooth only switches once the pointer has settled (a pass across the dial's edge doesn't count)
+      clearTimeout(holdT);
+      holdT = setTimeout(() => {
+        if (rolling || held !== on) return;
+        const front = labels[idx(k)];
+        if (on && owner !== front) { if (owner != null) hooks.onLeave && hooks.onLeave(owner); owner = front; hooks.onApproach && hooks.onApproach(owner); }
+        else if (!on) handOff();
+      }, on ? 500 : 1500);
+    };
+    let holdT = 0;
     wheel.addEventListener('mousemove', (e) => { const f = e.target.closest('.rface'); hold(!!(f && f === faces[idx(k)] && e.target.closest('.rg-svg'))); });
     wheel.addEventListener('mouseleave', () => hold(false));
     window.addEventListener('resize', geometry);
