@@ -294,3 +294,7 @@ body.radar .rdots span:hover { color: var(--amber); border-color: var(--amber-di
 body.radar .rdots span.on:hover { border-color: var(--amber); }
 /* Dec 14, William: the dial on top stays at full brightness while the pointer is on it */
 .rwheel.held .rface.front, .rwheel.held .rface.front.lit { opacity: 1; transition: opacity 0.4s ease; }
+/* Dec 15, William: amber means 13.0 V or under, not a draw. A ring drawn down above 13.0 V is the normal blue
+   (the electron running backward still says it's being drawn on); at 13.0 V and under any ring is amber. */
+.r-flow.r-draw { stroke: #6cc2ff; }
+.r-flow.r-low, .r-flow.r-charge.r-low, .r-flow.r-draw.r-low { stroke: var(--amber); }

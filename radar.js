@@ -206,6 +206,12 @@
   const charging = (l) => l && l.chargeA >= 0.05;
   // 17:03, William: the fridge's control panel alone draws about 1 W around the clock; only 5 W and up counts as a draw
   const LOAD_W = 5;
+  // Dec 15, William: amber means low volts now, not a draw. "Just make thirteen amber ... the rest are the normal
+  // blue." The centre dials' fill and every outer ring are blue above 13.0 V and amber at 13.0 V and below,
+  // whether charging or drawn down. A draw still shows: the electron runs backward and the LOAD line stays.
+  // Judged on the volts as printed: tenths on the controllers (13.04 prints 13.0 = amber), hundredths on Battery 1 / 5.
+  const LOW_V = 13.0;
+  const lowV = (v, places = 1) => v != null && isFinite(v) && Math.round(v * 10 ** places) / 10 ** places <= LOW_V;
   const stageWord = (st, l) => (charging(l) ? (st && !st.unconfirmed && st.code >= 2 ? SHORT[st.code] : 'CHARGING') : l ? 'NOT CHARGING' : '');
   /** The amps | watts row under a controller's voltmeter. */
   function aw(e, amps, watts, blank) {
@@ -214,13 +220,13 @@
   }
   const put = (node, text) => set(node, text);
   const set = (node, text) => { if (node.textContent !== text) node.textContent = text; };
-  function flow(e, mode, speed) {   // mode: 'charge' | 'draw' | ''
-    const key = mode + ':' + speed;
+  function flow(e, mode, speed, low) {   // mode: 'charge' | 'draw' | ''; low: volts at or under 13.0 (ring goes amber)
+    const key = mode + ':' + speed + ':' + !!low;
     if (e.flowKey === key) return;  // don't restart the motion unless it changed
     e.flowKey = key;
     // 11:06, William: on Battery 1 / Battery 5 a solid ring, like the WattCycle app: solid blue = charging,
     // solid dim amber = being drawn down, none = resting. Only the controllers' rings spin.
-    e.g.flow.setAttribute('class', 'r-flow' + (mode ? ' r-' + mode : '') + (e.solid ? ' r-solid' : ''));
+    e.g.flow.setAttribute('class', 'r-flow' + (mode ? ' r-' + mode : '') + (mode && low ? ' r-low' : '') + (e.solid ? ' r-solid' : ''));
     e.g.flow.style.animationDuration = mode && !e.solid ? speed + 's' : '';
     // 14:11: the smooth spin repainted each dial up to 60 times a second (Task Manager: 35% CPU). In small
     // ticks, about 8 a second whatever the speed, it looks the same at this pace for a fraction of the work.
@@ -229,13 +235,14 @@
     e.g.dots.setAttribute('class', 'r-dots' + (mode && !e.solid ? ' r-' + mode : ''));
     e.g.dots.style.animationDuration = mode ? speed + 's' : '';
   }
-  /** The centre dials' track: how far along the voltage scale, blue charging, amber drawn down, empty idle. */
+  /** The centre dials' track: how far along the voltage scale while charging or drawn down, empty idle.
+   *  Blue above 13.0 V, amber at 13.0 V and below (Dec 15, William). */
   const vPct = (v) => (Math.max(VMIN, Math.min(VMAX, vTenth(v))) - VMIN) / (VMAX - VMIN) * 100;
   function ctlFill(e, volts, mode, full) {
     const f = e.g.fill; if (!f) return;
     const kind = volts == null ? '' : mode === 'draw' ? 'draw' : mode === 'charge' || full ? 'charge' : '';
     const pct = kind ? (kind === 'charge' && full ? 100 : Math.round(vPct(volts) * 10) / 10) : 0;
-    const dash = `${pct} 100`, col = kind === 'draw' ? 'var(--amber)' : 'var(--blue)';
+    const dash = `${pct} 100`, col = lowV(volts) ? 'var(--amber)' : 'var(--blue)';
     if (f.style.strokeDasharray !== dash) f.style.strokeDasharray = dash;
     if (f.style.stroke !== col) f.style.stroke = col;
     f.style.opacity = kind && pct > 0 ? '1' : '0';
@@ -244,7 +251,7 @@
   function updateVictron(e) {
     const s = api.state['vic-solar'], d = s && s.data && s.data.kind === 'solar' ? s.data : null, set = api.records().some((r) => r.slot === 'vic-solar');
     put(e.name, 'B6 · VICTRON SOLAR');
-    let mode = '', speed = 6;
+    let mode = '', speed = 6, low = false;
     if (d) {
       e.g.needle.style.transform = `rotate(${vAngle(d.volts)}deg)`;
       put(e.g.big, api.f1(d.volts) + ' V'); put(e.g.small, String(d.state).toUpperCase());
@@ -252,6 +259,7 @@
       put(e.l2, d.yieldKWh != null ? `TODAY ${api.f2(d.yieldKWh)} kWh` : '');
       if (d.amps >= 0.05) { mode = 'charge'; speed = Math.max(1.2, Math.min(8, 30 / d.amps)); }
       ctlFill(e, d.volts, mode, d.state === 'Float');
+      low = lowV(d.volts);
     } else {
       ctlFill(e, null, '');
       e.g.needle.style.transform = `rotate(${-SWEEP / 2}deg)`;
@@ -259,7 +267,7 @@
       put(e.l2, set ? (s && s.note) || 'Listens while it’s up top' : 'Not set up yet (still on its way)');
     }
     put(e.l3, '');
-    flow(e, mode, Math.round(speed * 10) / 10);
+    flow(e, mode, Math.round(speed * 10) / 10, low);
     // Dec 13, William: the Victron's electron was built with the dial but never switched on here, so its ring
     // turned blue with nothing riding it. Same line, same shared 6 s clock, as the other controllers.
     if (e.g.orbit) { const cls = 'bat-orbit' + (mode ? ' ' + mode : ''); if (e.g.orbit.className !== cls) { e.g.orbit.style.animationDelay = `-${(Date.now() % 6000) / 1000}s`; e.g.orbit.className = cls; } }
@@ -276,7 +284,7 @@
     const miss = api.missing().filter((m) => m === `b${bank}-${battery ? 'wc' : 'rd'}`);
     const recs = api.records();
     set(e.name, battery ? `BATTERY ${bank}` : `BANK ${bank}${bank === 3 || bank === 4 ? ' · SOLAR ROOM' : ''}`);
-    let warn = [], mode = '', speed = 6;
+    let warn = [], mode = '', speed = 6, low = false;
     if (battery) {
       const i = wc && wc.data && wc.data.info;
       const paused = !!(wc && wc.status === 'paused');
@@ -299,6 +307,7 @@
         if (i.amps >= 0.5) { mode = 'charge'; speed = Math.max(1.2, Math.min(8, 30 / i.amps)); }
         // 17:26 / 18:13, William: Batteries 1 and 5 show as drawn down from 4 W
         else if (i.volts * i.amps <= -4) { mode = 'draw'; speed = Math.max(2, Math.min(10, 40 / -i.amps)); }
+        low = lowV(i.volts, 2);
       } else {
         e.g.arc.style.strokeDasharray = '0 100'; e.g.arc.style.opacity = '0';
         set(e.g.big, '—'); set(e.g.small, '');
@@ -325,6 +334,7 @@
         else if (l.loadW >= LOAD_W) mode = 'draw';
         const stg = rd.data.stage;
         ctlFill(e, l.volts, mode, mode !== 'draw' && !!(stg && !stg.unconfirmed && stg.code === 5));
+        low = lowV(l.volts);
       } else {
         ctlFill(e, null, '');
         e.g.needle.style.transform = `rotate(${-SWEEP / 2}deg)`;
@@ -335,7 +345,7 @@
       const ll = rd && rd.data && rd.data.live;
       set(e.l3, ll && ll.loadW >= LOAD_W ? `LOAD ${api.f2(ll.loadA)} A · ${ll.loadW} W` : '');
     }
-    flow(e, mode, Math.round(speed * 10) / 10);
+    flow(e, mode, Math.round(speed * 10) / 10, low);
     // 16:08: both electrons run off one shared clock (a 6 s lap), so whenever both batteries are charging they
     // sit at the same point on their rings; one charging and one drawn down mirror each other.
     if (e.g.orbit) { const cls = 'bat-orbit' + (mode ? ' ' + mode : ''); if (e.g.orbit.className !== cls) { e.g.orbit.style.animationDelay = `-${(Date.now() % 6000) / 1000}s`; e.g.orbit.className = cls; } }
