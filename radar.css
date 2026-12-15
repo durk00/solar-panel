@@ -292,3 +292,5 @@ body.radar .rdots span, body.radar .rdots span.on { color: var(--amber); font-si
 body.radar .rdots span.on { font-weight: 900; border-color: var(--amber); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 body.radar .rdots span:hover { color: var(--amber); border-color: var(--amber-dim); }
 body.radar .rdots span.on:hover { border-color: var(--amber); }
+/* Dec 14, William: the dial on top stays at full brightness while the pointer is on it */
+.rwheel.held .rface.front, .rwheel.held .rface.front.lit { opacity: 1; transition: opacity 0.4s ease; }
