@@ -123,7 +123,7 @@
       <div class="what">${wcS ? 'Battery + controller' : 'Controller'}</div>${body}
       ${warn.map((w) => `<div class="warnword">${esc(w)}</div>`).join('')}
       ${notes.map((n) => `<div class="note">${esc(n)}</div>`).join('')}
-      <div class="tag">${tag}</div></article>`;
+      <div class="tag">${tag}</div>${window.Magnify ? window.Magnify.button() : ''}</article>`;
   }
   // The Victron strips are built once and then only their numbers change, each in a slot of fixed
   // width with the digits right-aligned, so a number going from 9.8 to 10.2 can't push anything over.
@@ -286,6 +286,7 @@
     if (monBtn && !monDone) { const at = html.indexOf('</h3>') + 5; html = html.slice(0, at) + `<p style="margin:10px 0 0">${monBtn}</p>` + html.slice(at); }
     if (monRec && monRec.paused) { const at = html.indexOf('</p>', html.indexOf('data-mon=')) + 4; html = html.slice(0, at) + '<p class="help">Monitoring off: Solar Hub isn’t connecting to it or listening for it, and its alerts are paused. The device itself carries on charging as normal. Tap MONITORING OFF to turn it back on.</p>' + html.slice(at); }
     html += '<p style="margin-top:14px"><button type="button" data-close>CLOSE</button></p>';
+    if (window.Magnify) html = window.Magnify.button('mag-detail') + html;   // Dec 16: hold to magnify the box
     // Redraw only when something changed, and never just after a press: replacing a button between
     // press and release loses the click.
     if (refresh && (html === lastDetail || Date.now() - pressedAt < 2500)) return;

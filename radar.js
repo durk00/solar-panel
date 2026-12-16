@@ -147,6 +147,8 @@
         mask.appendChild(g.orbit); dial.appendChild(mask);
         card.appendChild(dial);
       }
+      // Dec 16, William: a magnifying glass in the top-right corner of every dial; hold it to read from across the room
+      if (window.Magnify) card.querySelector('.rg-dial').insertAdjacentHTML('beforeend', window.Magnify.button());
       const t = document.createElement('div'); t.className = 'rg-text';
       t.innerHTML = '<div class="rg-name"></div><div class="rg-l1"></div><div class="rg-l2"></div><div class="rg-l3"></div><div class="rg-w"></div>';
       card.appendChild(t);
