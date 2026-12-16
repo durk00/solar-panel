@@ -298,3 +298,12 @@ body.radar .rdots span.on:hover { border-color: var(--amber); }
    (the electron running backward still says it's being drawn on); at 13.0 V and under any ring is amber. */
 .r-flow.r-draw { stroke: #6cc2ff; }
 .r-flow.r-low, .r-flow.r-charge.r-low, .r-flow.r-draw.r-low { stroke: var(--amber); }
+/* Dec 16, William: the outer blue line round the gauges isn't needed. The electron on the inner arc already
+   says charging (forward) or drawn down (backward), so the solid ring between the marks and the arc is gone,
+   on Battery 1 / 5 and on every centre dial. The spokes (the scale marks) are the full amber now on every dial,
+   the way the centre dial's look when it lights up, a bit thicker and a bit longer, so they stand out bright
+   against the dark grey. The centre dials' fill still turns amber at 13.0 V and under. */
+.r-flow, .r-dots { display: none; }
+.r-tick, .rface .r-tick { stroke: #ffb347; stroke-width: 2.6; }
+.r-tick.r-faint, .rface .r-tick.r-faint { stroke: #c89550; stroke-width: 1.9; }
+.rface .r-tick.r-major { stroke: #ffb347; stroke-width: 3.4; }
