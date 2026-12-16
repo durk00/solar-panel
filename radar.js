@@ -88,10 +88,10 @@
       const svg = el('svg', { viewBox: '0 0 200 200', class: 'rg-svg', 'aria-hidden': 'true' });
       const g = {};
       if (battery) for (let i = 0; i < 60; i++) {   // tick marks around the dial (6° = 2.5%; 0 / 50 / 100 sit on long ones)
-        const a = (i * 6) * rad, long = i % 5 === 0, r1 = long ? 86 : 89;
+        const a = (i * 6) * rad, long = i % 5 === 0, r1 = long ? 83 : 87;   // Dec 16: a little longer, into the space the outer ring left
         el('line', { x1: 100 + Math.sin(a) * r1, y1: 100 - Math.cos(a) * r1, x2: 100 + Math.sin(a) * 94, y2: 100 - Math.cos(a) * 94, class: long ? 'r-tick' : 'r-tick r-faint' }, svg);
       } else for (let n = Math.round(VMIN * 10); n <= Math.round(VMAX * 10); n++) {   // the voltmeter's scale: one mark per 0.1 V
-        const a = vAngle(n / 10) * rad, whole = n % 10 === 0, half = n % 5 === 0, r1 = whole ? 82 : half ? 86 : 89;
+        const a = vAngle(n / 10) * rad, whole = n % 10 === 0, half = n % 5 === 0, r1 = whole ? 80 : half ? 84 : 87;   // Dec 16: longer, see radar.css
         el('line', { x1: 100 + Math.sin(a) * r1, y1: 100 - Math.cos(a) * r1, x2: 100 + Math.sin(a) * 94, y2: 100 - Math.cos(a) * 94, class: whole ? 'r-tick r-major' : half ? 'r-tick' : 'r-tick r-faint', 'data-v': (n / 10).toFixed(1) }, svg);
       }
       g.flow = el('circle', { cx: 100, cy: 100, r: 80, class: 'r-flow', fill: 'none' }, svg);
