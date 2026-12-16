@@ -1,0 +1,32 @@
+/* SOLAR HUB · HOLD TO MAGNIFY (Dec 16, 2026, William). The glass: amber on dark grey, a thick outline so it
+   reads by shape and brightness, not colour. It sits in the empty top-right corner of each dial's square. */
+.mag { position: absolute; z-index: 3; width: 36px; height: 36px; padding: 6px; margin: 0; display: flex; align-items: center; justify-content: center;
+  background: #1c232b; border: 1.5px solid rgba(255,179,71,0.55); border-radius: 50%; color: #ffb347; cursor: zoom-in;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.6); touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  opacity: 0.8; transition: opacity 0.2s, border-color 0.2s, background 0.2s; }
+.mag:hover, .mag:focus-visible { opacity: 1; border-color: #ffb347; background: #262f39; }
+.mag:focus-visible { outline: 2px solid #ffe0b0; outline-offset: 2px; }
+.mag:active { background: #ffb347; color: #11161c; opacity: 1; }
+/* !important: the LITE cards size every svg in a card (their % ring); the glass keeps its own size */
+button.mag > svg { display: block; width: 100% !important; height: 100% !important; margin: 0 !important; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; pointer-events: none; }
+/* the dials (Battery 1 / 5 and the wheel): the corner of the dial's square, outside the ring */
+.rg-dial > .mag { top: -6px; right: -10px; }
+.rface:not(.front) .mag { visibility: hidden; }
+/* LITE cards: top right of the card, the bank's words keep clear of it */
+.card > .mag { top: 6px; right: 6px; width: 34px; height: 34px; }
+.card h2 { padding-right: 42px; }
+/* the box with the details: stays in the top right corner while the box scrolls */
+dialog .mag.mag-detail { position: sticky; top: 0; float: right; margin: -6px -8px 6px 12px; width: 40px; height: 40px; padding: 7px; }
+/* While held: the gauge comes to the middle of the screen over a dark shade. Let go and it goes back. */
+.mag-shade { position: fixed; inset: 0; z-index: 998; background: rgba(4,7,10,0.9); opacity: 0; pointer-events: none; transition: opacity 0.15s; }
+body.magnifying .mag-shade { opacity: 1; }
+body.magnifying .wrap { z-index: 1000; overflow: clip; }
+/* not on the box with the details: it keeps its own place in the middle of the screen */
+.mag-on:not(dialog) { position: relative; z-index: 999; transition: transform 0.15s ease-out; }
+.rwheel.mag-on { overflow: hidden; background: #0c1218; border-radius: 16px; }
+.rg.mag-on, .card.mag-on { background: #0c1218; }
+/* a LITE card is stretched to the window's height; held, it drops to its own height so it can grow more */
+#grid .card.mag-on { align-self: start; min-height: 0 !important; }
+.mag-on .mag { opacity: 1; background: #ffb347; color: #11161c; border-color: #ffb347; }
+dialog.mag-on { transition: transform 0.15s ease-out; }
+@media (prefers-reduced-motion: reduce) { .mag-on, dialog.mag-on, .mag-shade { transition: none; } }

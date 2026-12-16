@@ -65,8 +65,9 @@
       mark(); handOff();
       clearTimeout(restT); restT = setTimeout(roll, REST);
     }
+    const magged = () => wheel.classList.contains('mag-on');   // Dec 16: the magnifying glass is held on the wheel
     function roll(toK, ms = ROLL) {
-      if (held || document.hidden) { restT = setTimeout(roll, 1000); return; }   // hovering holds it
+      if (held || magged() || document.hidden) { restT = setTimeout(roll, 1000); return; }   // hovering (or the magnifying glass) holds it
       rolling = true;
       const leaving = faces[idx(k)];
       k = toK != null ? toK : k + 1;
@@ -106,8 +107,10 @@
       }, on ? 500 : 1500);
     };
     let holdT = 0;
-    wheel.addEventListener('mousemove', (e) => { const f = e.target.closest('.rface'); hold(!!(f && f === faces[idx(k)] && e.target.closest('.rg-svg'))); });
-    wheel.addEventListener('mouseleave', () => hold(false));
+    // Dec 16: while the magnifying glass is held, the dial on top stays put and live, like a hover on it
+    wheel.addEventListener('mousemove', (e) => { const f = e.target.closest('.rface'); hold(magged() || !!(f && f === faces[idx(k)] && (e.target.closest('.rg-svg') || e.target.closest('.mag')))); });
+    wheel.addEventListener('mouseleave', () => { if (!magged()) hold(false); });
+    wheel.addEventListener('magnify', (e) => { if (e.detail) hold(true); });
     window.addEventListener('resize', geometry);
     // Minimized: the page hands the Bluetooth to rest mode; coming back, the wheel picks up where it was.
     document.addEventListener('visibilitychange', () => {
