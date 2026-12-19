@@ -130,6 +130,7 @@
   // the gray part." So the forecast is scaled (--k) to the room it actually has: up to just under the
   // floor's top line, but never up into the DC-DC readings beside it.
   function fit() {
+    if (floor.classList.contains('mag-on')) return;   // Dec 19: the magnifying glass is held on the floor; keep the size it had
     if (!document.body.classList.contains('radar') || getComputedStyle(host).position !== 'absolute') { host.style.removeProperty('--k'); return; }
     const fl = floor.getBoundingClientRect();
     const room = () => {

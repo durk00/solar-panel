@@ -120,6 +120,7 @@
   // the DC-DC bar and it's charging, the page listens again every 90 s (a short listen for its
   // broadcast, no connection) until it's done or off, so the dings can come.
   let dcdcNext = null;
+  const INVERTER = "Don't forget to turn the inverter on.";
   function observeDcdc(s) {
     if (!s || s.status !== 'live' || !s.data || s.data.kind !== 'dcdc') return;
     const d = s.data, m = mem['vic-dcdc'] = mem['vic-dcdc'] || {};
@@ -136,7 +137,10 @@
         : r & 0x02 ? 'It was switched off.'
         : 'It stopped charging.';
       const finished = d.stateCode === 5 || why === 'It stopped charging.';
-      if (soundOn()) { tone([[0, 880], [0.28, 1320]]); say(finished ? `The DC-DC is done. ${why}` : `The DC-DC stopped. ${why}`); }
+      // Dec 19, William: the chest freezer's inverter is switched off while the DC-DC charges Battery 5, and
+      // it's easy to forget to switch it back on after unhooking. So whenever the DC-DC is done or stops:
+      // "Don't forget to turn the inverter on."
+      if (soundOn()) { tone([[0, 880], [0.28, 1320]]); say(`${finished ? `The DC-DC is done. ${why}` : `The DC-DC stopped. ${why}`} ${INVERTER}`); }
     }
     if (d.stateCode === 0 && m.done) { m.warned = false; m.charged = false; }   // ready for the next top-off
     // 17:58: moved from Battery 1 to Battery 5 without the Orion going Off in between: charging again after

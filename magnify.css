@@ -17,6 +17,20 @@ button.mag > svg { display: block; width: 100% !important; height: 100% !importa
 .card h2 { padding-right: 42px; }
 /* the box with the details: stays in the top right corner while the box scrolls */
 dialog .mag.mag-detail { position: sticky; top: 0; float: right; margin: -6px -8px 6px 12px; width: 40px; height: 40px; padding: 7px; }
+/* Dec 19: the floor (DC-DC bar and the 4-day forecast): in the empty space left of VICTRON DC-DC. In a narrow
+   window that space is gone, so it moves to the floor's top-right corner. RADAR look only: LITE has no forecast. */
+.strips.floor > .mag.mag-floor { top: 12px; left: 14px; }
+@media (max-width: 700px) { .strips.floor > .mag.mag-floor { left: auto; right: 12px; } .strips.floor.mag-stack .strip { padding-right: 58px; } }
+body:not(.radar) .strips.floor > .mag-floor { display: none; }
+/* held, the floor stays fixed (not pushed back into the page) and draws over the shade */
+.strips.floor.mag-on { position: fixed; z-index: 999; transform-origin: 50% 50%; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+/* held, the forecast moves under the DC-DC readings so the two close up into one panel that can grow more */
+.strips.floor.mag-stack .clouds, body.radar .strips.floor.mag-stack .clouds { position: static; width: max-content; max-height: none; margin: 0 auto;
+  border-left: 0; padding-top: 8px; padding-bottom: 8px; }
+.strips.floor.mag-stack .clouds::before { content: none; }
+/* !important: the RADAR floor has a fixed height (anker.css); held, it takes the height of what's in it */
+.strips.floor.mag-stack { background: var(--panel); height: auto !important; }
+.strips.floor.mag-stack .strip { height: auto !important; }
 /* While held: the gauge comes to the middle of the screen over a dark shade. Let go and it goes back. */
 .mag-shade { position: fixed; inset: 0; z-index: 998; background: rgba(4,7,10,0.9); opacity: 0; pointer-events: none; transition: opacity 0.15s; }
 body.magnifying .mag-shade { opacity: 1; }
