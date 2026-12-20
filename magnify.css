@@ -31,6 +31,8 @@ body:not(.radar) .strips.floor > .mag-floor { display: none; }
 /* !important: the RADAR floor has a fixed height (anker.css); held, it takes the height of what's in it */
 .strips.floor.mag-stack { background: var(--panel); height: auto !important; }
 .strips.floor.mag-stack .strip { height: auto !important; }
+/* Dec 20: held, a long DC-DC note wraps to the panel's width instead of stretching the panel across the screen */
+.strips.floor.mag-stack #orion > .snote, body.radar .strips.floor.mag-stack #orion > .snote { white-space: normal; flex: 1 1 100%; min-width: 0; max-width: 100%; }
 /* While held: the gauge comes to the middle of the screen over a dark shade. Let go and it goes back. */
 .mag-shade { position: fixed; inset: 0; z-index: 998; background: rgba(4,7,10,0.9); opacity: 0; pointer-events: none; transition: opacity 0.15s; }
 body.magnifying .mag-shade { opacity: 1; }

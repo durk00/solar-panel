@@ -36,7 +36,10 @@
       let textR = 0;
       const o = el.querySelector('#orion'), oPad = o ? parseFloat(getComputedStyle(o).paddingRight) || 0 : 0;
       // the title and the LIVE tag by their words (their boxes run the full width), the readings by their own boxes
-      if (o) o.querySelectorAll(':scope > *').forEach((c) => { let q = c.getBoundingClientRect(); if (c.matches('h2, .stag')) { const rg = document.createRange(); rg.selectNodeContents(c); q = rg.getBoundingClientRect(); } if (q.width) textR = Math.max(textR, q.right - fr.left); });
+      // Dec 20, William: before the DC-DC bar was tapped, its long note ("Nothing heard from it yet. In VictronConnect…")
+      // set the width, so the panel came out nearly full width and hardly grew. The note no longer counts: held, it
+      // wraps to the width of the title, the readings and the forecast (magnify.css).
+      if (o) o.querySelectorAll(':scope > *:not(.snote)').forEach((c) => { let q = c.getBoundingClientRect(); if (c.matches('h2, .stag')) { const rg = document.createRange(); rg.selectNodeContents(c); q = rg.getBoundingClientRect(); } if (q.width) textR = Math.max(textR, q.right - fr.left); });
       el.classList.add('mag-stack');
       const cl = document.getElementById('clouds');
       const clW = cl && getComputedStyle(cl).display !== 'none' ? cl.getBoundingClientRect().width : 0;
