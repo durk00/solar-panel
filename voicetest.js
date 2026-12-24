@@ -3,7 +3,7 @@
 // William, Dec 12: no button. After a reload the page should try to talk by itself, with nobody touching
 // anything, to find out whether Chrome's autoplay rule blocks speech on a freshly loaded page.
 // Dec 13, William: on every refresh, manual or automatic (the 60-minute restart), the voice says just
-// "Voice check." Hearing it after an automatic restart proves the voice works unattended. It goes through
+// "Voice on." (Dec 24, William: was "Voice check."; "voice on" says what it means.) Hearing it after an automatic restart proves the voice works unattended. It goes through
 // ChargeWatch.say, the same call the bank and Victron alerts use (same voice, same 0.9 s pause), and
 // only with SOUND on; with SOUND off it says nothing and logs SKIPPED. Once per load, about 5 seconds in.
 // Not in ?demo=1.
@@ -106,7 +106,7 @@
     line('VOICE TEST · TRYING…', 'Automatic voice test: ' + why);
     try {
       if (!window.ChargeWatch || !window.ChargeWatch.say) return finish('ERROR', 'the alert voice (chargewatch.js) did not load');
-      window.ChargeWatch.say('Voice check.', {
+      window.ChargeWatch.say('Voice on.', {
         onstart: () => finish('SPOKE', 'Chrome started speaking'),
         onerror: (e) => { const er = (e && e.error) || 'unknown'; finish(er === 'not-allowed' ? 'BLOCKED' : 'ERROR', er === 'not-allowed' ? 'Chrome said not-allowed (autoplay rule)' : 'Chrome error: ' + er); },
       });
